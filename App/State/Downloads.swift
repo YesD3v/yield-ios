@@ -21,9 +21,14 @@ enum Got { case none, busy, paused, all }
     @ObservationIgnored private var retry: [Track] = []
     @ObservationIgnored private var name: String?
     @ObservationIgnored private var single = false
-    @ObservationIgnored private var total = 0, finished = 0, failed = 0, inARow = 0, workers = 0, number = 0
+    @ObservationIgnored private var total = 0
+    @ObservationIgnored private var finished = 0
+    @ObservationIgnored private var failed = 0
+    @ObservationIgnored private var inARow = 0
+    @ObservationIgnored private var workers = 0
+    @ObservationIgnored private var number = 0
     @ObservationIgnored private var why: Error?
-    @ObservationIgnored private let run = Guarded(0), gone = Guarded<Set<String>>([])
+    private let run = Guarded(0), gone = Guarded<Set<String>>([])
     private(set) var on = false
     private(set) var paused = false
     /// Goes up whenever what's downloaded, or on its way, changes.

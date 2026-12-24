@@ -92,34 +92,49 @@ private struct Spotlight: View {
         VStack(spacing: 0) {
             GeometryReader { g in
                 let side = min(g.size.width * 0.62, 290), left = (g.size.width - side * 1.36) / 2
-                ZStack(alignment: .topLeading) {
-                    ForEach(spots.indices, id: \.self) { i in
-                        let depth = (i + n - now) % n
-                        let (k, beyond, shade): (CGFloat, CGFloat, Double) = depth == 0 ? (1, 0, 0) : depth == 1 ? (0.83, 0.19, 0.38) : depth == 2 ? (0.68, 0.36, 0.62) : (0.56, 0.38, 0.8)
-                        Button { if depth == 0 { app.open(a.tile, from: "spot/\(i)") } else { withAnimation(.spring(duration: 0.55, bounce: 0.18)) { at += depth } } } label: {
-                            Cover(url: spots[i].tile.image, px: 800).overlay { Color.black.opacity(shade) }.frame(width: side, height: side).clipShape(.rect(cornerRadius: 24, style: .continuous)).flies("spot/\(i)", flight, radius: 24)
-                        }
-                        .buttonStyle(.press(0.97)).menu(spots[i].tile).scaleEffect(k).shadow(color: .black.opacity(0.35), radius: 18, y: 10)
-                        .offset(x: left + side * (1 + beyond) - side * (1 + k) / 2 + (depth == 0 ? drag * 0.35 : 0), y: 8).opacity(depth <= 2 ? 1 : 0).zIndex(Double(n - depth)).accessibilityHidden(depth > 0)
-                    }
-                }
+                ZStack(alignment: .topLeading) { ForEach(spots.indices, id: \.self) { i in record(i, now, side, left) } }
             }
             .aspectRatio(1 / 0.68, contentMode: .fit)
             // Which one it is: the lit dot is long.
             HStack(spacing: 6) { ForEach(spots.indices, id: \.self) { i in Capsule().fill(p.accent.opacity(i == now ? 1 : 0.28)).frame(width: i == now ? 20 : 6, height: 6) } }.padding(.top, 16).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 6) { ForEach([a.kind, a.out, a.style].filter { !$0.isEmpty }, id: \.self) { Tag(text: $0) } }
-                Button { app.open(a.tile, from: "spot/\(now)") } label: { Text(a.tile.title).font(type(size(a.tile.title.count), 700, wide: 1.16)).tracking(-0.4).foregroundStyle(p.accent).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading) }.buttonStyle(.press(0.98)).padding(.top, 10)
-                Button { app.open(Credit(name: a.tile.by.before(",").trimmed, id: nil)) } label: { Text(a.tile.by).font(type(17, 600)).foregroundStyle(p.subtle).lineLimit(1) }.buttonStyle(.press).padding(.top, 4)
-                GlassEffectContainer(spacing: 10) { HStack(spacing: 10) { Pill(t("Play"), "play.fill", strong: true) { app.play(a.tile) }; Menu { Entries(app.menu(a.tile)) } label: { Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(p.text).frame(width: 46, height: 46).plate(.circle, p, touch: true) }.accessibilityLabel(t("More")) } }.padding(.top, 14)
-            }
-            .id(now).transition(.asymmetric(insertion: .offset(x: 40).combined(with: .opacity), removal: .opacity)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, SIDE).padding(.top, 14)
+            words(a, now).id(now).transition(.asymmetric(insertion: .offset(x: 40).combined(with: .opacity), removal: .opacity)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, SIDE).padding(.top, 14)
         }
         .contentShape(.rect)
         .simultaneousGesture(DragGesture(minimumDistance: 14).onChanged { if abs($0.translation.width) > abs($0.translation.height) { drag = $0.translation.width } }.onEnded { g in
             withAnimation(.spring(duration: 0.55, bounce: 0.18)) { if abs(g.translation.width) > 54, abs(g.translation.width) > abs(g.translation.height) { at += g.translation.width < 0 ? 1 : -1 }; drag = 0 }
         })
         .sensoryFeedback(.selection, trigger: at)
+    }
+
+    /// One of the covers: the one in front, or one that looks out behind it.
+    private func record(_ i: Int, _ now: Int, _ side: CGFloat, _ left: CGFloat) -> some View {
+        let n = spots.count, depth = (i + n - now) % n, tile = spots[i].tile
+        let k: CGFloat = depth == 0 ? 1 : depth == 1 ? 0.83 : depth == 2 ? 0.68 : 0.56, beyond: CGFloat = depth == 0 ? 0 : depth == 1 ? 0.19 : depth == 2 ? 0.36 : 0.38
+        let shade: Double = depth == 0 ? 0 : depth == 1 ? 0.38 : depth == 2 ? 0.62 : 0.8, pulled: CGFloat = depth == 0 ? drag * 0.35 : 0
+        let x: CGFloat = left + side * (1 + beyond) - side * (1 + k) / 2 + pulled
+        return Button { if depth == 0 { app.open(tile, from: "spot/\(i)") } else { withAnimation(.spring(duration: 0.55, bounce: 0.18)) { at += depth } } } label: {
+            Cover(url: tile.image, px: 800).overlay { Color.black.opacity(shade) }.frame(width: side, height: side).clipShape(.rect(cornerRadius: 24, style: .continuous)).flies("spot/\(i)", flight, radius: 24)
+        }
+        .buttonStyle(.press(0.97)).menu(tile).scaleEffect(k).shadow(color: .black.opacity(0.35), radius: 18, y: 10).offset(x: x, y: 8).opacity(depth <= 2 ? 1 : 0).zIndex(Double(n - depth)).accessibilityHidden(depth > 0)
+    }
+
+    /// What it is, who it's by, and what can be done with it.
+    private func words(_ a: Spot, _ now: Int) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) { ForEach([a.kind, a.out, a.style].filter { !$0.isEmpty }, id: \.self) { Tag(text: $0) } }
+            Button { app.open(a.tile, from: "spot/\(now)") } label: {
+                Text(a.tile.title).font(type(size(a.tile.title.count), 700, wide: 1.16)).tracking(-0.4).foregroundStyle(p.accent).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+            }
+            .buttonStyle(.press(0.98)).padding(.top, 10)
+            Button { app.open(Credit(name: a.tile.by.before(",").trimmed, id: nil)) } label: { Text(a.tile.by).font(type(17, 600)).foregroundStyle(p.subtle).lineLimit(1) }.buttonStyle(.press).padding(.top, 4)
+            GlassEffectContainer(spacing: 10) {
+                HStack(spacing: 10) {
+                    Pill(t("Play"), "play.fill", strong: true) { app.play(a.tile) }
+                    Menu { Entries(app.menu(a.tile)) } label: { Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(p.text).frame(width: 46, height: 46).plate(.circle, p, touch: true) }.accessibilityLabel(t("More"))
+                }
+            }
+            .padding(.top, 14)
+        }
     }
     private func size(_ n: Int) -> CGFloat { n <= 8 ? 50 : n <= 13 ? 42 : n <= 20 ? 35 : n <= 32 ? 29 : n <= 50 ? 25 : 21 }
 }

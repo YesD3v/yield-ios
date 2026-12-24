@@ -102,25 +102,30 @@ struct LibItem: Identifiable, Hashable {
 /// An imported song it isn't sure about.
 @MainActor @Observable final class Doubt: Identifiable {
     let song: Track, why: String, choices: [Candidate]
-    var pick: String?, settled = false
+    var pick: String?
+    var settled = false
     init(_ s: Track, _ why: String, _ c: [Candidate], _ pick: String?) { song = s; self.why = why; choices = c; self.pick = pick }
 }
 
 /// Other uploads for a song that plays the wrong one.
 @MainActor @Observable final class Wrong: Identifiable {
     let song: Track
-    var choices: [Candidate] = [], busy = true, pick: String?
+    var choices: [Candidate] = []
+    var busy = true
+    var pick: String?
     init(_ s: Track) { song = s; pick = Yt.known(s) }
 }
 
 /// The sheet a playlist is made or changed in.
 @MainActor @Observable final class Editor: Identifiable {
     let of: String?, songs: [Track]
-    var name: String, about: String
+    var name: String
+    var about: String
     /// Pictures to pick from: its own, the first song's, and Yield's.
     var pictures: [String] = []
     private let first: String?
-    var hue: Float, at: Int
+    var hue: Float
+    var at: Int
     init(_ id: String?, _ name: String, _ about: String, _ songs: [Track], cover: String?, song: String?) {
         of = id; self.name = name; self.about = about; self.songs = songs; first = song
         if let cover, !cover.hasPrefix("wave:") { pictures.append(cover) }
@@ -442,7 +447,7 @@ enum Sheet: Identifiable {
 
     func many(_ n: Int) -> String { n == 1 ? t("1 song") : tf("{0} songs", n) }
     /// An album's name without its editions: "Graduation (Deluxe Edition)" is "graduation".
-    static func albumKey(_ s: String) -> String {
+    nonisolated static func albumKey(_ s: String) -> String {
         var deep = 0, out = ""
         for c in s.lowercased().before(" - ") { if c == "(" || c == "[" { deep += 1 } else if c == ")" || c == "]" { deep = max(deep - 1, 0) } else if deep == 0 { out.append(c) } }
         return squash(out)
@@ -847,7 +852,8 @@ enum Sheet: Identifiable {
     private(set) var foundTiles: [Tile] = []
     private(set) var searchBusy = false
     /// The words that were looked for last, and the ones whose songs are here.
-    @ObservationIgnored private var asked = "", answered = ""
+    @ObservationIgnored private var asked = ""
+    @ObservationIgnored private var answered = ""
     @ObservationIgnored private var searchJob: Task<Void, Never>?
 
     func search(_ q: String, now: Bool = false) {

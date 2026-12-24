@@ -61,7 +61,7 @@ private struct BigCover: View {
     var body: some View {
         // Paused, it steps back; when the music goes on it comes forward again.
         let back = mode == 0 && !deck.playing && !deck.busy
-        SongCover(song: song, px: 1080, under: 160).frame(width: at.width, height: at.height).clipShape(.rect(cornerRadius: mode == 0 ? 26 : 12, style: .continuous)).shadow(color: .black.opacity(mode == 0 ? back ? 0.15 : 0.32 : 0), radius: 30, y: 16).contentShape(.rect)
+        SongCover(song: song, px: 1080, under: 160).frame(width: at.width, height: at.height).clipShape(.rect(cornerRadius: mode == 0 ? 26 : 12, style: .continuous)).contentShape(.rect)
             .scaleEffect(back ? 0.84 : 1).animation(.spring(duration: 0.55, bounce: 0.32), value: back)
             .onTapGesture { if mode != 0 { withAnimation(.spring(duration: 0.5, bounce: 0.18)) { app.playerShows = 0 } } }.menu(song)
             .simultaneousGesture(DragGesture(minimumDistance: 14).onChanged { g in if mode == 0, abs(g.translation.width) > abs(g.translation.height) * 1.2 { x = g.translation.width } }.onEnded { g in

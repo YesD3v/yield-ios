@@ -178,7 +178,7 @@ private struct Head: View {
         let page = o.page, image = page?.image ?? o.image, all = page?.songs ?? []
         VStack(spacing: 0) {
             if album {
-                Cover(url: image, px: 1080, words: false, under: 544).aspectRatio(1, contentMode: .fit).clipShape(.rect(cornerRadius: 24, style: .continuous)).containerRelativeFrame(.horizontal) { w, _ in min(w * 0.7, 330) }.shadow(color: .black.opacity(0.28), radius: 24, y: 12)
+                Cover(url: image, px: 1080, words: false, under: 544).aspectRatio(1, contentMode: .fit).clipShape(.rect(cornerRadius: 24, style: .continuous)).containerRelativeFrame(.horizontal) { w, _ in min(w * 0.7, 330) }
                     .visualEffect { c, g in let y = g.frame(in: .named("page")).minY; return c.scaleEffect(y > 130 ? 1 + (y - 130) / 900 : 1, anchor: .bottom) }.padding(.top, 118).padding(.bottom, 22)
             } else {
                 // (Without its name on it: that stands right under it.)

@@ -325,34 +325,55 @@ private struct ImportPage: View {
     @State private var found: Library? = nil
     @Environment(\.look) private var p
     var body: some View {
-        let link = Links.parse(text)
-        Board {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 11) {
-                    if let link { Emblem.of(link.service, small: true).fill(Color(RGB(0xFF000000 | link.service.color))).frame(width: 20, height: 20) } else { Image(systemName: "link").font(.system(size: 16, weight: .semibold)).foregroundStyle(p.subtle) }
-                    TextField(t("Paste a link"), text: $text).font(type(16)).textContentType(.URL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go).onSubmit { bring(link) }
-                    if text.isEmpty { PasteButton(payloadType: String.self) { s in DispatchQueue.main.async { text = s.first?.trimmed ?? "" } }.labelStyle(.iconOnly).buttonBorderShape(.capsule).tint(p.accent.opacity(0.9)) } else { Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(p.subtle) }.accessibilityLabel(t("Clear")) }
-                }
-                .padding(.leading, 16).padding(.trailing, 10).frame(height: 50).background(p.raised, in: .capsule)
-                Text(link.map { t($0.describe) } ?? (text.isBlank ? t("Playlists and albums are added to your library. Songs play right away.") : t("That isn't a link Yield can open. Copy the share link of a playlist, album or song."))).font(type(13.2)).lineSpacing(2).foregroundStyle(link != nil ? p.accent : p.subtle).padding(.horizontal, 5)
-                Pill(t("Import"), "square.and.arrow.down", strong: true, wide: true) { bring(link) }.only(link != nil)
-            }
-            .padding(14)
-        }
+        paste(Links.parse(text))
         Board("Songs it isn't sure about") {
             SwitchRow("checklist", "Check the songs after an import", "Each one is looked up on YouTube. You can go through the ones that may be wrong", app.set.importCheck) { v in app.change { $0.importCheck = v } }
             if app.doubts.contains(where: { !$0.settled }) { DoRow("questionmark.circle", "Go through them", app.doubtNote) { app.sheet = .review } }
         }
-        Board("From another Yield") { DoRow("externaldrive.badge.plus", "Bring a library along", t("Pick the files or the folder another Yield keeps its library in: likes, playlists, what you've played")) { picking = true } }
-            .fileImporter(isPresented: $picking, allowedContentTypes: [.json, .folder], allowsMultipleSelection: true) { r in
-                guard case .success(let files) = r else { return }
-                app.work({ () -> Library in let open = files.filter { $0.startAccessingSecurityScopedResource() }; defer { open.forEach { $0.stopAccessingSecurityScopedResource() } }; return Library.read(files) }) { r in if let l = try? r.get(), !l.isEmpty { found = l } else { app.fail(t("There's no library in what you picked")) } }
-            }
-            .confirmationDialog(t("Bring this library along?"), isPresented: Binding(get: { found != nil }, set: { if !$0 { found = nil } }), titleVisibility: .visible, presenting: found) { l in Button(t("Confirm")) { app.bring(l); app.done(t("Your library is here")) }; Button(t("Ignore"), role: .cancel) {} } message: { l in Text([("liked songs", l.liked.count), ("playlists", l.playlists.count + l.kept.count), ("songs you've played", l.heard.count), ("artists", l.artists.count)].filter { $0.1 > 0 }.map { "\(thousands($0.1)) \(t($0.0))" }.joined(separator: ", ")) }
+        other
         Board("Works with") {
             HStack { ForEach(Service.allCases, id: \.self) { s in Emblem.of(s, small: true).fill(p.text.opacity(0.85)).frame(width: 28, height: 28).frame(maxWidth: .infinity).accessibilityLabel(s.name) } }.padding(.vertical, 20).padding(.horizontal, 12)
             Words("\(t("You can also share a link from the other app straight to Yield.")) \(t("A link also works in Search: paste it there."))")
         }
+    }
+
+    private func paste(_ link: WebLink?) -> some View {
+        let says = link.map { t($0.describe) } ?? t(text.isBlank ? "Playlists and albums are added to your library. Songs play right away." : "That isn't a link Yield can open. Copy the share link of a playlist, album or song.")
+        return Board {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 11) {
+                    if let link { Emblem.of(link.service, small: true).fill(Color(RGB(0xFF000000 | link.service.color))).frame(width: 20, height: 20) } else { Image(systemName: "link").font(.system(size: 16, weight: .semibold)).foregroundStyle(p.subtle) }
+                    TextField(t("Paste a link"), text: $text).font(type(16)).textContentType(.URL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go).onSubmit { bring(link) }
+                    if text.isEmpty { PasteButton(payloadType: String.self) { s in DispatchQueue.main.async { text = s.first?.trimmed ?? "" } }.labelStyle(.iconOnly).buttonBorderShape(.capsule).tint(p.accent.opacity(0.9)) }
+                    else { Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(p.subtle) }.accessibilityLabel(t("Clear")) }
+                }
+                .padding(.leading, 16).padding(.trailing, 10).frame(height: 50).background(p.raised, in: .capsule)
+                Text(says).font(type(13.2)).lineSpacing(2).foregroundStyle(link != nil ? p.accent : p.subtle).padding(.horizontal, 5)
+                Pill(t("Import"), "square.and.arrow.down", strong: true, wide: true) { bring(link) }.only(link != nil)
+            }
+            .padding(14)
+        }
+    }
+
+    /// What another Yield keeps.
+    private var other: some View {
+        Board("From another Yield") { DoRow("externaldrive.badge.plus", "Bring a library along", t("Pick the files or the folder another Yield keeps its library in: likes, playlists, what you've played")) { picking = true } }
+            .fileImporter(isPresented: $picking, allowedContentTypes: [.json, .folder], allowsMultipleSelection: true) { r in if case .success(let files) = r { read(files) } }
+            .confirmationDialog(t("Bring this library along?"), isPresented: Binding(get: { found != nil }, set: { if !$0 { found = nil } }), titleVisibility: .visible, presenting: found) { l in
+                Button(t("Confirm")) { app.bring(l); app.done(t("Your library is here")) }
+                Button(t("Ignore"), role: .cancel) {}
+            } message: { l in Text(ImportPage.inside(l)) }
+    }
+    private func read(_ files: [URL]) {
+        app.work({ () -> Library in
+            let open = files.filter { $0.startAccessingSecurityScopedResource() }
+            defer { open.forEach { $0.stopAccessingSecurityScopedResource() } }
+            return Library.read(files)
+        }) { r in if let l = try? r.get(), !l.isEmpty { found = l } else { app.fail(t("There's no library in what you picked")) } }
+    }
+    private static func inside(_ l: Library) -> String {
+        let all: [(String, Int)] = [("liked songs", l.liked.count), ("playlists", l.playlists.count + l.kept.count), ("songs you've played", l.heard.count), ("artists", l.artists.count)]
+        return all.filter { $0.1 > 0 }.map { "\(thousands($0.1)) \(t($0.0))" }.joined(separator: ", ")
     }
     private func bring(_ link: WebLink?) { if link != nil { app.bringIn(text); text = "" } }
 }

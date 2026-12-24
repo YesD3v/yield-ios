@@ -80,47 +80,56 @@ struct Flow: View {
         let style = app.set.homeVisual, a = p.ink, b = p.light ? RGB(0xFF17171B) : RGB(0xFFF2F2F5)
         Beating { pulse in
             Canvas { c, s in
-                let w = Float(s.width), h = Float(s.height), cy = h / 2
-                // It comes out of the button, and is gone at the other side.
-                func seen(_ u: Float) -> Float { min(u * w / 10, u < 0.55 ? 1 : (1 - u) / 0.45).clamped(0, 1) }
-                // Between the bands around it, so nothing jumps from one to the next.
-                func at(_ b: Float) -> Float { (pulse.reach(max(b - 1, 0)) + 2 * pulse.reach(b) + pulse.reach(b + 1)) / 4 }
-                let turn = pulse.turn
-                switch style {
-                case "bars":
-                    let step: Float = 9, n = Int(w / step)
-                    for i in 0..<max(n, 0) {
-                        let u = Float(i) / Float(n), v = at(u * 29) * (0.72 + 0.28 * sin(Float(i) * 1.9 + turn * 2)), t = max(h * 0.92 * v, 4), x = 8 + Float(i) * step
-                        c.fill(Path(roundedRect: CGRect(x: CGFloat(x), y: CGFloat(cy - t / 2), width: 4.6, height: CGFloat(t)), cornerRadius: 2.3), with: .color(Color(a.mix(b, u * 0.6).fade(seen(x / w)))))
-                    }
-                case "dots":
-                    let step: Float = 11, n = Int(w / step), rows = 4
-                    for i in 0..<max(n, 0) {
-                        let u = Float(i) / Float(n), v = at(u * 29) * (0.75 + 0.25 * sin(Float(i) * 1.3 - turn * 2)) * (Float(rows) + 0.6), x = 12 + Float(i) * step, color = a.mix(b, u * 0.6), k = seen(x / w)
-                        for j in -rows...rows {
-                            let on = (v - Float(abs(j)) + 0.6).clamped(0, 1), r = CGFloat(1.3 + 2.1 * on)
-                            c.fill(Path(ellipseIn: CGRect(x: CGFloat(x) - r, y: CGFloat(cy + Float(j) * step) - r, width: 2 * r, height: 2 * r)), with: .color(Color(color.fade((0.13 + 0.87 * on) * k))))
-                        }
-                    }
-                default:
-                    let n = Int(w / 3).clamped(8, 400)
-                    for k in stride(from: 3, through: 0, by: -1) {
-                        let f = Float(k)
-                        var line = Path()
-                        for i in 0...n {
-                            let u = Float(i) / Float(n), x = u * w, start = min(x / 90, 1)
-                            let swing = sin(x / (46 + 17 * f) - turn * (2.1 - 0.25 * f) + f * 1.3) * 0.74 + sin(x / (23 + 5 * f) - turn * 3.1 + f * 2) * 0.26
-                            let y = cy + swing * h * 0.48 * at(u * 27 + f) * start * start * (3 - 2 * start) * (1 - 0.12 * f), q = CGPoint(x: CGFloat(x), y: CGFloat(y))
-                            if i == 0 { line.move(to: q) } else { line.addLine(to: q) }
-                        }
-                        let color = Color(k == 0 ? a : a.mix(b, 0.22 * f).fade(0.62 - 0.15 * f))
-                        let fade = Gradient(stops: [.init(color: color.opacity(0), location: 0), .init(color: color, location: CGFloat(10 / w)), .init(color: color, location: 0.55), .init(color: color.opacity(0), location: 1)])
-                        c.stroke(line, with: .linearGradient(fade, startPoint: .zero, endPoint: CGPoint(x: s.width, y: 0)), style: StrokeStyle(lineWidth: k == 0 ? 3.2 : 2, lineCap: .round, lineJoin: .round))
-                    }
-                }
+                switch style { case "bars": Flow.bars(c, s, pulse, a, b); case "dots": Flow.dots(c, s, pulse, a, b); default: Flow.lines(c, s, pulse, a, b) }
             }
         }
         .accessibilityHidden(true)
+    }
+
+    /// It comes out of the button, and is gone at the other side.
+    private static func seen(_ u: Float, _ w: Float) -> Float { let far: Float = u < 0.55 ? 1 : (1 - u) / 0.45; return min(u * w / 10, far).clamped(0, 1) }
+    /// Between the bands around it, so nothing jumps from one to the next.
+    private static func at(_ pulse: Pulse, _ b: Float) -> Float { let low = pulse.reach(max(b - 1, 0)), high = pulse.reach(b + 1); return (low + 2 * pulse.reach(b) + high) / 4 }
+
+    private static func bars(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse, _ a: RGB, _ b: RGB) {
+        let w = Float(s.width), h = Float(s.height), turn = pulse.turn, step: Float = 9, n = Int(w / step)
+        for i in 0..<max(n, 0) {
+            let u = Float(i) / Float(n), x: Float = 8 + Float(i) * step, own: Float = sin(Float(i) * 1.9 + turn * 2)
+            let v: Float = at(pulse, u * 29) * (0.72 + 0.28 * own), tall = max(h * 0.92 * v, 4)
+            let bar = CGRect(x: CGFloat(x), y: CGFloat((h - tall) / 2), width: 4.6, height: CGFloat(tall))
+            c.fill(Path(roundedRect: bar, cornerRadius: 2.3), with: .color(Color(a.mix(b, u * 0.6).fade(seen(x / w, w)))))
+        }
+    }
+
+    private static func dots(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse, _ a: RGB, _ b: RGB) {
+        let w = Float(s.width), cy = Float(s.height) / 2, turn = pulse.turn, step: Float = 11, n = Int(w / step), rows = 4
+        for i in 0..<max(n, 0) {
+            let u = Float(i) / Float(n), x: Float = 12 + Float(i) * step, own: Float = sin(Float(i) * 1.3 - turn * 2)
+            let v: Float = at(pulse, u * 29) * (0.75 + 0.25 * own) * (Float(rows) + 0.6), color = a.mix(b, u * 0.6), k = seen(x / w, w)
+            for j in -rows...rows {
+                let on: Float = (v - Float(abs(j)) + 0.6).clamped(0, 1), r = CGFloat(1.3 + 2.1 * on), y = CGFloat(cy + Float(j) * step)
+                c.fill(Path(ellipseIn: CGRect(x: CGFloat(x) - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(Color(color.fade((0.13 + 0.87 * on) * k))))
+            }
+        }
+    }
+
+    private static func lines(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse, _ a: RGB, _ b: RGB) {
+        let w = Float(s.width), h = Float(s.height), cy = h / 2, turn = pulse.turn, n = Int(w / 3).clamped(8, 400)
+        // How far it swings is the same for all four, but for a little.
+        for k in stride(from: 3, through: 0, by: -1) {
+            let f = Float(k), slow: Float = 2.1 - 0.25 * f, wide: Float = 46 + 17 * f, narrow: Float = 23 + 5 * f
+            var line = Path()
+            for i in 0...n {
+                let u = Float(i) / Float(n), x = u * w, start = min(x / 90, 1), ease: Float = start * start * (3 - 2 * start)
+                let long: Float = sin(x / wide - turn * slow + f * 1.3), short: Float = sin(x / narrow - turn * 3.1 + f * 2)
+                let swing: Float = long * 0.74 + short * 0.26, reach: Float = h * 0.48 * at(pulse, u * 27 + f) * ease * (1 - 0.12 * f)
+                let q = CGPoint(x: CGFloat(x), y: CGFloat(cy + swing * reach))
+                if i == 0 { line.move(to: q) } else { line.addLine(to: q) }
+            }
+            let color = Color(k == 0 ? a : a.mix(b, 0.22 * f).fade(0.62 - 0.15 * f)), none = color.opacity(0)
+            let fade = Gradient(stops: [.init(color: none, location: 0), .init(color: color, location: CGFloat(10 / w)), .init(color: color, location: 0.55), .init(color: none, location: 1)])
+            c.stroke(line, with: .linearGradient(fade, startPoint: .zero, endPoint: CGPoint(x: s.width, y: 0)), style: StrokeStyle(lineWidth: k == 0 ? 3.2 : 2, lineCap: .round, lineJoin: .round))
+        }
     }
 }
 
@@ -133,32 +142,36 @@ struct PlayingMark: View {
         let ink = color ?? p.accent, style = app.set.playingMark
         Group {
             if style == "speaker" { Image(systemName: "speaker.wave.2.fill").font(.system(size: size * 0.72, weight: .semibold)).foregroundStyle(ink).symbolEffect(.variableColor.iterative, isActive: deck.playing) } else {
-                Beating { pulse in
-                    Canvas { c, s in
-                        let k = min(s.width, s.height)
-                        if style == "bars" {
-                            let bw = k * 0.145, gap = k * 0.11, x0 = s.width / 2 - (4 * bw + 3 * gap) / 2
-                            for i in 0..<4 {
-                                // A little of its own movement too, so they never stand in a row.
-                                let own = 0.5 + 0.5 * sin(pulse.phase * (1.3 + Float(i) * 0.7) + Float(i)), v = CGFloat((0.22 + 0.78 * (0.75 * pulse.band(i) + 0.25 * own * pulse.life)).clamped(0.22, 1)), h = max(k * 0.84 * v, bw)
-                                c.fill(Path(roundedRect: CGRect(x: x0 + CGFloat(i) * (bw + gap), y: s.height / 2 - h / 2, width: bw, height: h), cornerRadius: bw / 2), with: .color(ink))
-                            }
-                        } else {
-                            var line = Path()
-                            for i in 0...26 {
-                                let u = Float(i) / 26
-                                var y: Float = 0
-                                for j in 0..<4 { let f = Float(j), swing = sin(2 * .pi * (u * (1.1 + f * 0.9)) + pulse.phase * (1 + f * 0.55) * 2); y += (0.18 + 0.82 * pulse.band(j)) * pulse.life * swing * 0.45 }
-                                let taper = pow(max(sin(.pi * u), 0), 0.8), q = CGPoint(x: s.width / 2 - k * 0.46 + CGFloat(u) * k * 0.92, y: s.height / 2 + CGFloat(y.clamped(-1, 1) * taper) * k * 0.335)
-                                if i == 0 { line.move(to: q) } else { line.addLine(to: q) }
-                            }
-                            c.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: k * 0.095, lineCap: .round, lineJoin: .round))
-                        }
-                    }
-                }
+                Beating { pulse in Canvas { c, s in if style == "bars" { PlayingMark.bars(c, s, pulse, ink) } else { PlayingMark.wave(c, s, pulse, ink) } } }
             }
         }
         .frame(width: size, height: size).accessibilityLabel(t("Now playing"))
+    }
+
+    private static func bars(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse, _ ink: Color) {
+        let k = min(s.width, s.height), bw = k * 0.145, gap = k * 0.11, x0 = (s.width - 4 * bw - 3 * gap) / 2
+        for i in 0..<4 {
+            // A little of its own movement too, so they never stand in a row.
+            let f = Float(i), own: Float = 0.5 + 0.5 * sin(pulse.phase * (1.3 + f * 0.7) + f), much: Float = 0.75 * pulse.band(i) + 0.25 * own * pulse.life
+            let h = max(k * 0.84 * CGFloat((0.22 + 0.78 * much).clamped(0.22, 1)), bw)
+            c.fill(Path(roundedRect: CGRect(x: x0 + CGFloat(i) * (bw + gap), y: (s.height - h) / 2, width: bw, height: h), cornerRadius: bw / 2), with: .color(ink))
+        }
+    }
+    private static func wave(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse, _ ink: Color) {
+        let k = min(s.width, s.height)
+        var line = Path()
+        for i in 0...26 {
+            let u = Float(i) / 26
+            var y: Float = 0
+            for j in 0..<4 {
+                let f = Float(j), turn: Float = u * (1.1 + f * 0.9), swing: Float = sin(2 * Float.pi * turn + pulse.phase * (1 + f * 0.55) * 2)
+                y += (0.18 + 0.82 * pulse.band(j)) * pulse.life * swing * 0.45
+            }
+            let taper: Float = pow(max(sin(Float.pi * u), 0), 0.8), up = CGFloat(y.clamped(-1, 1) * taper) * k * 0.335
+            let q = CGPoint(x: s.width / 2 + (CGFloat(u) - 0.5) * k * 0.92, y: s.height / 2 + up)
+            if i == 0 { line.move(to: q) } else { line.addLine(to: q) }
+        }
+        c.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: k * 0.095, lineCap: .round, lineJoin: .round))
     }
 }
 

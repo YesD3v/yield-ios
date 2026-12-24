@@ -39,11 +39,13 @@ struct SongPref {
     @ObservationIgnored private var exhausted = false
     @ObservationIgnored private var finding: Task<Void, Never>?
     @ObservationIgnored private var wanted = false
-    @ObservationIgnored private var failures = 0, tries = 0
+    @ObservationIgnored private var failures = 0
+    @ObservationIgnored private var tries = 0
     @ObservationIgnored private var again = false
     @ObservationIgnored private var heardOne: Track?
     @ObservationIgnored private var resumeAt = 0.0
-    @ObservationIgnored private var loaded = false, broken = false
+    @ObservationIgnored private var loaded = false
+    @ObservationIgnored private var broken = false
 
     private(set) var current: Track?
     private(set) var playing = false
@@ -559,7 +561,9 @@ struct SongPref {
     private(set) var busy = false
     private(set) var translated: [String] = []
     private(set) var translating = false
-    @ObservationIgnored private var of = "", ofLength = 0.0, down = false
+    @ObservationIgnored private var of = ""
+    @ObservationIgnored private var ofLength = 0.0
+    @ObservationIgnored private var down = false
     @ObservationIgnored private var job: Task<Void, Never>?
 
     var now: Lyrics? { all[safe: pick] }
