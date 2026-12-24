@@ -13,7 +13,7 @@ on:
         description: How much of it
         type: choice
         default: all
-        options: [tests, live, check, bench, ipa, screens, all]
+        options: [tests, live, probe, check, bench, ipa, screens, all]
       mac:
         description: The computer it's built on (xcode-27 has the newest Xcode, and often a long line)
         type: choice
@@ -45,8 +45,23 @@ jobs:
           swift test > test.log 2>&1 || { grep -E "error:|✘|failed" test.log | sort -u | head -150; tail -5 test.log; exit 1; }
           grep -E "Test run|warning:" test.log | sort -u | head -30
 
+  # A program that fetches songs, to be tried on a computer at home.
+  probe:
+    if: inputs.what == 'probe'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          swift --version 2>&1 | head -2
+          swiftc -O -swift-version 5 -static-stdlib -parse-as-library Core/*.swift Tools/Probe.swift -o probe 2> probe.log || { grep -E "error" probe.log | sort -u | head -40; tail -5 probe.log; exit 1; }
+          strip probe; ls -la probe; ldd probe
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: probe, retention-days: 3 }
+
   app:
-    if: inputs.what != 'tests' && inputs.what != 'live'
+    if: inputs.what != 'tests' && inputs.what != 'live' && inputs.what != 'probe'
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 40
     steps:
