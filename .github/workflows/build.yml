@@ -29,8 +29,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - run: swift --version
-      - run: swift test 2>&1 | tee test.log | grep -E "error|warning: var|✘|Test run|failed" ; test "${PIPESTATUS[0]}" -eq 0
+      - name: Test
+        run: |
+          swift --version
+          swift test > test.log 2>&1 || { grep -E "error:|✘|failed" test.log | sort -u | head -150; tail -5 test.log; exit 1; }
+          grep -E "Test run|warning:" test.log | sort -u | head -30
 
   app:
     if: inputs.what != 'tests'
