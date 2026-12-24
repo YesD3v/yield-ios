@@ -76,7 +76,8 @@ struct ShelfView: View {
                     }
                     .scrollTargetLayout().fixedSize(horizontal: false, vertical: true)
                 }
-                .contentMargins(.horizontal, SIDE, for: .scrollContent).scrollTargetBehavior(.viewAligned).scrollIndicators(.hidden).scrollClipDisabled()
+                // (Left to itself, a phone lets one swipe go on by one tile only.)
+                .contentMargins(.horizontal, SIDE, for: .scrollContent).scrollTargetBehavior(.viewAligned(limitBehavior: .never)).scrollIndicators(.hidden).scrollClipDisabled()
             }
         }
         .padding(.top, 28)
@@ -156,7 +157,7 @@ struct SongShelf: View {
             }
             .scrollTargetLayout()
         }
-        .scrollTargetBehavior(.viewAligned).scrollIndicators(.hidden)
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByFew)).scrollIndicators(.hidden)
     }
     private func note(_ s: Track) -> String {
         guard let own else { return s.artist }

@@ -79,50 +79,86 @@ struct ExploreScreen: View {
     }
 }
 
-/// With the others looking out behind it. Swiped, the next one comes forward.
+/// Albums that fit you, as a stack of covers, and what's to say about the one in front.
 private struct Spotlight: View {
     let spots: [Spot]
-    @State private var at = 0
-    @State private var drag: CGFloat = 0
+    /// The one in front.
+    @State private var now = 0
     @Environment(\.look) private var p
+
+    var body: some View {
+        let n = min(now, spots.count - 1)
+        VStack(spacing: 0) {
+            Deck(spots: spots, now: $now).aspectRatio(1 / 0.68, contentMode: .fit)
+            Group {
+                // Which one it is: the lit dot is long.
+                HStack(spacing: 6) { ForEach(spots.indices, id: \.self) { i in Capsule().fill(p.accent.opacity(i == n ? 1 : 0.28)).frame(width: i == n ? 20 : 6, height: 6) } }.padding(.top, 16).accessibilityHidden(true)
+                SpotWords(spot: spots[n], n: n).id(n).transition(.asymmetric(insertion: .offset(x: 28).combined(with: .opacity), removal: .opacity)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, SIDE).padding(.top, 14)
+            }
+            .animation(.spring(duration: 0.45, bounce: 0.12), value: n)
+        }
+        .sensoryFeedback(.selection, trigger: n)
+    }
+}
+
+/// The stack: the front cover goes aside with the finger, and the ones behind it come forward as much as it's gone. What the finger really moves is
+/// a row of empty pages in front of them, so it scrolls like everything else, and a tap is a tap.
+private struct Deck: View {
+    let spots: [Spot]
+    @Binding var now: Int
+    /// How far it's scrolled, in covers.
+    @State private var at: CGFloat = 0
+    @State private var page: Int? = 0
     @Environment(\.flight) private var flight
 
     var body: some View {
-        let n = spots.count, now = ((at % n) + n) % n, a = spots[now]
-        VStack(spacing: 0) {
-            GeometryReader { g in
-                let side = min(g.size.width * 0.62, 290), left = (g.size.width - side * 1.36) / 2
-                ZStack(alignment: .topLeading) { ForEach(spots.indices, id: \.self) { i in record(i, now, side, left) } }
+        GeometryReader { g in
+            let wide = g.size.width, side = min(wide * 0.62, 290), left = (wide - side * 1.36) / 2
+            ZStack(alignment: .topLeading) {
+                ForEach(spots.indices, id: \.self) { i in record(i, side, left) }
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 0) {
+                        ForEach(spots.indices, id: \.self) { i in
+                            Color.clear.contentShape(.rect).frame(width: wide, height: g.size.height)
+                                .onTapGesture { place in if place.x < left + side { app.open(spots[i].tile, from: "spot/\(i)") } else if i < spots.count - 1 { withAnimation(.spring(duration: 0.5, bounce: 0.1)) { page = i + 1 } } }
+                                .menu(spots[i].tile).accessibilityLabel("\(spots[i].tile.title), \(spots[i].tile.by)").accessibilityAddTraits(.isButton)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.paging).scrollPosition(id: $page).scrollIndicators(.hidden)
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x / max($0.containerSize.width, 1) } action: { _, x in
+                    at = x
+                    let n = Int(x.rounded()).clamped(0, spots.count - 1)
+                    if n != now { now = n }
+                }
+                .accessibilityIdentifier("deck")
             }
-            .aspectRatio(1 / 0.68, contentMode: .fit)
-            // Which one it is: the lit dot is long.
-            HStack(spacing: 6) { ForEach(spots.indices, id: \.self) { i in Capsule().fill(p.accent.opacity(i == now ? 1 : 0.28)).frame(width: i == now ? 20 : 6, height: 6) } }.padding(.top, 16).accessibilityHidden(true)
-            words(a, now).id(now).transition(.asymmetric(insertion: .offset(x: 40).combined(with: .opacity), removal: .opacity)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, SIDE).padding(.top, 14)
         }
-        .contentShape(.rect)
-        .simultaneousGesture(DragGesture(minimumDistance: 14).onChanged { if abs($0.translation.width) > abs($0.translation.height) { drag = $0.translation.width } }.onEnded { g in
-            withAnimation(.spring(duration: 0.55, bounce: 0.18)) { if abs(g.translation.width) > 54, abs(g.translation.width) > abs(g.translation.height) { at += g.translation.width < 0 ? 1 : -1 }; drag = 0 }
-        })
-        .sensoryFeedback(.selection, trigger: at)
     }
 
-    /// One of the covers: the one in front, or one that looks out behind it.
-    private func record(_ i: Int, _ now: Int, _ side: CGFloat, _ left: CGFloat) -> some View {
-        let n = spots.count, depth = (i + n - now) % n, tile = spots[i].tile
-        let k: CGFloat = depth == 0 ? 1 : depth == 1 ? 0.83 : depth == 2 ? 0.68 : 0.56, beyond: CGFloat = depth == 0 ? 0 : depth == 1 ? 0.19 : depth == 2 ? 0.36 : 0.38
-        let shade: Double = depth == 0 ? 0 : depth == 1 ? 0.38 : depth == 2 ? 0.62 : 0.8, pulled: CGFloat = depth == 0 ? drag * 0.35 : 0
-        let x: CGFloat = left + side * (1 + beyond) - side * (1 + k) / 2 + pulled
-        return Button { if depth == 0 { app.open(tile, from: "spot/\(i)") } else { withAnimation(.spring(duration: 0.55, bounce: 0.18)) { at += depth } } } label: {
-            Cover(url: tile.image, px: 800).overlay { Color.black.opacity(shade) }.frame(width: side, height: side).clipShape(.rect(cornerRadius: 24, style: .continuous)).flies("spot/\(i)", flight, radius: 24)
-        }
-        .buttonStyle(.press(0.97)).menu(tile).scaleEffect(k).shadow(color: .black.opacity(0.35), radius: 18, y: 10).offset(x: x, y: 8).opacity(depth <= 2 ? 1 : 0).zIndex(Double(n - depth)).accessibilityHidden(depth > 0)
-    }
+    /// Between two places in the stack, as far as it's come.
+    private static func between(_ all: [CGFloat], _ d: CGFloat) -> CGFloat { let d = d.clamped(0, CGFloat(all.count - 1)), i = min(Int(d), all.count - 2), v = d - CGFloat(i); return all[i] + (all[i + 1] - all[i]) * v }
 
-    /// What it is, who it's by, and what can be done with it.
-    private func words(_ a: Spot, _ now: Int) -> some View {
+    private func record(_ i: Int, _ side: CGFloat, _ left: CGFloat) -> some View {
+        // 0 in front, 1 the one behind it; below 0 it's on its way out.
+        let d = CGFloat(i) - at, k = Deck.between([1, 0.83, 0.68, 0.56], d), beyond = Deck.between([0, 0.19, 0.36, 0.38], d), shade = Deck.between([0, 0.38, 0.62, 0.8], d)
+        let gone: CGFloat = min(d, 0) * (left + side + 30), x: CGFloat = left + side * (1 + beyond) - side * (1 + k) / 2 + gone
+        return Cover(url: spots[i].tile.image, px: 800).overlay { Color.black.opacity(Double(shade)) }.frame(width: side, height: side).clipShape(.rect(cornerRadius: 24, style: .continuous)).flies("spot/\(i)", flight, radius: 24)
+            .scaleEffect(k).shadow(color: .black.opacity(abs(d) < 1 ? 0.32 : 0), radius: 16, y: 9).rotationEffect(.degrees(Double(min(d, 0)) * 5), anchor: .bottom).offset(x: x, y: 8)
+            .opacity(d > 2 ? Double(3 - d).clamped(0, 1) : 1).zIndex(Double(spots.count - i)).accessibilityHidden(true)
+    }
+}
+
+/// What it is, who it's by, and what can be done with it.
+private struct SpotWords: View {
+    let spot: Spot, n: Int
+    @Environment(\.look) private var p
+    var body: some View {
+        let a = spot
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) { ForEach([a.kind, a.out, a.style].filter { !$0.isEmpty }, id: \.self) { Tag(text: $0) } }
-            Button { app.open(a.tile, from: "spot/\(now)") } label: {
+            Button { app.open(a.tile, from: "spot/\(n)") } label: {
                 Text(a.tile.title).font(type(size(a.tile.title.count), 700, wide: 1.16)).tracking(-0.4).foregroundStyle(p.accent).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
             }
             .buttonStyle(.press(0.98)).padding(.top, 10)
