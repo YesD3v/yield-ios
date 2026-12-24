@@ -44,6 +44,8 @@ enum Place: Hashable {
     /// Which cover it came out of, so it can fly from there to its place, and back.
     @ObservationIgnored var from: String?
     @ObservationIgnored let asked = Asked()
+    /// A dark picture is at the very top of the screen: the clock and the buttons have to be white on it.
+    var dark = false
 
     /// All of the page's songs in the order picked: what plays, and what's queued and downloaded.
     private(set) var songs: [Track] = []
@@ -561,6 +563,8 @@ enum Sheet: Identifiable {
     var player = false
     /// 0 the cover, 1 the lyrics, 2 what's next.
     var playerShows = 0
+    /// The lyrics are all there is on the screen.
+    var bare = false
     /// Where the finger holds the progress bar, in seconds: the lyrics go along.
     var scrub: Double?
     var sheet: Sheet?

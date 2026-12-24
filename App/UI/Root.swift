@@ -192,16 +192,26 @@ struct PlayRing: View {
     static let shared = Overlay()
     fileprivate var frame = CGRect.zero
     private var window: Through?
+    private var host: Host?
+    /// The phone asks the window on top what its bar with the clock looks like: 0 as the look is, 1 white, 2 not there at all.
+    func bar(_ n: Int) { host?.bar = n }
     func open(in scene: UIWindowScene) {
         if window?.windowScene === scene { return }
         let w = Through(windowScene: scene)
         w.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.statusBar.rawValue - 1)
         w.backgroundColor = .clear
-        let c = UIHostingController(rootView: Said())
+        let c = Host(rootView: Said())
         c.view.backgroundColor = .clear
         w.rootViewController = c
         w.isHidden = false
         window = w
+        host = c
+    }
+    fileprivate final class Host: UIHostingController<Said> {
+        var bar = 0 { didSet { if bar != oldValue { UIView.animate(withDuration: 0.3) { self.setNeedsStatusBarAppearanceUpdate() } } } }
+        override var preferredStatusBarStyle: UIStatusBarStyle { bar == 0 ? .default : .lightContent }
+        override var prefersStatusBarHidden: Bool { bar == 2 }
+        override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .fade }
     }
     fileprivate final class Through: UIWindow {
         override func hitTest(_ p: CGPoint, with e: UIEvent?) -> UIView? { Overlay.shared.frame.contains(p) ? super.hitTest(p, with: e) : nil }
@@ -211,13 +221,14 @@ struct PlayRing: View {
 
 private struct Said: View {
     var body: some View {
-        let mode = app.set.lightMode
+        let mode = app.set.lightMode, bar = app.player ? app.bare ? 2 : 1 : app.top?.dark == true ? 1 : 0
         VStack {
             if let n = app.notice { NoticePill(n: n).id(n.sign == .busy && n.part != nil ? -1 : n.id).transition(.asymmetric(insertion: .move(edge: .top).combined(with: .scale(scale: 0.6)).combined(with: .opacity), removal: .scale(scale: 0.7).combined(with: .opacity))) }
             Spacer()
         }
         .padding(.top, 6).frame(maxWidth: .infinity).animation(.spring(duration: 0.42, bounce: 0.28), value: app.notice?.id)
         .onChange(of: app.notice == nil) { if $1 { Overlay.shared.frame = .zero } }
+        .onChange(of: bar) { Overlay.shared.bar($1) }
         .environment(\.look, app.player ? theme.dark : theme.bright).preferredColorScheme(app.player ? .dark : mode == "light" ? .light : mode == "windows" ? nil : .dark)
     }
 }

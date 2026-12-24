@@ -37,7 +37,7 @@ struct Player: View {
             try? await Task.sleep(for: .seconds(app.set.barSeconds))
             if !Task.isCancelled { withAnimation(.smooth(duration: 0.5)) { chrome = false } }
         }
-        .statusBarHidden(mode == 1 && !chrome).persistentSystemOverlays(mode == 1 && !chrome ? .hidden : .automatic)
+        .onChange(of: mode == 1 && !chrome) { app.bare = $1 }.onDisappear { app.bare = false }.persistentSystemOverlays(mode == 1 && !chrome ? .hidden : .automatic)
     }
 
     /// The song, small, next to its cover.

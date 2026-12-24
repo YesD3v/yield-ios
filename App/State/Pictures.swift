@@ -65,6 +65,19 @@ final class Pictures: @unchecked Sendable {
         return CGImageSourceCreateThumbnailAtIndex(s, 0, o).map { UIImage(cgImage: $0) }
     }
 
+    /// How bright its upper edge is (0...1).
+    static func top(_ m: UIImage) -> CGFloat {
+        guard let c = m.cgImage, let edge = c.cropping(to: CGRect(x: 0, y: 0, width: c.width, height: max(c.height / 6, 1))) else { return 1 }
+        var p = [UInt8](repeating: 0, count: 4 * 16)
+        let ok = p.withUnsafeMutableBytes { b -> Bool in
+            guard let x = CGContext(data: b.baseAddress, width: 16, height: 1, bitsPerComponent: 8, bytesPerRow: 64, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            x.interpolationQuality = .medium
+            x.draw(edge, in: CGRect(x: 0, y: 0, width: 16, height: 1))
+            return true
+        }
+        return ok ? stride(from: 0, to: 64, by: 4).reduce(0) { $0 + (0.3 * CGFloat(p[$1]) + 0.59 * CGFloat(p[$1 + 1]) + 0.11 * CGFloat(p[$1 + 2])) / 255 / 16 } : 1
+    }
+
     static func size() -> Int { folderSize(dir) }
     func clear() { cache.removeAllObjects(); try? FileManager.default.removeItem(at: Pictures.dir) }
     func forget() { cache.removeAllObjects() }
