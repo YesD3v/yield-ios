@@ -112,40 +112,85 @@ private struct Follower: View {
 /// Which word a piece of text is.
 private struct Which: TextAttribute { let word: Int }
 
-/// Words, lit up to where the song is, the light with a soft edge. Each comes up a little as it's sung, and the long ones glow.
+/// Words as they're sung: the light flows along the row with a soft edge, and every word comes up as a whole while it's its turn. The ones that
+/// are held glow.
 private struct Sweep: TextRenderer {
-    /// Where the song is; everything's lit when it's past the line.
-    var now: Double
-    /// How much light there is at all (0...1): it goes out slowly once a line is sung.
+    /// Where the song is. nil: the words aren't timed, so they're all lit together.
+    let now: Double?
+    /// How much light there is at all (0...1): it comes and goes softly with the line, and the words settle back as it goes.
     var light: Double
-    let words: [Word], dim: Double
+    let words: [Word], dim: Double, rise: CGFloat
     var animatableData: Double { get { light } set { light = newValue } }
+    /// Room for what comes up and glows.
+    var displayPadding: EdgeInsets { EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18) }
+
+    private struct Piece { let word: Int; var runs: [Text.Layout.Run]; var box: CGRect; var up = 0.0, glow = 0.0 }
+    private static let EDGE = Gradient(stops: (0...8).map { i in let v = Double(i) / 8; return .init(color: .black.opacity(1 - v * v * (3 - 2 * v)), location: CGFloat(v)) })
 
     func draw(layout: Text.Layout, in c: inout GraphicsContext) {
+        var rows: [[Piece]] = [], wide: [Int: CGFloat] = [:]
         for line in layout {
+            var row: [Piece] = []
             for run in line {
-                let w = words[safe: run[Which.self]?.word ?? 0], long = max(w?.length ?? 0, 0.05), part = w.map { ((now - $0.start) / long).clamped(0, 1) } ?? 1
-                var c = c
-                let up = part * part * (3 - 2 * part)
-                c.translateBy(x: 0, y: -2.2 * up * light)
-                var low = c
-                low.opacity = dim
-                low.draw(run)
-                if part <= 0 || light <= 0.001 { continue }
-                c.opacity = light * (1 - dim * 0.2)
-                if part < 1 {
-                    let r = run.typographicBounds.rect, soft = r.height * 0.5, x = r.minX + part * (r.width + soft) - soft
-                    if long > 0.9 { c.addFilter(.shadow(color: .white.opacity(0.55 * sin(.pi * part) * min((long - 0.9) / 1.2, 1)), radius: 9)) }
-                    c.clipToLayer { $0.fill(Path(r.insetBy(dx: -6, dy: -8)), with: .linearGradient(Gradient(colors: [.black, .clear]), startPoint: CGPoint(x: x, y: 0), endPoint: CGPoint(x: x + soft, y: 0))) }
-                }
-                c.draw(run)
+                let w = run[Which.self]?.word ?? -1, box = run.typographicBounds.rect
+                wide[w, default: 0] += box.width
+                if let i = row.indices.last, row[i].word == w { row[i].runs.append(run); row[i].box = row[i].box.union(box) } else { row.append(Piece(word: w, runs: [run], box: box)) }
             }
+            if !row.isEmpty { rows.append(row) }
+        }
+        // (A word that goes on in the next row is sung on there.)
+        var gone: [Int: CGFloat] = [:]
+        for var row in rows {
+            let box = row.dropFirst().reduce(row[0].box) { $0.union($1.box) }
+            var flow: Sung?
+            if let now {
+                var parts: [Sung.Piece] = []
+                for i in row.indices {
+                    let n = row[i].word
+                    guard let w = words[safe: n] else { continue }
+                    let all = max(wide[n] ?? 1, 1), had = gone[n] ?? 0, from = Double(had / all), part = Double(row[i].box.width / all), start = w.start + from * w.length, long = part * w.length
+                    gone[n] = had + row[i].box.width
+                    let back = row[i].runs[0].layoutDirection == .rightToLeft, left = Double(row[i].box.minX), right = Double(row[i].box.maxX)
+                    parts.append(.init(start: start, end: start + long, from: back ? right : left, to: back ? left : right))
+                    row[i].up = Sung.up(now, start, long) * light
+                    row[i].glow = Sung.glow(now, start, long) * light
+                }
+                flow = Sung(parts.sorted { $0.start < $1.start }, soft: Double(box.height) * 1.15)
+            } else { for i in row.indices { row[i].up = light } }
+
+            var low = c
+            low.opacity = dim
+            put(row, low)
+            if light <= 0.001 { continue }
+            var lit = c
+            lit.opacity = light * (1 - dim * 0.2)
+            if let now, let flow {
+                if flow.isAhead(now) { continue }
+                if !flow.isOver(now) {
+                    let x = CGFloat(flow.front(now)), half = CGFloat(flow.soft * flow.way / 2)
+                    lit.clipToLayer { $0.fill(Path(box.insetBy(dx: -18, dy: -18)), with: .linearGradient(Sweep.EDGE, startPoint: CGPoint(x: x - half, y: 0), endPoint: CGPoint(x: x + half, y: 0))) }
+                }
+            }
+            put(row, lit, glows: true)
+        }
+    }
+
+    /// Every word at its height. (Left to itself, the text engine moves letters by whole pixels, each on its own: a word that comes up slowly
+    /// would do it letter by letter.)
+    private func put(_ row: [Piece], _ c: GraphicsContext, glows: Bool = false) {
+        for p in row {
+            var c = c
+            c.translateBy(x: 0, y: -rise * CGFloat(p.up))
+            if glows, p.glow > 0.01 { c.addFilter(.shadow(color: .white.opacity(0.6 * p.glow), radius: 10)) }
+            for r in p.runs { c.draw(r, options: .disablesSubpixelQuantization) }
         }
     }
 }
 
 private struct VerseRow: View, Equatable {
     let line: Line, note: String, on: Bool, away: Int, focused: Bool, synced: Bool, held: Bool, look: LyricsLook
+    /// Nothing moves in it any more: it was sung a while ago, or it's still to come.
+    @State private var rests = true
     @Environment(\.look) private var p
     nonisolated static func == (a: VerseRow, b: VerseRow) -> Bool { a.on == b.on && a.away == b.away && a.focused == b.focused && a.held == b.held && a.synced == b.synced && a.note == b.note && a.look == b.look && a.line == b.line }
 
@@ -154,13 +199,14 @@ private struct VerseRow: View, Equatable {
         VStack(alignment: .leading, spacing: 3) {
             if line.isBreak { Dots(line: line, on: on).frame(height: 44) } else {
                 if line.backFirst { back(k) }
-                if !line.words.isEmpty { sung(line.words, type(31 * k, 800), 0.37) } else if line.text.isEmpty { Color.clear.frame(height: 20 * k) } else { sung([Word(text: line.text)], type(31 * k, 800), 0.37) }
+                if !line.words.isEmpty { sung(line.words, 31 * k, 800, 0.37) } else if line.text.isEmpty { Color.clear.frame(height: 20 * k) } else { sung([Word(text: line.text)], 31 * k, 800, 0.37) }
                 if !line.backFirst { back(k) }
                 if !note.isEmpty { Text(note).font(type(16 * k, 600)).foregroundStyle(p.text.opacity(on || !synced ? 0.72 : 0.4)).padding(.top, 2) }
             }
         }
         .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true).padding(.vertical, 11 * CGFloat(look.gap / 100))
         .scaleEffect(on || !synced ? 1 : 0.96, anchor: .leading).blur(radius: blur * look.blur / 100).opacity(seen).animation(.smooth(duration: 0.42), value: on).animation(.smooth(duration: 0.42), value: away).animation(.smooth(duration: 0.35), value: held)
+        .task(id: on) { if on { rests = false } else if !rests { try? await Task.sleep(for: .seconds(0.9)); if !Task.isCancelled { rests = true } } }
         .accessibilityElement().accessibilityLabel(line.text)
     }
 
@@ -173,13 +219,16 @@ private struct VerseRow: View, Equatable {
         return d == 0 ? (0.6, 0.85) : (min(1.5 + (d - 1) * 0.75, 4), max(0.92 - d * 0.11, 0.42))
     }
 
-    @ViewBuilder private func back(_ k: CGFloat) -> some View { if !line.back.isEmpty { sung(line.back, type(20 * k, 700), 0.27) } }
+    @ViewBuilder private func back(_ k: CGFloat) -> some View { if !line.back.isEmpty { sung(line.back, 20 * k, 700, 0.27) } }
 
-    @ViewBuilder private func sung(_ words: [Word], _ font: Font, _ dim: Double) -> some View {
-        let text = words.enumerated().reduce(Text("")) { $0 + Text($1.element.row && $1.offset > 0 ? "\n" : "") + Text($1.element.text).customAttribute(Which(word: $1.offset)) }.font(font).foregroundStyle(p.glass || !synced ? Color.white : p.accent)
-        if on, synced, line.wordTimed {
-            TimelineView(.animation(paused: !deck.playing && app.scrub == nil)) { _ in let _ = deck.jumps; text.textRenderer(Sweep(now: (app.scrub ?? deck.position) - verses.shift, light: 1, words: words, dim: dim)) }
-        } else { text.textRenderer(Sweep(now: .infinity, light: on || !synced ? 1 : 0, words: words, dim: dim)).animation(.easeOut(duration: on ? 0.2 : 0.55), value: on) }
+    private func sung(_ words: [Word], _ size: CGFloat, _ weight: Int, _ dim: Double) -> some View {
+        let text = words.enumerated().reduce(Text("")) { $0 + Text($1.element.row && $1.offset > 0 ? "\n" : "") + Text($1.element.text).customAttribute(Which(word: $1.offset)) }.font(type(size, weight)).foregroundStyle(p.glass || !synced ? Color.white : p.accent)
+        let timed = synced && line.wordTimed
+        // It's the same words all along, before, while and after they're sung, so the light comes and goes without a cut.
+        return TimelineView(.animation(paused: !timed || rests || !deck.playing && app.scrub == nil)) { frame in
+            let _ = deck.jumps
+            text.textRenderer(Sweep(now: timed ? verses.clock(frame.date) : nil, light: on || !synced ? 1 : 0, words: words, dim: dim, rise: size * 0.1)).animation(.easeOut(duration: on ? 0.3 : 0.75), value: on)
+        }
     }
 }
 
@@ -187,8 +236,8 @@ private struct VerseRow: View, Equatable {
 private struct Dots: View {
     let line: Line, on: Bool
     var body: some View {
-        TimelineView(.animation(paused: !on || !deck.playing && app.scrub == nil)) { _ in
-            let from = line.time ?? 0, long = line.end - from, gone = (app.scrub ?? deck.position) - verses.shift - from
+        TimelineView(.animation(paused: !on || !deck.playing && app.scrub == nil)) { frame in
+            let from = line.time ?? 0, long = line.end - from, gone = verses.clock(frame.date) - from
             Canvas { c, s in
                 let out = on ? smooth((long - gone) / 0.6) : 1, all = on ? min(smooth(gone / 0.35), out) : 1
                 Dots.draw(c, 2, s.height / 2, on ? (gone / max(long - 0.6, 0.1)).clamped(0, 1) * 3 : -9, on ? 0.6 + 0.4 * out : 1, all)

@@ -82,6 +82,34 @@ struct Lyric {
         #expect(l.map(\.isBreak) == [true, false, true, false])
         #expect(l[1].text == "How to go" && l[1].words.map(\.text) == ["How ", "to ", "go"] && l[1].words[2].start == 11)
     }
+    @Test func theLightFlowsWithTheWords() {
+        // "I've been tryna call", as it's sung, with a word that's held at the end, on a screen that's drawn 120 times a second.
+        let words: [Sung.Piece] = [.init(start: 27.39, end: 27.6, from: 0, to: 70), .init(start: 27.6, end: 27.78, from: 70, to: 150), .init(start: 27.78, end: 28.3, from: 150, to: 240), .init(start: 28.52, end: 30.1, from: 240, to: 300)]
+        let s = Sung(words, soft: 34)
+        var last = s.front(27), pace = 0.0, jump = 0.0
+        #expect(last == -17 && s.isAhead(27.1) && !s.isOver(30.3) && s.isOver(30.6))
+        for k in 1...480 {
+            let x = s.front(27 + Double(k) / 120), d = x - last
+            #expect(d >= -1e-9, "it never goes back")
+            jump = max(jump, abs(d - pace)); pace = d; last = x
+        }
+        #expect(last == 317 && jump < 1.4, "its pace changes softly: \(jump)")
+        for w in words { #expect(abs(s.front((w.start + w.end) / 2) - (w.from + w.to) / 2) < 14, "it's in the word that's sung") }
+        // The other way round, for what's written from right to left.
+        #expect(Sung([.init(start: 1, end: 2, from: 100, to: 0)], soft: 20).front(0) == 110)
+    }
+    @Test func wordsComeUpSoftly() {
+        for long in [0.08, 0.2, 0.5, 1.0, 2.4] {
+            var last = 0.0, pace = 0.0
+            for k in 0...600 {
+                let u = Sung.up(9.9 + Double(k) / 120, 10, long), d = u - last
+                #expect(d >= 0 && d < 0.04 && abs(d - pace) < 0.0121, "\(long) s: no step can be seen, \(d) after \(pace)")
+                pace = d; last = u
+            }
+            #expect(Sung.up(9.9, 10, long) == 0 && Sung.up(10 + max(long, 0.45), 10, long) > 0.93 && last > 0.999)
+        }
+        #expect(Sung.glow(10.5, 10, 0.4) == 0 && Sung.glow(11, 10, 2) == 1 && Sung.glow(10.001, 10, 2) < 0.001)
+    }
     @Test func notesAreLeftOut() {
         let l = LyricsFinder.clean(LyricsFinder.parseLrc("[00:01.00][Verse 1: Common]\n[00:02.00]Produced by: Somebody\n[00:03.00]I sing &amp; you\n[00:05.00]纯音乐，请欣赏"))
         #expect(l.filter { !$0.isBreak }.map(\.text) == ["I sing & you"])

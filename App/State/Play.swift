@@ -79,6 +79,8 @@ struct SongPref {
 
     var position: Double { loaded && engine.isLoaded ? engine.position : resumeAt }
     var buffered: Double { loaded ? engine.buffered : 0 }
+    /// Where the song is when a picture that's being drawn is seen: worked out for that moment, not for whenever there was time to draw it.
+    func position(at date: Date) -> Double { playing ? position + date.timeIntervalSinceNow.clamped(-0.05, 0.05) * soundNow.speed : position }
 
     // MARK: - starting something
 
@@ -606,6 +608,8 @@ struct SongPref {
     func choose(_ at: Int) { pick = at; let from = all[safe: at]?.source; deck.pref { $0.from = from }; translate() }
 
     var shift: Double { Double(deck.pref?.shift ?? 0) / 1000 }
+    /// Where the lyrics are at that moment: where the song is, or where the finger holds it.
+    func clock(_ date: Date) -> Double { (app.scrub ?? deck.position(at: date)) - shift }
     func shift(_ by: Double) { deck.pref { $0.shift = by == 0 ? 0 : $0.shift + Int((by * 1000).rounded()) } }
 
     /// `asked`: somebody just switched it on, so they're told when there's nothing to translate.
