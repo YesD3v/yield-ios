@@ -25,7 +25,7 @@ struct LibraryScreen: View {
                         if let s = SECTS.first(where: { $0.0 == k }) { GoRow(icon: s.1, text: t(s.2), last: k == set.libraryAll.last(where: set.librarySections.contains)) { app.go(k == "local" ? .local : .shelf(k, here: false), name: t(s.2)) } }
                     }
                 }
-                .plate(.rect(cornerRadius: 26, style: .continuous), p).padding(.horizontal, 16).padding(.top, 10)
+                .slab(26, p).padding(.horizontal, 16).padding(.top, 10)
                 if !recent.isEmpty {
                     Heading(t("Recently added")).padding(.horizontal, SIDE).padding(.top, 30).padding(.bottom, 14)
                     LazyVGrid(columns: TWO, spacing: 20) { ForEach(recent) { LibTile(item: $0, key: "recent/\($0.key)") } }.padding(.horizontal, SIDE)
@@ -177,7 +177,7 @@ struct ShelfPage: View {
         let recent = (app.libraryPlaylists + app.libraryAlbums).filter(isHere), songs = Offline.songs()
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                VStack(spacing: 0) { ForEach(SECTS.prefix(4), id: \.0) { s in GoRow(icon: s.1, text: t(s.2), last: s.0 == "songs") { app.go(s.0 == "songs" ? .downloads : .shelf(s.0, here: true), name: t(s.2)) } } }.plate(.rect(cornerRadius: 26, style: .continuous), p).padding(.horizontal, 16).padding(.top, 8)
+                VStack(spacing: 0) { ForEach(SECTS.prefix(4), id: \.0) { s in GoRow(icon: s.1, text: t(s.2), last: s.0 == "songs") { app.go(s.0 == "songs" ? .downloads : .shelf(s.0, here: true), name: t(s.2)) } } }.slab(26, p).padding(.horizontal, 16).padding(.top, 8)
                 if !recent.isEmpty || !songs.isEmpty { Heading(t("Recently downloaded")).padding(.horizontal, SIDE).padding(.top, 28).padding(.bottom, 12) }
                 if !recent.isEmpty { LazyVGrid(columns: TWO, spacing: 20) { ForEach(recent) { LibTile(item: $0, key: "down/\($0.key)") } }.padding(.horizontal, SIDE) }
                 else if !songs.isEmpty { ForEach(Array(songs.prefix(30).enumerated()), id: \.element.key) { i, s in SongRow(s) { deck.tapped(songs, i) } } }

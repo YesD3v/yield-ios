@@ -25,6 +25,7 @@ targets:
     platform: iOS
     sources:
       - path: Core
+      - path: Shared
       - path: App
         excludes: [Languages]
       - path: App/Languages
@@ -39,6 +40,12 @@ targets:
         buildPhase: resources
     dependencies:
       - target: YieldShare
+      - target: YieldWidget
+    # The folder the app shares with its widget. (A tool like iLoader gives the app one that's named after it: Shared/Now.swift.)
+    entitlements:
+      path: Support/Yield.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.yesd3v.yield]
     info:
       path: Support/Info.plist
       properties:
@@ -113,3 +120,52 @@ targets:
         INFOPLIST_FILE: Support/Share-Info.plist
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
+  # The playing song on the Home Screen and the Lock Screen.
+  YieldWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    entitlements:
+      path: Support/Widget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.yesd3v.yield]
+    info:
+      path: Support/Widget-Info.plist
+      properties:
+        CFBundleDisplayName: Yield
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, de, es, fr, it, pt-BR]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yesd3v.yield.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Support/Widget-Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_OPTIMIZATION_LEVEL: "-Osize"
+        SKIP_INSTALL: YES
+  # A finger on a simulator: does it scroll, close and open as it should?
+  Touch:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Touch]
+    dependencies:
+      - target: Yield
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yesd3v.yield.touch
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Yield
+schemes:
+  Yield:
+    build:
+      targets: { Yield: all }
+  Touch:
+    build:
+      targets: { Yield: all, Touch: [test] }
+    test:
+      targets: [Touch]

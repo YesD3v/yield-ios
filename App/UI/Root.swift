@@ -13,6 +13,7 @@ final class Starter: NSObject, UIApplicationDelegate {
         Letters.fit()
         app.open()
         lockScreen.open()
+        outside.open()
         Trying.start()
         return true
     }
@@ -35,6 +36,7 @@ struct Root: View {
             .preferredColorScheme(mode == "light" ? .light : mode == "windows" ? nil : .dark)
             // The background is made of what's open, or of what plays.
             .onChange(of: "\(shown ?? "") \(deck.current?.key ?? "") \(app.coversFound)", initial: true) { app.backdrop(shown) }
+            .onChange(of: app.moodOf) { outside.show() }
             .onChange(of: "\(system) \(app.moodOf) \(app.set.look) \(app.set.lookColorMode) \(app.set.lookColor) \(mode)", initial: true) { theme.follow(system) }
             .onChange(of: phase) { _, now in
                 Engine.shared.far = now == .background
@@ -45,6 +47,7 @@ struct Root: View {
             .onOpenURL { u in
                 // yield://import?url=…, or a file that was opened with Yield.
                 if u.isFileURL { app.work({ await OwnMusic.take([u]) }) { r in if (try? r.get()) ?? 0 > 0 { app.findLocals(); app.done(t("It's in your own music now")) } } }
+                else if u.host == "player" { if deck.current != nil { app.sheet = nil; app.player = true } } // (the widget)
                 else if let link = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "url" })?.value { app.bringIn(link) }
             }
             .background(WindowReader { w in Pull.shared.open(in: w); if let s = w.windowScene { Overlay.shared.open(in: s) } })
@@ -81,7 +84,7 @@ private struct Tabs: View {
             Tab(t("Library"), systemImage: "square.stack.fill", value: MainTab.library) { Stack(tab: .library) { LibraryScreen() } }
             Tab(value: MainTab.search, role: .search) { Stack(tab: .search) { SearchScreen() } }
         }
-        .tint(p.accent).tabBarMinimizeBehavior(.onScrollDown).modifier(MiniPlace(space: space))
+        .tint(p.accent).tabBarMinimizeBehavior(.never).modifier(MiniPlace(space: space))
     }
 }
 /// What plays has its place over the tabs, once there's something.
@@ -149,9 +152,10 @@ private struct Mini: View {
                     Spacer(minLength: 0)
                 }
                 .offset(x: x).opacity(1 - Double(min(abs(x) / 130, 1))).contentShape(.rect)
-                .onTapGesture { app.player = true }
+                .onTapGesture { app.player = true }.accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).accessibilityIdentifier("mini")
                 .gesture(DragGesture(minimumDistance: 12).onChanged { g in if abs(g.translation.width) > abs(g.translation.height) { x = g.translation.width * 0.8 } }.onEnded { g in
-                    let far = g.translation.width
+                    // (A quick flick counts like a long way.)
+                    let far = abs(g.translation.width) > 20 && abs(g.predictedEndTranslation.width) > 140 ? g.predictedEndTranslation.width : g.translation.width
                     if g.translation.height < -40, abs(g.translation.height) > abs(far) { app.player = true }
                     guard abs(far) > 64 else { return withAnimation(.spring(duration: 0.35)) { x = 0 } }
                     if far < 0 { deck.skip(byHand: true) } else { deck.previous() }

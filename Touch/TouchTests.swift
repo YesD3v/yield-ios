@@ -1,0 +1,97 @@
+// SPDX-FileCopyrightText: 2026 YesD3v
+// SPDX-License-Identifier: LicenseRef-Yield-1.0
+
+import XCTest
+
+/// A finger on the screen: what's swiped has to move and not open, what's tapped has to open, and the player has to come down from anywhere.
+@MainActor final class TouchTests: XCTestCase {
+    private var y = XCUIApplication()
+    override func setUp() async throws { continueAfterFailure = true }
+
+    private func start(_ what: String) {
+        y = XCUIApplication()
+        y.launchArguments = ["-try", what]
+        y.launch()
+    }
+    private func shot(_ name: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
+    private func thing(_ id: String) -> XCUIElement { y.descendants(matching: .any).matching(identifier: id).firstMatch }
+    /// From one place on the screen to another (0...1), the way a thumb does it.
+    private func swipe(_ x0: CGFloat, _ y0: CGFloat, _ x1: CGFloat, _ y1: CGFloat, _ speed: XCUIGestureVelocity = .fast) {
+        let w = y.windows.firstMatch
+        w.coordinate(withNormalizedOffset: CGVector(dx: x0, dy: y0)).press(forDuration: 0.03, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: x1, dy: y1)), withVelocity: speed, thenHoldForDuration: 0)
+    }
+    private var isPage: Bool { thing("page").exists }
+
+    func testTheDeckIsSwiped() {
+        start("tab:explore")
+        XCTAssertTrue(thing("deck").waitForExistence(timeout: 60), "Explore is there")
+        sleep(2)
+        var names = [thing("spot").label]
+        for (from, to, speed) in [(0.62, 0.2, XCUIGestureVelocity.fast), (0.5, 0.3, .fast), (0.6, 0.15, .slow)] as [(CGFloat, CGFloat, XCUIGestureVelocity)] {
+            swipe(from, 0.25, to, 0.26, speed)
+            sleep(1)
+            XCTAssertFalse(isPage, "swiped from \(from) to \(to), it doesn't open")
+            names.append(thing("spot").label)
+        }
+        shot("deck")
+        XCTAssertEqual(Set(names).count, 4, "each swipe brings another one: \(names)")
+        swipe(0.2, 0.25, 0.7, 0.25)
+        sleep(1)
+        XCTAssertEqual(thing("spot").label, names[2], "and back")
+        y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.25)).tap()
+        XCTAssertTrue(thing("page").waitForExistence(timeout: 5), "tapped, it opens")
+        sleep(2)
+        shot("deck-opened")
+    }
+
+    func testRowsRoll() {
+        start("wait:1")
+        let mix = y.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Discover Mix'")).firstMatch
+        XCTAssertTrue(mix.waitForExistence(timeout: 60))
+        let at = mix.frame.midY / y.windows.firstMatch.frame.height
+        swipe(0.8, at, 0.15, at)
+        sleep(1)
+        XCTAssertFalse(isPage, "swiped, nothing opens")
+        XCTAssertFalse(mix.exists && mix.isHittable, "one swipe goes on by more than a tile")
+        shot("row")
+        swipe(0.5, 0.75, 0.5, 0.3)
+        sleep(1)
+        XCTAssertFalse(isPage, "scrolled with the finger on a tile, nothing opens")
+        shot("scrolled")
+    }
+
+    func testThePlayerComesDownFromAnywhere() {
+        start("list:0;wait:2;player:0")
+        XCTAssertTrue(thing("player").waitForExistence(timeout: 60))
+        sleep(2)
+        for (name, x, from) in [("the cover", 0.5, 0.32), ("next to the title", 0.6, 0.655), ("the play button", 0.5, 0.79), ("the skip button", 0.72, 0.79), ("the tools", 0.3, 0.93), ("the very top", 0.5, 0.09)] as [(String, CGFloat, CGFloat)] {
+            swipe(x, from, x, min(from + 0.42, 0.995))
+            sleep(2)
+            XCTAssertFalse(thing("player").exists, "pulled down from \(name), it closes")
+            shot("closed from \(name)")
+            if !thing("player").exists { thing("mini").tap(); XCTAssertTrue(thing("player").waitForExistence(timeout: 5), "and a tap opens it again"); sleep(2) }
+        }
+        // To the side it's the next song, and the player stays.
+        let was = thing("song").label
+        swipe(0.75, 0.35, 0.2, 0.35)
+        sleep(2)
+        XCTAssertTrue(thing("player").exists)
+        XCTAssertNotEqual(thing("song").label, was, "swiped to the side, it's another song")
+        shot("next")
+    }
+
+    func testSettingsOpenAndClose() {
+        start("wait:1")
+        XCTAssertTrue(y.buttons["Settings"].waitForExistence(timeout: 60))
+        y.buttons["Settings"].tap()
+        let look = y.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Appearance'")).firstMatch
+        XCTAssertTrue(look.waitForExistence(timeout: 5))
+        look.tap()
+        sleep(1)
+        swipe(0.5, 0.8, 0.5, 0.3)
+        sleep(1)
+        shot("appearance")
+        swipe(0.02, 0.5, 0.8, 0.5)
+        XCTAssertTrue(look.waitForExistence(timeout: 5), "swiped from the side, it goes back")
+    }
+}

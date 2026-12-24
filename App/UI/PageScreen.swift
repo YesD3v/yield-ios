@@ -38,8 +38,6 @@ struct PageScreen: View {
             .plainList().scrollEdgeEffectHidden(!past, for: .top).ignoresSafeArea(edges: isBrowse ? [] : .top).contentMargins(.bottom, 24, for: .scrollContent).coordinateSpace(.named("page"))
             .onScrollGeometryChange(for: Int.self) { g in let y = g.contentOffset.y + g.contentInsets.top; return y < -84 ? -1 : y > (isBrowse ? 60 : 310) ? 1 : 0 } action: { _, now in
                 withAnimation(.smooth(duration: 0.22)) { past = now == 1 }
-                // Pulled down with some force, the page has a field to find a song in.
-                if now == -1, !finding, (o.page?.songs.count ?? 0) > 5 { withAnimation(.spring(duration: 0.4)) { finding = true }; typing = true }
             }
             if finding { field.transition(.move(edge: .top).combined(with: .opacity)) }
         }
@@ -51,6 +49,7 @@ struct PageScreen: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if o.place == .local { Button { picking = true } label: { Image(systemName: "plus") }.accessibilityLabel(t("Add music files")) }
                 if isArtist, o.page != nil { let on = news.follows(o.page?.kept?.id); Button { news.toggle(o) } label: { Image(systemName: on ? "bell.fill" : "bell").contentTransition(.symbolEffect(.replace)) }.accessibilityLabel(t("Follow")) }
+                if !isArtist, (o.page?.songs.count ?? 0) > 12 { Button { withAnimation(.spring(duration: 0.4)) { finding.toggle() }; typing = finding; if !finding { o.filter = "" } } label: { Image(systemName: "magnifyingglass") }.accessibilityLabel(t("Find a song")) }
                 if let link { ShareLink(item: URL(string: link)!) { Image(systemName: "square.and.arrow.up") } }
                 if o.page != nil { Menu { if (o.page?.songs.count ?? 0) > 5, !isArtist { Button { withAnimation { finding = true }; typing = true } label: { Label(t("Find a song"), systemImage: "magnifyingglass") } }; Entries(app.menu(o)) } label: { Image(systemName: "ellipsis") }.accessibilityLabel(t("More")) }
             }
@@ -59,6 +58,7 @@ struct PageScreen: View {
             guard case .success(let files) = r else { return }
             app.work({ await OwnMusic.take(files) }) { r in let n = (try? r.get()) ?? 0; app.findLocals(); if n > 0 { app.done(n == 1 ? t("1 song added") : tf("{0} songs added", n)) } }
         }
+        .accessibilityElement(children: .contain).accessibilityIdentifier("page")
         // (Around the bar with the buttons too.)
         .tint(tint)
     }
@@ -256,7 +256,7 @@ private struct Bio: View {
             HStack(spacing: 22) { ForEach(page.numbers, id: \.self) { f in VStack(alignment: .leading, spacing: 1) { Text(f.number).font(heading(20)).foregroundStyle(p.accent); Text(t(f.what)).font(type(12.5)).foregroundStyle(p.subtle) } } }
             Button { withAnimation(.smooth(duration: 0.3)) { open.toggle() } } label: {
                 VStack(alignment: .leading, spacing: 10) { Text(page.bio).font(type(14.5)).lineSpacing(4).foregroundStyle(p.text.opacity(0.86)).lineLimit(open ? nil : 5); if page.bioFromWikipedia { Text(t("From Wikipedia")).font(type(12)).foregroundStyle(p.faint) } }
-                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).padding(17).plate(.rect(cornerRadius: 24, style: .continuous), p)
+                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).padding(17).slab(24, p)
             }
             .buttonStyle(.press(0.99))
         }

@@ -295,7 +295,7 @@ struct Board<C: View>: View {
                     }
                 }
             }
-            .environment(\.look, p.onPlate).plate(.rect(cornerRadius: 26, style: .continuous), p)
+            .environment(\.look, p.onPlate).slab(26, p)
         }
         .padding(.horizontal, 16).padding(.top, title.isEmpty ? 14 : 26)
     }

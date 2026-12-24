@@ -161,7 +161,7 @@ private struct SpotWords: View {
             Button { app.open(a.tile, from: "spot/\(n)") } label: {
                 Text(a.tile.title).font(type(size(a.tile.title.count), 700, wide: 1.16)).tracking(-0.4).foregroundStyle(p.accent).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
             }
-            .buttonStyle(.press(0.98)).padding(.top, 10)
+            .buttonStyle(.press(0.98)).accessibilityIdentifier("spot").padding(.top, 10)
             Button { app.open(Credit(name: a.tile.by.before(",").trimmed, id: nil)) } label: { Text(a.tile.by).font(type(17, 600)).foregroundStyle(p.subtle).lineLimit(1) }.buttonStyle(.press).padding(.top, 4)
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 10) {

@@ -635,7 +635,13 @@ enum Sheet: Identifiable {
 
     private func fetch(_ o: Open, _ get: @escaping () async throws -> Page) {
         o.loading = true
-        work(get) { [self] r in
+        // A page grows out of what was tapped. What's on it comes in when it stands, not in the middle of that: both at once would stutter.
+        let stands = o.from == nil ? Date() : Date().addingTimeInterval(0.5)
+        work({
+            let p = try await get(), left = stands.timeIntervalSinceNow
+            if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+            return p
+        }) { [self] r in
             o.loading = false
             o.progress = nil
             switch r {

@@ -36,7 +36,7 @@ import UIKit
     func refresh() {
         if waiting { return }
         waiting = true
-        Task { waiting = false; show() }
+        Task { waiting = false; show(); outside.show() }
     }
 
     private func show() {

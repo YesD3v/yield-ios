@@ -99,6 +99,15 @@ extension View {
     @ViewBuilder func plate<S: InsettableShape>(_ shape: S, _ p: Palette, tint: Color? = nil, touch: Bool = false, clear: Bool = false) -> some View {
         if p.glass, !p.flat { glassEffect((clear ? Glass.clear : .regular).tint(tint).interactive(touch), in: shape) } else { background(tint ?? (p.glass ? p.card : p.group), in: shape) }
     }
+    /// A large plate that's part of the page and scrolls with it. It looks like glass, but it's a color with light on its edge: what's behind it is
+    /// soft by itself, and real glass of that size has to be worked out anew for every picture while it moves. The buttons that float are real.
+    @ViewBuilder func slab(_ radius: CGFloat, _ p: Palette) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if p.glass, !p.flat {
+            background(p.light ? Color.white.opacity(0.52) : Color.black.opacity(0.27), in: shape)
+                .overlay { shape.strokeBorder(LinearGradient(colors: p.light ? [.white.opacity(0.95), .white.opacity(0.35), .white.opacity(0.7)] : [.white.opacity(0.24), .white.opacity(0.05), .white.opacity(0.13)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8).allowsHitTesting(false) }
+        } else { plate(shape, p) }
+    }
 }
 /// It gives in a little while it's held: for everything that isn't made of glass.
 struct Press: ButtonStyle {

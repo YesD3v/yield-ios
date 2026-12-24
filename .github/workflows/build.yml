@@ -101,7 +101,7 @@ jobs:
             build > build-phone.log 2>&1 || { grep -E "error:|fatal" build-phone.log | sort -u | head -80; tail -20 build-phone.log; exit 1; }
           mkdir -p out/Payload
           cp -R build/Build/Products/Release-iphoneos/Yield.app out/Payload/
-          codesign --force --sign - out/Payload/Yield.app/PlugIns/YieldShare.appex
+          for x in out/Payload/Yield.app/PlugIns/*.appex; do codesign --force --sign - "$x"; done
           codesign --force --sign - out/Payload/Yield.app
           (cd out && zip -qry Yield.ipa Payload && ls -la Yield.ipa && shasum -a 256 Yield.ipa)
           ls -la out/Payload/Yield.app; plutil -p out/Payload/Yield.app/Info.plist | grep -iE "icon|version|YieldVersion|DTPlatform"

@@ -30,7 +30,7 @@ struct Player: View {
                 }
             }
         }
-        .background { Backdrop(player: true) }.sensoryFeedback(.selection, trigger: mode)
+        .background { Backdrop(player: true) }.accessibilityElement(children: .contain).accessibilityIdentifier("player").sensoryFeedback(.selection, trigger: mode)
         // While the lyrics are read, the buttons go after a while.
         .task(id: "\(hides) \(touched) \(deck.playing) \(app.scrub != nil)") {
             if !hides || !deck.playing || app.scrub != nil { if !chrome { withAnimation(.smooth(duration: 0.26)) { chrome = true } }; return }
@@ -73,7 +73,7 @@ private struct BigCover: View {
                     withAnimation(.spring(duration: 0.45, bounce: 0.2)) { x = 0 }
                 }
             })
-            .offset(x: at.minX + x, y: at.minY).accessibilityLabel("\(song.title), \(song.artist)")
+            .offset(x: at.minX + x, y: at.minY).accessibilityLabel("\(song.title), \(song.artist)").accessibilityIdentifier("song")
     }
 }
 
