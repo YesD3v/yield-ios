@@ -127,12 +127,11 @@ struct LibItem: Identifiable, Hashable {
     var hue: Float
     var at: Int
     init(_ id: String?, _ name: String, _ about: String, _ songs: [Track], cover: String?, song: String?) {
+        let own = cover.flatMap { $0.hasPrefix("wave:") ? nil : $0 }, pictures = [own, song == cover ? nil : song].compactMap { $0 }, parts = cover.flatMap(Presets.parts)
         of = id; self.name = name; self.about = about; self.songs = songs; first = song
-        if let cover, !cover.hasPrefix("wave:") { pictures.append(cover) }
-        if let song, song != cover { pictures.append(song) }
-        let parts = cover.flatMap(Presets.parts)
         hue = parts?.hue ?? Presets.HUES[Int.random(in: 0..<(Presets.HUES.count - 1))]
         at = parts.map { pictures.count + $0.style } ?? (id == nil ? pictures.count + Int.random(in: 0..<Presets.STYLES) : 0)
+        self.pictures = pictures
     }
     var count: Int { pictures.count + Presets.STYLES }
     func url(_ i: Int) -> String { pictures[safe: i] ?? "wave:\(i - pictures.count):\(Presets.num(hue))" }

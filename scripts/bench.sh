@@ -14,6 +14,7 @@ send() {
   cp "$OUT"/*.jpg "$d/" 2>/dev/null
   (cd "$d" && git init -q && git add . && git -c user.name=mac -c user.email=mac@localhost commit -qm "$(git -C "$ROOT" rev-parse --short HEAD)" && git push -qf "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/mac-shows)
 }
+defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
 UDID=$(pick 2> .phone); PHONE=$(cat .phone); [ -n "$UDID" ] || { echo "no iPhone simulator"; exit 1; }
 [ -f .booted ] || (boot > /dev/null 2>&1; touch .booted) &
 command -v xcodegen > /dev/null || { curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/x.zip && unzip -qo /tmp/x.zip -d /tmp && export PATH="/tmp/xcodegen/bin:$PATH"; }
