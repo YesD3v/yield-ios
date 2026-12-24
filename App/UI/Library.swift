@@ -231,7 +231,10 @@ private struct Results: View {
             if let link { opens(link, q).bare() }
             else if q.isBlank {
                 let recent = app.set.recentTiles
-                if recent.isEmpty { Nothing("magnifyingglass", t("Search everything on Yield"), t("Or paste a link to a playlist, an album or a song from another app.")).bare() } else {
+                if recent.isEmpty {
+                    Nothing("magnifyingglass", t("Search everything on Yield"), t("Or paste a link to a playlist, an album or a song from another app.")).bare()
+                    Paste { close(); app.search("") }.frame(maxWidth: .infinity).padding(.top, -28).bare()
+                } else {
                     HStack { Text(t("Recent searches")).font(heading(19)).foregroundStyle(p.text); Spacer(); Button(t("Clear")) { withAnimation { app.change { $0.recentTiles = []; $0.recentSearches = [] } } }.font(type(14.5, 600)).foregroundStyle(p.accent).buttonStyle(.press) }.padding(.horizontal, SIDE).padding(.vertical, 8).bare()
                     ForEach(recent, id: \.key) { x in Found(x: x, key: "recents/\(x.key)").bare() }.onDelete { i in app.change { $0.recentTiles.remove(atOffsets: i) } }
                 }
@@ -277,6 +280,16 @@ private struct Results: View {
             ForEach(Array(tiles.filter { $0 != sure && (kind == 0 || kind == 2 && $0.isRound || kind == 3 && $0.kind == .album || kind == 4 && $0.kind == .playlist) }.enumerated()), id: \.offset) { i, x in Found(x: x, key: "found/\(i)").bare() }
         }
         if songs.isEmpty, tiles.isEmpty, !app.searchBusy { Nothing(app.cutOff ? "wifi.slash" : "magnifyingglass", t(app.cutOff ? "No internet" : "Nothing found")).bare() }
+    }
+}
+
+/// Takes a link that was copied in another app. (The phone's own button for it: it doesn't ask first whether that's all right.)
+struct Paste: View {
+    /// It was one that Yield can open.
+    var taken: () -> Void = {}
+    @Environment(\.look) private var p
+    var body: some View {
+        PasteButton(payloadType: String.self) { s in DispatchQueue.main.async { if let link = s.first?.trimmed { if Links.parse(link) != nil { taken() }; app.bringIn(link) } } }.buttonBorderShape(.capsule).tint(p.accent)
     }
 }
 
