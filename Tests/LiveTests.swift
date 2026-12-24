@@ -89,4 +89,14 @@ import Testing
             } catch { print("   \(said(error)); known as \(Yt.known(t) ?? "nothing")") }
         }
     }
+    @Test func piecesStayInOrder() async throws {
+        // A few megabytes, once in one piece and a few times as they come.
+        let url = "https://github.com/YesD3v/yield-android/releases/latest/download/Yield.apk", whole = try await Net.bytes(url)
+        #expect(whole.count > 1 << 20)
+        for _ in 0..<5 {
+            let got = Guarded(Data())
+            try await Pour.shared.run(Net.request(url), accept: { $0 == 200 }) { d in got.with { $0.append(d) }; return true }
+            #expect(got.value == whole)
+        }
+    }
 }
