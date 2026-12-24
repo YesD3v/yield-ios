@@ -29,9 +29,15 @@ import UniformTypeIdentifiers
         return nil
     }
 
-    /// Only the app itself can be asked to open something: it's at the end of the line.
+    /// Only the app around it can be asked to open something: it's at the end of the line. (What's asked of it isn't offered to extensions, so
+    /// it's looked up by its name.)
     private func open(_ u: URL) {
+        typealias Open = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
+        let how = NSSelectorFromString("openURL:options:completionHandler:")
         var r: UIResponder? = self
-        while let x = r { if let a = x as? UIApplication { a.open(u, options: [:], completionHandler: nil); return }; r = x.next }
+        while let x = r {
+            if x is UIApplication, let f = x.method(for: how) { return unsafeBitCast(f, to: Open.self)(x, how, u as NSURL, [:], nil) }
+            r = x.next
+        }
     }
 }
