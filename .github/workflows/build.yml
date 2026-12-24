@@ -13,7 +13,7 @@ on:
         description: How much of it
         type: choice
         default: all
-        options: [tests, check, ipa, screens, all]
+        options: [tests, live, check, ipa, screens, all]
       mac:
         description: The computer it's built on (xcode-27 has the newest Xcode, and often a long line)
         type: choice
@@ -33,7 +33,7 @@ permissions:
 
 jobs:
   tests:
-    if: inputs.what == 'tests' || inputs.what == 'all'
+    if: inputs.what == 'tests' || inputs.what == 'live' || inputs.what == 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -41,11 +41,12 @@ jobs:
       - name: Test
         run: |
           swift --version
+          if [ "${{ inputs.what }}" = live ]; then LIVE=1 swift test --filter Live 2>&1 | tee test.log | grep -vE "^\[|Compiling|Building"; exit "${PIPESTATUS[0]}"; fi
           swift test > test.log 2>&1 || { grep -E "error:|✘|failed" test.log | sort -u | head -150; tail -5 test.log; exit 1; }
           grep -E "Test run|warning:" test.log | sort -u | head -30
 
   app:
-    if: inputs.what != 'tests'
+    if: inputs.what != 'tests' && inputs.what != 'live'
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 40
     steps:
