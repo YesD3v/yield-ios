@@ -8,11 +8,11 @@ let SIDE: CGFloat = 20
 
 // MARK: - menus
 
-/// A menu's entries, drawn by the phone.
+/// A menu's entries, drawn by the phone. They're only worked out when the menu is opened: every row of every list has one.
 struct Entries: View {
-    let all: [Entry]
-    init(_ all: [Entry]) { self.all = all }
-    var body: some View { ForEach(Array(all.enumerated()), id: \.offset) { One($1) } }
+    let make: () -> [Entry]
+    init(_ all: @autoclosure @escaping () -> [Entry]) { make = all }
+    var body: some View { ForEach(Array(make().enumerated()), id: \.offset) { One($1) } }
 
     private struct One: View {
         let e: Entry
@@ -328,7 +328,7 @@ struct SwitchRow: View {
     @Environment(\.look) private var p
     init(_ icon: String, _ title: String, _ about: String, _ on: Bool, set: @escaping (Bool) -> Void) { self.icon = icon; self.title = title; self.about = about; self.on = on; self.set = set }
     var body: some View {
-        SetRow(icon, t(title), about.isEmpty ? "" : t(about)) { Toggle(t(title), isOn: Binding(get: { on }, set: set)).labelsHidden().tint(p.lit) }.onTapGesture { set(!on) }
+        SetRow(icon, t(title), about.isEmpty ? "" : t(about)) { Toggle(t(title), isOn: Binding(get: { on }, set: set)).labelsHidden().tint(theme.lit) }.onTapGesture { set(!on) }
     }
 }
 

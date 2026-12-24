@@ -13,20 +13,17 @@ struct Palette: Equatable {
     var accent = Color.white, onAccent = Color(RGB(0xFF0A0A0C)), text = Color.white, subtle = Color.white, faint = Color.white, ghost = Color.white
     var window = Color.black, raised = Color.white, selected = Color.white, chip = Color.white, divider = Color.white, rail = Color.white, card = Color.white, group = Color.white, floor = Color.black
     var warn = Color.orange, error = Color.red
-    /// What's switched on: the cover's color, strong enough for the white knob.
-    var lit = Color.gray
     /// The accent as numbers, for what's drawn by hand.
     var ink = RGB.white
 
     static func of(halftone: Bool, light: Bool, _ chosen: RGB) -> Palette {
         func pick(_ glassDark: UInt32, _ glassLight: UInt32, _ flatDark: UInt32, _ flatLight: UInt32) -> Color { Color(RGB(halftone ? light ? flatLight : flatDark : light ? glassLight : glassDark)) }
-        let accent = halftone ? chosen : light ? RGB(0xFF17171B) : .white, (h, s, _) = hslOf(chosen)
-        let lit = s < 0.12 ? RGB(light ? 0xFF6A6A74 : 0xFF8A8A96) : hsl(h, (s * 1.1).clamped(0.45, 0.8), light ? 0.48 : 0.57)
+        let accent = halftone ? chosen : light ? RGB(0xFF17171B) : .white
         return Palette(glass: !halftone, light: light, accent: Color(accent), onAccent: pick(0xFF0A0A0C, 0xFFFFFFFF, 0xFF0A0A0C, 0xFFFFFFFF), text: pick(0xFFF2F2F5, 0xFF17171B, 0xFFF2F2F5, 0xFF171816), subtle: pick(0xB3FFFFFF, 0xA6000000, 0x9EFFFFFF, 0x9E000000),
             faint: pick(0x80FFFFFF, 0x78000000, 0x70FFFFFF, 0x75000000), ghost: pick(0x1FFFFFFF, 0x17000000, 0x12FFFFFF, 0x12000000), window: pick(0xFF0A0A0C, 0xFFF1F1F4, 0xFF070807, 0xFFEDEEEA), raised: pick(0x17FFFFFF, 0x14000000, 0x17FFFFFF, 0x12000000),
             selected: halftone ? Color(accent.alpha(light ? 0.15 : 0.19)) : pick(0x38FFFFFF, 0x24000000, 0, 0), chip: pick(0x17FFFFFF, 0x80FFFFFF, 0x1AFFFFFF, 0x10000000), divider: pick(0x1AFFFFFF, 0x17000000, 0x14FFFFFF, 0x14000000),
             rail: pick(0x3AFFFFFF, 0x2E000000, 0x5AFFFFFF, 0x2B000000), card: pick(0x17FFFFFF, 0x8CFFFFFF, 0xFF1C1D1C, 0xFFFFFFFF), group: pick(0x17FFFFFF, 0x66FFFFFF, 0xFF131413, 0xFFFFFFFF), floor: pick(0xFF131317, 0xFFF6F6F9, 0xFF131317, 0xFFF4F5F2),
-            warn: pick(0xFFFFC46B, 0xFF9C5B00, 0xFFFFC46B, 0xFF9C5B00), error: pick(0xFFFF9A8A, 0xFFC5221F, 0xFFFF9A8A, 0xFFC5221F), lit: Color(lit), ink: accent)
+            warn: pick(0xFFFFC46B, 0xFF9C5B00, 0xFFFFC46B, 0xFF9C5B00), error: pick(0xFFFF9A8A, 0xFFC5221F, 0xFFFF9A8A, 0xFFC5221F), ink: accent)
     }
     var onPlate: Palette { var p = self; p.flat = true; return p }
     /// Liked Songs' tile.
@@ -49,11 +46,16 @@ extension EnvironmentValues {
     private(set) var bright = Palette.of(halftone: false, light: false, .white)
     /// The player is always dark.
     private(set) var dark = Palette.of(halftone: false, light: false, .white)
+    /// What's switched on: the cover's color, strong enough for the white knob. (It changes with every cover, so it isn't one of the colors
+    /// everything in the app looks at: all of it would be drawn anew then, just when a page opens.)
+    private(set) var lit = Color.gray
     @ObservationIgnored private var isSet = false
 
     func follow(_ system: ColorScheme) {
         let s = app.set, light = s.lightMode == "light" || s.lightMode == "windows" && system == .light, main = app.mood?.main
         func accent(_ light: Bool) -> RGB { s.lookColorMode == "theme" ? accentFromChoice(RGB(s.lookColor) ?? RGB(0xFFDFF5CB), light) : accentFromCover(main, light) }
+        let (hue, much, _) = hslOf(accent(light)), on = Color(much < 0.12 ? RGB(light ? 0xFF6A6A74 : 0xFF8A8A96) : hsl(hue, (much * 1.1).clamped(0.45, 0.8), light ? 0.48 : 0.57))
+        if on != lit { lit = on }
         let a = Palette.of(halftone: s.halftone, light: light, accent(light)), b = Palette.of(halftone: s.halftone, light: false, accent(false))
         if a == bright, b == dark { return }
         withAnimation(isSet ? .smooth(duration: 0.45) : nil) { bright = a; dark = b }
