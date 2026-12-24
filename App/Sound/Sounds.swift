@@ -89,8 +89,8 @@ private final class Decoded: Sounding {
     }
 
     /// The decoder wants another packet.
-    private static let feed: AudioConverterComplexInputDataProc = { _, count, list, says, me in
-        let me = Unmanaged<Decoded>.fromOpaque(me!).takeUnretainedValue()
+    private static let feed: AudioConverterComplexInputDataProc = { _, count, list, says, user in
+        let me = Unmanaged<Decoded>.fromOpaque(user!).takeUnretainedValue()
         count.pointee = 0
         do {
             let first = me.waiting

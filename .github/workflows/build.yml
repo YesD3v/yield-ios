@@ -46,7 +46,7 @@ jobs:
       # Every mistake at once, without building anything.
       - name: Check
         run: |
-          xcrun -sdk iphoneos swiftc -typecheck -swift-version 5 -target arm64-apple-ios26.0 -D DEBUG $(find Core App -name '*.swift') 2> check.log || { grep -E "error:" check.log | sort -u | head -150; exit 1; }
+          xcrun -sdk iphoneos swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 -D DEBUG $(find Core App -name '*.swift') 2> check.log || { grep -E "error:" check.log | sort -u | head -150; exit 1; }
           grep -E "warning:" check.log | sort -u | head -40 || true
 
       - name: Project

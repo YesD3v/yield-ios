@@ -194,7 +194,8 @@ final class Engine: @unchecked Sendable {
         let stop = { [self] () -> Bool in state(); return plan.with { $0.fresh } != fresh }
 
         func fail(_ e: Error, _ i: Item) {
-            if case Trouble.stopped = e { return }
+            if case .stopped? = e as? Trouble { return }
+            let e = e is TheEnd ? other("the file breaks off") : e
             // The next one can wait until it's its turn: then it's tried again, and what's wrong is said.
             if plan.with({ $0.now }) !== i { over = true; item = nil; return }
             failed = true
@@ -250,7 +251,7 @@ final class Engine: @unchecked Sendable {
                 }
 
                 let ahead = Double(ring.ahead) / Ring.RATE, goal = far ? 2.0 : 0.3
-                if ended || ahead >= goal { _ = ring.bell.wait(timeout: ring.isOpen ? .now() + max(ahead - goal * 0.45, 0.02) : .distantFuture); return }
+                if ended || ahead >= goal { _ = ring.bell.wait(timeout: ring.isOpen ? DispatchTime.now() + max(ahead - goal * 0.45, 0.02) : DispatchTime.distantFuture); return }
 
                 let f = fx
                 plain = abs(f.speed - 1) < 0.001 && abs(f.pitch - 1) < 0.001 && stretch.held(1, 1) == 0
