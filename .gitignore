@@ -1,5 +1,6 @@
 Yield.xcodeproj/
 Support/Info.plist
+Support/Share-Info.plist
 build/
 build-*/
 .build/

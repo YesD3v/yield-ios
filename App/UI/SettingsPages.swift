@@ -351,7 +351,7 @@ private struct ImportPage: View {
             .confirmationDialog(t("Bring this library along?"), isPresented: Binding(get: { found != nil }, set: { if !$0 { found = nil } }), titleVisibility: .visible, presenting: found) { l in Button(t("Confirm")) { app.bring(l); app.done(t("Your library is here")) }; Button(t("Ignore"), role: .cancel) {} } message: { l in Text([("liked songs", l.liked.count), ("playlists", l.playlists.count + l.kept.count), ("songs you've played", l.heard.count), ("artists", l.artists.count)].filter { $0.1 > 0 }.map { "\(thousands($0.1)) \(t($0.0))" }.joined(separator: ", ")) }
         Board("Works with") {
             HStack { ForEach(Service.allCases, id: \.self) { s in Emblem.of(s, small: true).fill(p.text.opacity(0.85)).frame(width: 28, height: 28).frame(maxWidth: .infinity).accessibilityLabel(s.name) } }.padding(.vertical, 20).padding(.horizontal, 12)
-            Words(t("A link also works in Search: paste it there."))
+            Words("\(t("You can also share a link from the other app straight to Yield.")) \(t("A link also works in Search: paste it there."))")
         }
     }
     private func bring(_ link: WebLink?) { if link != nil { app.bringIn(text); text = "" } }

@@ -37,6 +37,8 @@ targets:
         buildPhase: resources
       - path: THIRD-PARTY-NOTICES.txt
         buildPhase: resources
+    dependencies:
+      - target: YieldShare
     info:
       path: Support/Info.plist
       properties:
@@ -85,3 +87,30 @@ targets:
         Release:
           SWIFT_COMPILATION_MODE: wholemodule
           SWIFT_OPTIMIZATION_LEVEL: "-O"
+  # Yield in the share sheet of other apps.
+  YieldShare:
+    type: app-extension
+    platform: iOS
+    sources: [Share]
+    info:
+      path: Support/Share-Info.plist
+      properties:
+        CFBundleDisplayName: Yield
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yesd3v.yield.share
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Support/Share-Info.plist
+        # (It asks the phone to open Yield, which isn't among what an extension usually does.)
+        APPLICATION_EXTENSION_API_ONLY: NO
+        SKIP_INSTALL: YES

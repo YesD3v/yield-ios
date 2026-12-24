@@ -56,6 +56,7 @@ jobs:
         run: |
           xcrun -sdk iphoneos swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 -D DEBUG $(find Core App -name '*.swift') 2> check.log || { grep -E "error:" check.log | sort -u | head -150; exit 1; }
           grep -E "warning:" check.log | sort -u | head -40 || true
+          xcrun -sdk iphoneos swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 Share/*.swift 2>&1 | grep -E "error:" | sort -u && exit 1 || true
 
       - name: Project
         if: inputs.what != 'check'
@@ -72,6 +73,7 @@ jobs:
             build > build-phone.log 2>&1 || { grep -E "error:|fatal" build-phone.log | sort -u | head -80; tail -20 build-phone.log; exit 1; }
           mkdir -p out/Payload
           cp -R build/Build/Products/Release-iphoneos/Yield.app out/Payload/
+          codesign --force --sign - out/Payload/Yield.app/PlugIns/YieldShare.appex
           codesign --force --sign - out/Payload/Yield.app
           (cd out && zip -qry Yield.ipa Payload && ls -la Yield.ipa && shasum -a 256 Yield.ipa)
           ls -la out/Payload/Yield.app; plutil -p out/Payload/Yield.app/Info.plist | grep -iE "icon|version|YieldVersion|DTPlatform"
