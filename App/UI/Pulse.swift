@@ -255,20 +255,23 @@ private struct Wash: View {
         let h = hslOf(a), base = light ? hsl(h.h, min(h.s * 0.68, 1), 0.86) : hsl(h.h, (h.s * 0.4).clamped(0, 0.42), 0.27)
         ZStack {
             LinearGradient(stops: [.init(color: Color(base).opacity(player ? 0.9 : 0.8), location: 0), .init(color: Color(base).opacity(0), location: player ? 0.95 : 0.62)], startPoint: .top, endPoint: .bottom)
-            Canvas { c, s in
-                let step: CGFloat = 13, rows = Int(s.height * (player ? 0.8 : 0.5) / step), columns = Int(s.width / step) + 1
-                for y in 0...max(rows, 0) {
-                    let v = Float(y) / Float(max(rows, 1))
-                    for x in 0...columns {
-                        let u = Float(x) / Float(columns)
-                        // As bright as the cover is there.
-                        let l = m.map { $0.nine[min(Int(v * 3), 2) * 3 + min(Int(u * 3), 2)].light } ?? 0.3, far = 1 - ((u - 0.72) * (u - 0.72) + (v - 0.1) * (v - 0.1)).squareRoot()
-                        let r = CGFloat((0.8 + 3.4 * max(far, 0) * (0.35 + l)) * (1 - v) * (1 - v)), cx = CGFloat(x) * step + (y % 2 == 0 ? 0 : step / 2), cy = CGFloat(y) * step
-                        if r > 0.25 { c.fill(Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r)), with: .color(Color(a.fade((light ? 0.16 : 0.13) * (1 - v * 0.5))))) }
-                    }
-                }
-            }
+            Canvas { c, s in Wash.dots(c, s, player, a, light, m) }
         }
         .animation(.easeInOut(duration: 0.8), value: app.moodOf)
+    }
+
+    private static func dots(_ c: GraphicsContext, _ s: CGSize, _ player: Bool, _ ink: RGB, _ light: Bool, _ m: Mood?) {
+        let step: CGFloat = 13, part: CGFloat = player ? 0.8 : 0.5, rows = max(Int(s.height * part / step), 1), columns = Int(s.width / step) + 1
+        for y in 0...rows {
+            let v = Float(y) / Float(rows), less: Float = (1 - v) * (1 - v), shift: CGFloat = y % 2 == 0 ? 0 : step / 2, cy = CGFloat(y) * step
+            let strong: Float = light ? 0.16 : 0.13, color = Color(ink.fade(strong * (1 - v * 0.5)))
+            for x in 0...columns {
+                let u = Float(x) / Float(columns), dx: Float = u - 0.72, dy: Float = v - 0.1
+                // As bright as the cover is there.
+                let place = min(Int(v * 3), 2) * 3 + min(Int(u * 3), 2), bright: Float = m.map { $0.nine[place].light } ?? 0.3
+                let near: Float = max(1 - (dx * dx + dy * dy).squareRoot(), 0), r = CGFloat((0.8 + 3.4 * near * (0.35 + bright)) * less)
+                if r > 0.25 { c.fill(Path(ellipseIn: CGRect(x: CGFloat(x) * step + shift - r, y: cy - r, width: 2 * r, height: 2 * r)), with: .color(color)) }
+            }
+        }
     }
 }
