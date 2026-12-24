@@ -168,8 +168,11 @@ enum Covers {
 
     /// A mix's cover: a picture as dots. The dots step back behind the letters, and it's a little deeper under them.
     static func mix(_ picture: Picture?, _ hue: Float, _ size: Int) -> Pixels {
-        let p = picture ?? .made { u, v in 0.85 - 1.7 * ((u - 0.5) * (u - 0.5) + (v - 0.4) * (v - 0.4)).squareRoot() }
-        return dots(p.light, DOTS, DOTS, max(size, 252), hue, { _, v in 1 - 0.62 * ((v - 0.6) / 0.25).clamped(0, 1) }, { _, v in 0.55 * ((v - 0.5) / 0.5).clamped(0, 1) })
+        func round(_ u: Float, _ v: Float) -> Float { let x = u - 0.5, y = v - 0.4; return 0.85 - 1.7 * (x * x + y * y).squareRoot() }
+        func back(_ u: Float, _ v: Float) -> Float { 1 - 0.62 * ((v - 0.6) / 0.25).clamped(0, 1) }
+        func deeper(_ u: Float, _ v: Float) -> Float { 0.55 * ((v - 0.5) / 0.5).clamped(0, 1) }
+        let p: Picture = picture ?? Picture.made(round)
+        return dots(p.light, DOTS, DOTS, max(size, 252), hue, back, deeper)
     }
     /// Any picture as dots in one color: `f` is how bright it is where.
     static func dotted(_ hue: Float, _ size: Int, _ f: (Float, Float) -> Float) -> Pixels { mix(.made(f), hue, size) }

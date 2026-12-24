@@ -6,7 +6,7 @@
 # branch "mac-says" and looks again when something new was pushed.   check.sh [minutes to stay]
 END=$((SECONDS + 60 * ${1:-0}))
 look() {
-  { xcrun -sdk iphoneos swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 -D DEBUG $(find Core App -name '*.swift') 2>&1
+  { xcrun -sdk iphoneos swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 -D DEBUG -j4 -enable-batch-mode -continue-building-after-errors $(find Core App -name '*.swift') 2>&1
     xcrun -sdk iphoneos swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 Share/*.swift 2>&1; } | sed "s#$PWD/##" > check.full
   grep -E "error:" check.full | sort -u > check.log
   grep -E "warning:" check.full | sort -u > check.warnings
@@ -18,8 +18,10 @@ say() {
   (cd "$d" && git init -q && git add . && git -c user.name=mac -c user.email=mac@localhost commit -qm "$1" && git push -qf "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/mac-says)
 }
 while :; do
-  if look; then say fine; echo "fine"; sed -n 1,40p check.warnings; exit 0; fi
+  T=$SECONDS; look; OK=$?; echo "looked for $((SECONDS - T)) s"
+  if [ $OK = 0 ]; then say fine; echo "fine"; sed -n 1,40p check.warnings; exit 0; fi
   say "$(wc -l < check.log) mistakes"; head -120 check.log
   while [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ]; do [ $SECONDS -ge $END ] && exit 1; sleep 3; done
   git pull -q origin main
+  exec bash scripts/check.sh $(((END - SECONDS) / 60)) # (this may be new too)
 done
