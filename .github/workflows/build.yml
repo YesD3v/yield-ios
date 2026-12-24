@@ -55,7 +55,8 @@ jobs:
       - name: Build
         run: |
           swift --version 2>&1 | head -2
-          swiftc -O -swift-version 5 -static-stdlib -parse-as-library Core/*.swift Tools/Probe.swift -o probe 2> probe.log || { grep -E "error" probe.log | sort -u | head -40; tail -5 probe.log; exit 1; }
+          sudo apt-get install -y libcurl4-openssl-dev > /dev/null
+          swiftc -O -swift-version 5 -static-stdlib -parse-as-library Core/*.swift Tools/Probe.swift -lcurl -o probe 2> probe.log || { grep -E "error" probe.log | sort -u | head -40; tail -5 probe.log; exit 1; }
           strip probe; ls -la probe; ldd probe
       - uses: actions/upload-artifact@v4
         with: { name: probe, path: probe, retention-days: 3 }
