@@ -6,7 +6,7 @@
 # branch "mac-says" and looks again when something new was pushed.   check.sh [minutes to stay]
 END=$((SECONDS + 60 * ${1:-0}))
 look() {
-  { xcrun -sdk iphoneos swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 -D DEBUG -j4 -enable-batch-mode -continue-building-after-errors $(find Core App -name '*.swift') 2>&1
+  { xcrun -sdk iphoneos swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 -D DEBUG -j2 -continue-building-after-errors -Xfrontend -solver-expression-time-threshold=12 $(find Core App -name '*.swift') 2>&1
     xcrun -sdk iphoneos swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 Share/*.swift 2>&1; } | sed "s#$PWD/##" > check.full
   grep -E "error:" check.full | sort -u > check.log
   grep -E "warning:" check.full | sort -u > check.warnings
