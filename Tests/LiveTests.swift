@@ -64,7 +64,8 @@ import Testing
             for x in l { print("   \(title): \(x.from), kind \(x.kind), \(x.lines.count) lines, \(x.lines.filter(\.wordTimed).count) by word: \(x.lines.first { !$0.isBreak }.map { "\($0.time ?? -1) \($0.words.prefix(4).map(\.text))" } ?? "")") }
             #expect(l.contains { $0.lines.count > 20 })
         }
-        print("   \(try await LyricsFinder.translate(["Good morning", "", "How are you?"], "de"))")
+        // (Google turns some of the big computers away.)
+        do { let g = try await LyricsFinder.translate(["Good morning", "", "How are you?"], "de"); print("   \(g)"); #expect(g.count == 3 && g[0].hasPrefix("Guten")) } catch Trouble.status(429) { print("   Google wouldn't translate from here") }
     }
     @Test func home() async throws {
         let heard = [("Flashing Lights", "Kanye West"), ("Stronger", "Kanye West"), ("Blinding Lights", "The Weeknd"), ("One More Time", "Daft Punk"), ("HUMBLE.", "Kendrick Lamar"), ("Levitating", "Dua Lipa")].enumerated().flatMap { i, s in
