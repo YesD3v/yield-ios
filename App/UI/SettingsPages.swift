@@ -6,17 +6,17 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 private struct Part: Identifiable { let id: String, name: String, about: String, icon: String, group: Int }
-private let PARTS = [
+private let PARTS: [Part] = ([
     ("playback", "Playback", "How songs sound and how fast they go.", "play.circle", 0), ("equalizer", "Equalizer", "Shape the sound, or pick a curve that's ready.", "slider.vertical.3", 0), ("lyrics", "Lyrics", "How lyrics look, and in which language.", "quote.bubble", 0),
     ("appearance", "Appearance", "Choose the overall appearance of the app.", "paintpalette", 1), ("covers", "Covers", "How mixes, playlists and genres are drawn.", "photo.stack", 1),
     ("taste", "Recommendations", "How Yield picks music for you: Home, Explore, mixes, radio and what plays next.", "sparkles", 2), ("local", "Your files", "Play music you already have on this phone.", "folder", 2),
     ("import", "Import", "Bring in a playlist, album or song: copy its share link in another app and paste it here.", "link", 2),
     ("storage", "Storage", "What Yield keeps on this phone.", "internaldrive", 3), ("about", "About", "Your version, updates, and what Yield is made of.", "info.circle", 3),
-].map { Part(id: $0.0, name: $0.1, about: $0.2, icon: $0.3, group: $0.4) }
+] as [(String, String, String, String, Int)]).map { Part(id: $0.0, name: $0.1, about: $0.2, icon: $0.3, group: $0.4) }
 private let GROUPS = ["Player", "Interface", "Music", "Application"]
 
 /// What the search finds: the page, the setting, other words for it.
-private let FINDS = [
+private let FINDS: [(String, String, String)] = [
     ("you", "Your listening", "stats top artists songs hours played wrapped styles favorite album"), ("playback", "Speed", "faster slower tempo"), ("playback", "Slowed, nightcore", "reverb style edit sped up"), ("playback", "Pitch", "higher lower semitones key follows speed record"),
     ("playback", "Reverb", "room hall echo space"), ("playback", "Just for this song", "own speed equalizer remember per song"), ("playback", "Same loudness for every song", "normalize volume level quiet loud lufs replaygain"), ("playback", "Pause when headphones are unplugged", "disconnect resume bluetooth"),
     ("playback", "8D audio", "spatial surround headphones orbit circle"), ("playback", "Music quality", "opus aac data saver bitrate kbps"), ("playback", "What a tap does", "click play next queue"), ("equalizer", "Equalizer", "eq bass treble bands presets boost"),

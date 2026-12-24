@@ -11,7 +11,7 @@ enum Styles {
     private static let known_ = Set(all)
 
     /// Words in a genre's name, the more telling ones first ("Christian Rap" is gospel, "Latin Jazz" is Latin).
-    private static let WORDS: [(String, [String])] = [
+    private static let WORDS: [(String, [String])] = ([
         ("K-pop", "k-pop|kpop|korean"), ("J-pop", "j-pop|jpop|j-rock|anime|japan|kayokyoku|enka"), ("Gospel", "christian|gospel|worship|praise"),
         ("Holiday", "holiday|christmas"), ("Kids", "children|kids|family|lullab|sing-along"), ("Soundtracks", "soundtrack|score|musicals|video game|bande originale"),
         ("Latin", "latin|reggaeton|mexican|música|salsa|bachata|cumbia|bolero|tejano|flamenco|brazil|sertanejo|mpb|samba|pagode|corrido|urbano"),
@@ -23,7 +23,7 @@ enum Styles {
         ("Folk", "folk|singer/songwriter|songwriter|acoustic|celtic"), ("Ambient", "new age|ambient|meditation|healing|relax|nature|environmental|instrumental|easy listening"),
         ("Dance", "dance|electro|électro|house|techno|trance|dubstep|drum|jungle|bass|garage|breakbeat|downtempo|rave|edm"), ("Rock", "rock|surf|psychedelic"),
         ("Pop", "pop|adult contemporary|vocal|chanson|schlager|variété"), ("World", "world|worldwide|monde|arabic|turkish|middle east|polynesian|francophone|fado|russian"),
-    ].map { ($0.0, $0.1.cut("|")) }
+    ] as [(String, String)]).map { ($0.0, $0.1.cut("|")) }
 
     private static let NUMBERS = ["18": "Hip-hop", "14": "Pop", "23": "Pop", "15": "R&B and soul", "21": "Rock", "20": "Alternative", "17": "Dance", "7": "Dance", "12": "Latin", "1122": "Latin", "6": "Country", "51": "K-pop", "1153": "Metal",
         "24": "Reggae", "10": "Folk", "11": "Jazz", "2": "Blues", "5": "Classical", "9": "Classical", "22": "Gospel", "1262": "Indian", "27": "J-pop", "28": "J-pop", "29": "J-pop", "30": "J-pop", "16": "Soundtracks", "13": "Ambient",

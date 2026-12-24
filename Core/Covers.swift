@@ -204,14 +204,14 @@ enum Covers {
 
     private struct Genre { let picture: String, hue: Float, words: [String] }
     /// Words a name may contain, its picture, and its hue (below 0 is grey). The first match wins.
-    private static let GENRES: [Genre] = [
+    private static let GENRES: [Genre] = ([
         ("🌊", 180, "chill,relax"), ("🎄", 135, "christmas,holiday"), ("🚗", 208, "commute,travel,road trip,drive"), ("⚡", 48, "energize,energy,boost"), ("🌞", 24, "feel good,happy"), ("🎯", 190, "focus,study"), ("🎮", 268, "gaming,game"),
         ("🎃", 30, "halloween"), ("🕎", 222, "hanukkah"), ("🪩", 312, "party"), ("❤", 345, "romance,love,valentine"), ("🌧", 214, "sad,rainy"), ("🌙", 246, "sleep,bedtime"), ("🏋", 8, "workout,fitness"), ("🏖", 42, "summer,beach"),
         ("🌈", 300, "pride"), ("🎆", 265, "new year"), ("🦃", 26, "thanksgiving"), ("🪘", 32, "african,afro"), ("star", 162, "arabic"), ("🪷", 328, "bollywood,indian,desi"), ("🎸", 226, "blues"), ("🦜", 112, "brazil,samba"), ("🕊", 204, "christian,gospel"),
         ("🎻", 36, "classical"), ("🐎", 20, "country,americana"), ("🎛", 286, "dance,electronic,edm,house"), ("📼", 302, "decades,0s"), ("🧸", 40, "family,kids,children"), ("🪕", 84, "folk,acoustic"), ("🗼", 232, "franco,french"),
         ("🎤", 14, "hip-hop,hip hop,rap"), ("📻", 172, "indie,alternative"), ("🌸", 338, "j-pop,japan,anime"), ("🫰", 290, "k-pop,korea"), ("🎷", 256, "jazz"), ("🪇", 4, "latin,reggaeton,salsa"), ("🏮", 0, "mando,canto,c-pop"), ("💀", -1, "metal"),
         ("🎙", 274, "r&b,soul"), ("🌴", 122, "reggae,caribbean"), ("🤘", 356, "rock,punk"), ("🎹", 196, "songwriter,producer"), ("🎭", 50, "soundtrack,musical,film"), ("🎈", 320, "pop"), ("🚀", 200, "new release"), ("👑", 46, "chart"), ("🎙", 150, "podcast"),
-    ].map { Genre(picture: $0.0, hue: $0.1, words: $0.2.cut(",")) }
+    ] as [(String, Float, String)]).map { Genre(picture: $0.0, hue: $0.1, words: $0.2.cut(",")) }
 
     private static func genreOf(_ title: String) -> (String, Float) {
         let name = title.lowercased()
