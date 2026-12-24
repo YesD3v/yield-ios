@@ -165,14 +165,9 @@ final class Stretch {
     }
 }
 
+/// The five numbers of a filter.
 private struct Biquad {
     let b0: Double, b1: Double, b2: Double, a1: Double, a2: Double
-    var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
-    @inline(__always) mutating func run(_ x: Double) -> Double {
-        let y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
-        x2 = x1; x1 = x; y2 = y1; y1 = y
-        return y
-    }
     static func of(_ band: Int, _ rate: Double, _ db: Double) -> Biquad {
         let w = 2 * Double.pi * min(BANDS[band], rate * 0.45) / rate, sn = sin(w), cs = cos(w), g = pow(10, db / 40)
         if band == 0 || band == 4 {
@@ -183,6 +178,35 @@ private struct Biquad {
         }
         let alpha = sn / 2, a0 = 1 + alpha / g
         return Biquad(b0: (1 + alpha * g) / a0, b1: -2 * cs / a0, b2: (1 - alpha * g) / a0, a1: -2 * cs / a0, a2: (1 - alpha / g) / a0)
+    }
+}
+
+/// The equalizer's five filters, one after the other, for both sides. A new curve goes on with what they remember, so nothing clicks.
+private final class Bands {
+    // Each one's five numbers, and the four each side of it remembers. (In plain memory: from an array of filters, Swift 6.2 makes code that
+    // the rest of the compiler refuses.)
+    private let c = UnsafeMutablePointer<Double>.allocate(capacity: 25), m = UnsafeMutablePointer<Double>.allocate(capacity: 40)
+    init() { c.initialize(repeating: 0, count: 25); m.initialize(repeating: 0, count: 40) }
+    deinit { c.deallocate(); m.deallocate() }
+
+    func set(_ gains: [Double], _ rate: Double) { for k in 0..<5 { let q = Biquad.of(k, rate, gains[k]), p = c + 5 * k; p[0] = q.b0; p[1] = q.b1; p[2] = q.b2; p[3] = q.a1; p[4] = q.a2 } }
+    func forget() { m.update(repeating: 0, count: 40) }
+
+    func run(_ f: UnsafeMutablePointer<Float>, _ n: Int, _ loud: Float) {
+        for side in 0...1 {
+            let first = m + 20 * side
+            var i = side
+            while i < n {
+                var v = Double(f[i]), p = c, s = first
+                for _ in 0..<5 {
+                    let ahead: Double = p[0] * v + p[1] * s[0] + p[2] * s[1], back: Double = p[3] * s[2] + p[4] * s[3], y = ahead - back
+                    s[1] = s[0]; s[0] = v; s[3] = s[2]; s[2] = y
+                    v = y; p += 5; s += 4
+                }
+                f[i] = Float(v) * loud
+                i += 2
+            }
+        }
     }
 }
 
@@ -343,7 +367,8 @@ private final class Limiter {
 /// Everything after speed and pitch, in order.
 final class Chain {
     private let rate: Double, orbit: Orbit, limiter: Limiter, ease: Float
-    private var gain = Float.nan, eq: [Double]?, sides: [[Biquad]] = [], headroom: Float = 1, room: Room?
+    private let bands = Bands()
+    private var gain = Float.nan, eq: [Double]?, headroom: Float = 1, room: Room?
     init(_ rate: Double) { self.rate = rate; orbit = Orbit(rate); limiter = Limiter(rate); ease = Float(1 - exp(-1 / (rate * 0.5))) }
 
     func run(_ f: UnsafeMutablePointer<Float>, _ n: Int, _ fx: Fx, _ lufs: Double?) {
@@ -357,16 +382,12 @@ final class Chain {
         }
         if fx.eqWorks {
             if eq != fx.eq {
-                sides = (0..<2).map { _ in (0..<5).map { Biquad.of($0, rate, fx.eq[$0]) } }
+                if eq == nil { bands.forget() }
+                bands.set(fx.eq, rate)
                 headroom = Float(pow(10, -max(fx.eq.max() ?? 0, 0) * 0.5 / 20))
                 eq = fx.eq
             }
-            for c in 0...1 {
-                sides[c].withUnsafeMutableBufferPointer { q in
-                    var i = c
-                    while i < n { var s = Double(f[i]); for k in 0..<5 { s = q[k].run(s) }; f[i] = Float(s) * headroom; i += 2 }
-                }
-            }
+            bands.run(f, n, headroom)
         } else { eq = nil }
         if fx.reverb > 0 || room != nil {
             if room?.kind != fx.room { room = Room(fx.room, rate, room?.wet ?? 0) }
