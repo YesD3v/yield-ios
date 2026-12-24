@@ -54,7 +54,7 @@ enum Offline {
             try? FileManager.default.removeItem(at: to)
             try FileManager.default.moveItem(at: half, to: to)
             try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: to.path)
-        } catch { throw (error as NSError).code == NSFileWriteOutOfSpaceError ? Trouble.noRoom : other("couldn't save it") }
+        } catch let e as Trouble { throw e } catch { throw (error as NSError).code == NSFileWriteOutOfSpaceError ? Trouble.noRoom : other("couldn't save it") }
         // (It can always be downloaded again: it stays out of the phone's backup.)
         var u = to, v = URLResourceValues()
         v.isExcludedFromBackup = true
