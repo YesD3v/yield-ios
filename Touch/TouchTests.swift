@@ -127,6 +127,21 @@ private enum Hurry {
         shot("next")
     }
 
+    /// These two are there for their films: the lyrics while they're sung, and what the buttons do when they're pressed.
+    func testTheLyricsAreSung() {
+        start("list:0;repeat:one;wait:1;player:1;wait:1;seek:12")
+        XCTAssertTrue(thing("player").waitForExistence(timeout: 60))
+        sleep(18)
+    }
+    func testTheButtonsMorph() {
+        start("list:0;repeat:one;wait:1;player:0")
+        XCTAssertTrue(thing("player").waitForExistence(timeout: 60))
+        sleep(1)
+        let w = y.windows.firstMatch
+        for x in [0.5, 0.5, 0.72, 0.28, 0.5, 0.5] { w.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.79)).tap(); usleep(900_000) }
+        shot("after")
+    }
+
     func testSettingsOpenAndClose() {
         start("wait:1")
         XCTAssertTrue(y.buttons["Settings"].waitForExistence(timeout: 60))
