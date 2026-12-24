@@ -84,7 +84,13 @@ private enum Hurry {
             shot("closed from \(name)")
             if !thing("player").exists { thing("mini").tap(); XCTAssertTrue(thing("player").waitForExistence(timeout: 5), "and a tap opens it again"); sleep(2) }
         }
-        // To the side it's the next song, and the player stays.
+    }
+
+    /// To the side it's the next song, and the player stays.
+    func testTheCoverIsSwiped() {
+        start("list:0;wait:2;player:0")
+        XCTAssertTrue(thing("player").waitForExistence(timeout: 60))
+        sleep(2)
         let was = thing("song").label
         swipe(0.75, 0.35, 0.2, 0.35)
         sleep(2)

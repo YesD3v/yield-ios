@@ -5,6 +5,8 @@
 # computers.
 ID=com.yesd3v.yield; HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# Not longer than this, so that nothing that hangs keeps the rest waiting:  limit <seconds> <command> ...
+limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
 # The newest iPhone Pro there is.
 pick() {
   xcrun simctl list devices available -j | python3 -c '
@@ -21,11 +23,15 @@ for r, l in json.load(sys.stdin)["devices"].items():
 if best: print(best[1]); print(best[2], best[3], file=sys.stderr)'
 }
 boot() {
-  xcrun simctl boot "$UDID" 2>/dev/null; xcrun simctl bootstatus "$UDID" -b > /dev/null
+  local i
+  for i in 1 2 3; do
+    limit 60 xcrun simctl boot "$UDID" 2>/dev/null; limit 200 xcrun simctl bootstatus "$UDID" -b > /dev/null && break
+    echo "the phone doesn't start ($i)"; limit 60 xcrun simctl shutdown "$UDID"
+  done
   xcrun simctl ui "$UDID" appearance dark
   xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
 }
-put() { xcrun simctl install "$UDID" "$1"; }
+put() { limit 120 xcrun simctl install "$UDID" "$1" || limit 120 xcrun simctl install "$UDID" "$1"; }
 seed() {
   local d; d="$(xcrun simctl get_app_container "$UDID" "$ID" data)/Library/Application Support/Yield"
   mkdir -p "$d/Offline"; cp "$HERE"/demo/*.json "$d/"; cp "$HERE"/demo/songs/* "$d/Offline/"
@@ -41,8 +47,8 @@ run() {
     while IFS= read -r line; do
       n=$((n + 1)); line="${line%$'\r'}"; printf '%s\n' "$line" >> "$OUT/$1.txt"
       case "$line" in
-        "yield: shot "*) xcrun simctl io "$UDID" screenshot "$OUT/$1-${line#yield: shot }.png" >/dev/null 2>&1; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took"; echo "  ${line#yield: shot }";;
-        "yield: film "*) xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$1-${line#yield: film }.mp4" >/dev/null 2>&1 & film=$!; sleep 1.5; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took";;
+        "yield: shot "*) limit 20 xcrun simctl io "$UDID" screenshot "$OUT/$1-${line#yield: shot }.png" >/dev/null 2>&1; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took"; echo "  ${line#yield: shot }";;
+        "yield: film "*) limit 120 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$1-${line#yield: film }.mp4" >/dev/null 2>&1 & film=$!; sleep 1.5; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took";;
         "yield: cut"*) kill -INT "$film" 2>/dev/null; wait "$film" 2>/dev/null; touch "$DATA/tmp/took"; echo "  filmed";;
         "yield: tried"*) break 2;;
         *rror*|*"yield: clock"*|*atal*) echo "  $line";;
@@ -54,25 +60,26 @@ run() {
   echo "  took $((SECONDS - start)) s"
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1; kill $p 2>/dev/null; wait $p 2>/dev/null
 }
-# The tests that touch the screen (Touch/), filmed; what came of them, and the pictures they took.   touch_it [TouchTests/testOne ...]
+# The tests that touch the screen (Touch/), filmed; what came of them, and the pictures they took.   touch_it <name> [TouchTests/testOne ...]
 touch_it() {
-  echo "== touch"
-  local r="$OUT/touch.xcresult" d film only=() one; d="$(mktemp -d)"
+  local as="$1"; shift; echo "== $as"
+  local r="$OUT/$as.xcresult" d film only=() one start=$SECONDS; d="$(mktemp -d)"
   for one in "$@"; do only+=("-only-testing:Touch/$one"); done
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1
-  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/touch.mp4" >/dev/null 2>&1 & film=$!
-  xcodebuild test -project Yield.xcodeproj -scheme Touch -destination "id=$UDID" -derivedDataPath build-sim -resultBundlePath "$r" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${only[@]+"${only[@]}"} > "$OUT/touch.log" 2>&1
+  limit 400 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$as.mp4" >/dev/null 2>&1 & film=$!
+  limit 420 xcodebuild test -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 -project Yield.xcodeproj -scheme Touch -destination "id=$UDID" -derivedDataPath build-sim -resultBundlePath "$r" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${only[@]+"${only[@]}"} > "$OUT/$as.log" 2>&1
   kill -INT $film 2>/dev/null; wait $film 2>/dev/null
-  grep -E "Test Case .*(passed|failed)|error: |Assertion|fatal" "$OUT/touch.log" | sed "s#$PWD/##" | sort -u | head -60
-  xcrun xcresulttool export attachments --path "$r" --output-path "$d" > /dev/null 2>&1
-  python3 - "$d" "$OUT" <<'P'
+  grep -E "Test Case .*(passed|failed)|error: |fatal" "$OUT/$as.log" | sed "s#$PWD/##" | sort -u | head -60
+  echo "  took $((SECONDS - start)) s"; grep -E "^ +t = " "$OUT/$as.log" | cut -c1-150 | tail -160 > "$OUT/$as-steps.txt"
+  limit 60 xcrun xcresulttool export attachments --path "$r" --output-path "$d" > /dev/null 2>&1
+  python3 - "$d" "$OUT" "$as" <<'P'
 import json, os, re, shutil, sys
-d, out = sys.argv[1:]
+d, out, name = sys.argv[1:]
 m = os.path.join(d, "manifest.json")
 for t in json.load(open(m)) if os.path.exists(m) else []:
     for a in t.get("attachments", []):
         n = re.sub(r"_\d+_[0-9A-F-]{36}", "", a.get("suggestedHumanReadableName", a["exportedFileName"]))
-        if n.endswith(".png"): shutil.copy(os.path.join(d, a["exportedFileName"]), os.path.join(out, "touch-" + re.sub(r"[^A-Za-z0-9.-]+", "-", n)))
+        if n.endswith(".png"): shutil.copy(os.path.join(d, a["exportedFileName"]), os.path.join(out, name + "-" + re.sub(r"[^A-Za-z0-9.-]+", "-", n)))
 P
 }
 # Why it closed: the reports that are newer than this file, in short.

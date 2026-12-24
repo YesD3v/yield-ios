@@ -1,1 +1,3 @@
-touch|TouchTests/testThePlayerComesDownFromAnywhere TouchTests/testSettingsOpenAndClose
+touch-settings|TouchTests/testSettingsOpenAndClose
+touch-deck|TouchTests/testTheDeckIsSwiped
+touch-rows|TouchTests/testRowsRoll

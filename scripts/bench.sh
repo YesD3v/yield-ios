@@ -12,7 +12,9 @@ note() { echo "[$((SECONDS / 60)):$(printf %02d $((SECONDS % 60)))] $*" | tee -a
 send() {
   local d f j; d="$(mktemp -d)"; cp "$OUT"/*.txt "$d/" 2>/dev/null
   for f in "$OUT"/*.png; do [ -f "$f" ] || continue; j="${f%.png}.jpg"; [ -f "$j" ] || sips -s format jpeg -s formatOptions 82 -Z 1500 "$f" --out "$j" > /dev/null 2>&1; done
-  cp "$OUT"/*.jpg "$OUT"/*.mp4 "$d/" 2>/dev/null
+  cp "$OUT"/*.jpg "$d/" 2>/dev/null
+  # (GitHub takes nothing above 100 MB.)
+  find "$OUT" -name "*.mp4" -size -95M -exec cp {} "$d/" \;
   (cd "$d" && git init -q && git add . && git -c user.name=mac -c user.email=mac@localhost commit -qm "$(git -C "$ROOT" rev-parse --short HEAD)" && git push -qf "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/mac-shows$AS")
 }
 defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
@@ -26,13 +28,13 @@ while :; do
   if xcodebuild -project Yield.xcodeproj -scheme Yield -configuration Debug -destination "id=$UDID" -derivedDataPath build-sim ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build > build-sim.log 2>&1; then
     note "built"; grep -E "warning:" build-sim.log | sort -u | head -30 > "$OUT/warnings.txt"; send
     while [ ! -f .booted ]; do sleep 1; done
-    note "the phone is on"
+    note "the phone is on"; send
     if put build-sim/Build/Products/Debug-iphonesimulator/Yield.app > "$OUT/install.txt" 2>&1; then
       seed; START="$(mktemp)"; newer=""
       while IFS='|' read -r name what <&3; do
-        [ -n "$what" ] || [ "$name" = touch ] || continue
+        [ -n "$what" ] || continue
         [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ] || { note "there's something newer"; newer=1; break; }
-        if [ "$name" = touch ]; then touch_it $what 2>&1 | tee -a "$OUT/says.txt"; else run "$name" "$what" 2>&1 | tee -a "$OUT/says.txt"; fi
+        if [[ "$name" = touch* ]]; then touch_it "$name" $what 2>&1 | tee -a "$OUT/says.txt"; else run "$name" "$what" 2>&1 | tee -a "$OUT/says.txt"; fi
         crashes "$START" >> "$OUT/says.txt" 2>&1; START="$(mktemp)"
         send
       done 3< <(cat "scripts/show$AS.txt")

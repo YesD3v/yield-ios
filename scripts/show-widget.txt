@@ -1,1 +1,2 @@
-touch|TouchTests/testTheDeckIsSwiped TouchTests/testRowsRoll
+touch-player|TouchTests/testThePlayerComesDownFromAnywhere
+touch-cover|TouchTests/testTheCoverIsSwiped
