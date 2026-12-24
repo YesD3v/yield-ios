@@ -22,9 +22,10 @@ extension String {
 extension Array {
     /// Each only once, by what `key` says it is.
     func unique<K: Hashable>(_ key: (Element) -> K) -> [Element] { var had = Set<K>(); return filter { had.insert(key($0)).inserted } }
-    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
     func chunks(_ n: Int) -> [[Element]] { stride(from: 0, to: count, by: n).map { Array(self[$0..<Swift.min($0 + n, count)]) } }
 }
+
+extension RandomAccessCollection where Index == Int { subscript(safe i: Int) -> Element? { i >= startIndex && i < endIndex ? self[i] : nil } }
 
 extension Comparable { func clamped(_ low: Self, _ high: Self) -> Self { Swift.min(Swift.max(self, low), high) } }
 
