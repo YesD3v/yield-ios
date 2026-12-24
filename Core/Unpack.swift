@@ -18,10 +18,8 @@ final class Bytes {
     private(set) var at: Int64 = 0
 
     init(_ s: Source, stop: @escaping () -> Bool = { false }) throws {
-        let u: URL
-        switch s { case .whole(let f): u = f; coming = nil; case .coming(let c): u = c.file; coming = c }
+        switch s { case .whole(let f): fd = open(f.path, O_RDONLY); coming = nil; case .coming(let c): fd = dup(c.hold); coming = c }
         self.stop = stop
-        fd = open(u.path, O_RDONLY)
         guard fd >= 0 else { length = 0; throw other("the file isn't there any more") }
         length = coming?.length ?? Int64(lseek(fd, 0, SEEK_END))
     }

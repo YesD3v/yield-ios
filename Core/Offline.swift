@@ -34,9 +34,9 @@ enum Offline {
     static func download(_ t: Track, stop: @escaping () -> Bool, part: @escaping (Double) -> Void) async throws {
         if t.localPath != nil || has(t.key) { return }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let from: URL, name: String
+        let name: String, copy: (URL) throws -> Void
         switch try await Yt.audio(t) {
-        case .whole(let u): from = u; name = u.lastPathComponent // it's in the cache already: just a copy
+        case .whole(let u): copy = { try FileManager.default.copyItem(at: u, to: $0) }; name = u.lastPathComponent // it's in the cache already: just a copy
         case .coming(let s):
             while !s.complete {
                 if stop() || Task.isCancelled { throw Trouble.stopped }
@@ -45,13 +45,12 @@ enum Offline {
                 try? await Task.sleep(nanoseconds: 100_000_000)
             }
             name = "\(s.id).\(s.ext)"
-            guard let u = FileManager.default.fileExists(atPath: s.file.path) ? s.file : Cache.find(s.id) else { throw other("it was gone before it was kept") }
-            from = u
+            copy = s.copy
         }
         let to = dir.appendingPathComponent(name), half = dir.appendingPathComponent("\(name).part")
         try? FileManager.default.removeItem(at: half)
         do {
-            try FileManager.default.copyItem(at: from, to: half)
+            try copy(half)
             try? FileManager.default.removeItem(at: to)
             try FileManager.default.moveItem(at: half, to: to)
             try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: to.path)

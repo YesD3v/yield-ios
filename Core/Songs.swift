@@ -11,6 +11,8 @@ final class SongFile: @unchecked Sendable {
     let seconds: Double
     let file: URL
     private let disk: FileHandle?
+    /// Its own hold on the file, for reading: it can be read as long as there's a SongFile, also when the file has been tidied away.
+    let hold: Int32
     private let lock = NSCondition()
     private var filled: Int64 = 0
     private var trouble: Trouble?
@@ -25,6 +27,23 @@ final class SongFile: @unchecked Sendable {
         file = Yt.incoming.appendingPathComponent("\(id)-\(UInt32.random(in: 0 ... .max)).\(ext)")
         _ = FileManager.default.createFile(atPath: file.path, contents: nil)
         disk = try? FileHandle(forWritingTo: file)
+        hold = open(file.path, O_RDONLY)
+    }
+    deinit { if hold >= 0 { close(hold) } }
+
+    /// All of it, somewhere else.
+    func copy(to: URL) throws {
+        if (try? FileManager.default.copyItem(at: file, to: to)) != nil { return }
+        guard FileManager.default.createFile(atPath: to.path, contents: nil) else { throw Trouble.noRoom }
+        let out = try FileHandle(forWritingTo: to)
+        defer { try? out.close() }
+        var part = [UInt8](repeating: 0, count: 1 << 20), at: Int64 = 0
+        while at < length {
+            let n = part.withUnsafeMutableBytes { pread(hold, $0.baseAddress, $0.count, off_t(at)) }
+            if n <= 0 { throw other("it was gone before it was kept") }
+            try out.write(contentsOf: part[0..<n])
+            at += Int64(n)
+        }
     }
 
     var available: Int64 { lock.withLock { filled } }
@@ -64,7 +83,7 @@ final class SongFile: @unchecked Sendable {
         return speed > 0 && (all - have) / (speed * 0.8) <= seconds || waited > 6 && have >= perSecond * 5
     }
 
-    /// It's all in and somewhere else: the file it came in with goes. Whoever is still reading it has it open.
+    /// It's all in and somewhere else: the file it came in with goes. (Whoever still plays it goes on reading it: `hold`.)
     func drop() {
         lock.withLock {
             if !closed { closed = true; try? disk?.close() }
