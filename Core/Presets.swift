@@ -140,9 +140,10 @@ enum Presets {
             return hslInt((max(hue, 0) + 30 * lean + 360).truncatingRemainder(dividingBy: 360), grey ? 0 : 0.62 + 0.22 * l, 0.045 + (grey ? 0.80 : 0.70) * l)
         }
         var data = [UInt32](repeating: 0, count: n * n)
-        data.withUnsafeMutableBufferPointer { d in
-            let d = UnsafeMutableBufferPointer(rebasing: d[...])
-            for j in 0..<n {
+        data.withUnsafeMutableBufferPointer { all in
+            // A row each, on every core there is.
+            let d = all.baseAddress!
+            DispatchQueue.concurrentPerform(iterations: n) { j in
                 let y = (Float(j) + 0.5) * e
                 // It's darker where the name stands.
                 let dim = 1 - 0.7 * soft(y, 0.44, 0.95)
