@@ -167,7 +167,7 @@ struct Tile: Hashable, Sendable, JsonOut {
 
     var song: Track? { tracks[safe: index] }
     /// The same thing keeps its place in a list when the list changes.
-    var key: String { "\(kind.rawValue):\(id ?? song?.key ?? title):\(index)" }
+    var key: String { "\(kind.rawValue):\(kind == .mix ? title : id ?? song?.key ?? title):\(index)" }
     static func of(_ t: Track, _ row: [Track], _ index: Int) -> Tile { Tile(kind: .track, title: t.title, subtitle: t.artist, image: t.image, tracks: row, index: index) }
     static func == (a: Tile, b: Tile) -> Bool { a.kind == b.kind && a.key == b.key && a.title == b.title && a.subtitle == b.subtitle && a.image == b.image && a.tracks.count == b.tracks.count && a.song == b.song }
     func hash(into h: inout Hasher) { h.combine(key) }
