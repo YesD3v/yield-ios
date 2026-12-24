@@ -236,7 +236,8 @@ enum Sheet: Identifiable {
             news.open()
             ready = true
             updates.open()
-            if !home.isToday || home.shelves.isEmpty { buildHome() }
+            // New picks once a day, with every start, or only when they're asked for.
+            if set.taste.newPicks == "start" { buildHome(UInt64.random(in: 0 ... .max)) } else if home.shelves.isEmpty || !home.isToday && set.taste.newPicks == "daily" { buildHome() }
             findLocals()
             Task.detached(priority: .background) { Pictures.trim() }
             while true {
