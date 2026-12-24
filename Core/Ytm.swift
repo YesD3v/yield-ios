@@ -277,7 +277,8 @@ enum Ytm {
         let vl = id.hasPrefix("VL") ? id : "VL\(id)"
         let v = try await browseRaw(vl)
         let header = pageHeader(v)
-        let owner = text(header["straplineTextOne"]).some ?? text(header["subtitle"]).cut(" • ")[safe: 1] ?? "YouTube Music"
+        // (YouTube's own ones say "Playlist • 2026", without a name.)
+        let owner = text(header["straplineTextOne"]).some ?? text(header["subtitle"]).cut(" • ").dropFirst().first { !isYear($0.trimmed) } ?? "YouTube Music"
         let title = text(header["title"])
         let shelf = v.find("musicPlaylistShelfRenderer") ?? v.find("musicShelfRenderer") ?? .none
         func next(_ list: Json) -> String? { list.list.last?.at("/continuationItemRenderer/continuationEndpoint/continuationCommand/token").str }
