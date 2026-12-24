@@ -13,14 +13,14 @@ on:
         description: How much of it
         type: choice
         default: all
-        options: [tests, live, check, ipa, screens, all]
+        options: [tests, live, check, bench, ipa, screens, all]
       mac:
         description: The computer it's built on (xcode-27 has the newest Xcode, and often a long line)
         type: choice
         default: macos-26
         options: [macos-26, macos-15, macos-latest, xcode-27]
       stay:
-        description: How many minutes it waits for mistakes to be fixed (scripts/check.sh)
+        description: How many minutes it stays, for what's pushed meanwhile (scripts/check.sh and bench.sh)
         type: string
         default: "0"
       try:
@@ -59,13 +59,21 @@ jobs:
 
       # Every mistake at once, without building anything.
       - name: Check
+        if: inputs.what == 'check'
         env: { GITHUB_TOKEN: "${{ github.token }}" }
         run: bash scripts/check.sh "${{ inputs.stay }}"
 
+      # Builds, takes pictures, and waits for the next change.
+      - name: Bench
+        if: inputs.what == 'bench'
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: bash scripts/bench.sh "${{ inputs.stay }}"
+
       - name: Project
-        if: inputs.what != 'check'
+        if: inputs.what != 'check' && inputs.what != 'bench'
         run: |
-          brew install xcodegen > /dev/null
+          curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/x.zip && unzip -qo /tmp/x.zip -d /tmp || brew install xcodegen > /dev/null
+          export PATH="/tmp/xcodegen/bin:$PATH"
           xcodegen generate
 
       - name: Build for iPhone
@@ -94,7 +102,7 @@ jobs:
           bash scripts/screens.sh build-sim/Build/Products/Debug-iphonesimulator/Yield.app shots "${{ inputs.try }}"
 
       - uses: actions/upload-artifact@v4
-        if: always() && (inputs.what == 'screens' || inputs.what == 'all')
+        if: always() && (inputs.what == 'screens' || inputs.what == 'bench' || inputs.what == 'all')
         with: { name: screens, path: shots, if-no-files-found: ignore, retention-days: 14 }
       - uses: actions/upload-artifact@v4
         if: failure()

@@ -11,3 +11,10 @@ xcuserdata/
 __pycache__/
 /phone-tools/
 /website/
+shots/
+.booted
+.phone
+build-sim/
+*.log
+check.full
+check.warnings

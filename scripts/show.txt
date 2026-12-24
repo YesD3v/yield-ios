@@ -1,0 +1,8 @@
+glass-1|wait:2;shot:home;list:0;wait:3;clock:3;shot:home-playing;tab:explore;wait:5;shot:explore;tab:library;wait:1;shot:library;mine:Late nights;wait:2;shot:playlist;tab:search;wait:1;shot:search
+glass-2|wait:1;list:0;wait:2;player:0;wait:2;shot:player;player:1;wait:3;shot:lyrics;player:2;wait:2;shot:queue;sheet:sound;wait:2;shot:sound
+settings-1|page:;wait:2;shot:settings;page:appearance;wait:2;shot:appearance;page:playback;wait:2;shot:playback;page:equalizer;wait:2;shot:equalizer;page:you;wait:3;shot:you
+settings-2|page:covers;wait:2;shot:covers;page:import;wait:2;shot:import;page:storage;wait:2;shot:storage;page:about;wait:2;shot:about;page:taste;wait:3;shot:taste;page:lyrics;wait:2;shot:lyrics-page
+more|artist:The Weeknd;wait:7;shot:artist;tab:home;mix:Discover Mix;wait:2;shot:mix;query:daft punk;wait:5;shot:results;sheet:list;wait:2;shot:new-list;sheet:update;wait:2;shot:update;sheet:theme;wait:2;shot:theme;sheet:sections;wait:2;shot:sections;close;wait:1;say:Added to “Late nights”;shot:notice;fail:Couldn't fetch “Levitating”: the server didn't answer;shot:trouble
+gapless|list:0;wait:3;clock:2;seek:37;wait:1;clock:14
+halftone|set:Look=halftone;set:ThemeId=rose;set:LookColorMode=theme;set:LookColor=#FFA3C4;wait:1;list:0;wait:3;shot:home;tab:library;wait:1;shot:library;mine:Late nights;wait:2;shot:playlist;player:0;wait:2;shot:player;player:1;wait:3;shot:lyrics;close;page:appearance;wait:2;shot:appearance
+light|set:Look=glass;set:LookColorMode=cover;set:BackdropMode=album;set:LightMode=light;wait:1;list:0;wait:3;shot:home;tab:library;wait:1;shot:library;mine:Late nights;wait:2;shot:playlist;close;page:;wait:2;shot:settings
