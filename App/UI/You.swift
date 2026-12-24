@@ -27,7 +27,7 @@ func month(_ iso: String) -> String { let p = iso.cut("-"); guard p.count > 1, l
 
 /// You: how much was played, and who and what the most.
 struct YouPage: View {
-    @State private var you: Sums?
+    @State private var you: Sums? = nil
     /// The numbers count up as the page opens.
     @State private var up = 0.0
     @Environment(\.look) private var p

@@ -12,7 +12,7 @@ struct Cover: View {
     var words = true
     /// A smaller one of the same that's probably loaded already.
     var under = 0
-    @State private var had: (key: String, image: UIImage)?
+    @State private var had: (key: String, image: UIImage)? = nil
     @Environment(\.look) private var p
 
     var body: some View {

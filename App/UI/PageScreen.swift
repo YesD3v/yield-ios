@@ -22,14 +22,17 @@ struct PageScreen: View {
 
     var body: some View {
         let title = o.page?.title.some ?? o.name, link = o.page?.kept.flatMap { isArtist ? nil : Links.address($0) }
-        List {
-            if isArtist { artist(title) } else if isBrowse { browse(title) } else { list(title) }
-        }
-        .plainList().ignoresSafeArea(edges: isBrowse ? [] : .top).contentMargins(.bottom, 24, for: .scrollContent).coordinateSpace(.named("page"))
-        .onScrollGeometryChange(for: Int.self) { g in let y = g.contentOffset.y + g.contentInsets.top; return y < -84 ? -1 : y > (isBrowse ? 60 : 310) ? 1 : 0 } action: { _, now in
-            withAnimation(.smooth(duration: 0.22)) { past = now == 1 }
-            // Pulled down with some force, the page has a field to find a song in.
-            if now == -1, !finding, (o.page?.songs.count ?? 0) > 5 { withAnimation(.spring(duration: 0.4)) { finding = true }; typing = true }
+        ZStack(alignment: .top) {
+            List {
+                if isArtist { artist(title) } else if isBrowse { browse(title) } else { list(title) }
+            }
+            .plainList().ignoresSafeArea(edges: isBrowse ? [] : .top).contentMargins(.bottom, 24, for: .scrollContent).coordinateSpace(.named("page"))
+            .onScrollGeometryChange(for: Int.self) { g in let y = g.contentOffset.y + g.contentInsets.top; return y < -84 ? -1 : y > (isBrowse ? 60 : 310) ? 1 : 0 } action: { _, now in
+                withAnimation(.smooth(duration: 0.22)) { past = now == 1 }
+                // Pulled down with some force, the page has a field to find a song in.
+                if now == -1, !finding, (o.page?.songs.count ?? 0) > 5 { withAnimation(.spring(duration: 0.4)) { finding = true }; typing = true }
+            }
+            if finding { field.transition(.move(edge: .top).combined(with: .opacity)) }
         }
         .onBackdrop().navigationTitle(title).toolbarTitleDisplayMode(.inline).toolbarBackgroundVisibility(past ? .automatic : .hidden, for: .navigationBar)
         .toolbar {
@@ -41,7 +44,6 @@ struct PageScreen: View {
                 if o.page != nil { Menu { if (o.page?.songs.count ?? 0) > 5, !isArtist { Button { withAnimation { finding = true }; typing = true } label: { Label(t("Find a song"), systemImage: "magnifyingglass") } }; Entries(app.menu(o)) } label: { Image(systemName: "ellipsis") }.accessibilityLabel(t("More")) }
             }
         }
-        .overlay(alignment: .top) { if finding { field.transition(.move(edge: .top).combined(with: .opacity)) } }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.audio], allowsMultipleSelection: true) { r in
             guard case .success(let files) = r else { return }
             app.work({ await OwnMusic.take(files) }) { r in let n = (try? r.get()) ?? 0; app.findLocals(); if n > 0 { app.done(n == 1 ? t("1 song added") : tf("{0} songs added", n)) } }
@@ -156,7 +158,7 @@ private struct Melting<C: View>: View {
     let high: CGFloat?
     @ViewBuilder let content: C
     var body: some View {
-        content.frame(maxWidth: .infinity).frame(height: high).aspectRatio(high == nil ? 1 : nil, contentMode: .fit)
+        content.frame(maxWidth: .infinity).frame(height: high)
             .overlay(alignment: .top) { LinearGradient(colors: [.black.opacity(0.36), .clear], startPoint: .top, endPoint: .bottom).frame(height: 130) }
             .mask { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5), .init(color: .black.opacity(0.62), location: 0.72), .init(color: .black.opacity(0.16), location: 0.92), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
             .visualEffect { c, g in

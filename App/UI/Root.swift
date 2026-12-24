@@ -10,6 +10,7 @@ import SwiftUI
 
 final class Starter: NSObject, UIApplicationDelegate {
     func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        Letters.fit()
         app.open()
         lockScreen.open()
         Trying.start()
@@ -188,7 +189,7 @@ struct PlayRing: View {
     func open(in scene: UIWindowScene) {
         if window?.windowScene === scene { return }
         let w = Through(windowScene: scene)
-        w.windowLevel = .statusBar - 1
+        w.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.statusBar.rawValue - 1)
         w.backgroundColor = .clear
         let c = UIHostingController(rootView: Said())
         c.view.backgroundColor = .clear

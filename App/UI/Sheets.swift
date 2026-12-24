@@ -83,7 +83,7 @@ private struct SectionsSheet: View {
 
 private struct EditorSheet: View {
     let e: Editor
-    @State private var photo: PhotosPickerItem?
+    @State private var photo: PhotosPickerItem? = nil
     @Environment(\.look) private var p
     var body: some View {
         @Bindable var e = e
@@ -223,8 +223,8 @@ private struct ReviewSheet: View {
 // MARK: - a newer version
 
 private struct UpdateSheet: View {
-    @State private var file: URL?
-    @State private var part: Double?
+    @State private var file: URL? = nil
+    @State private var part: Double? = nil
     @Environment(\.look) private var p
     var body: some View {
         if let v = updates.new {

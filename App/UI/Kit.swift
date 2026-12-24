@@ -334,7 +334,7 @@ struct SwitchRow: View {
 
 struct SlideRow: View {
     let icon: String, title: String, about: String, v: Double, range: ClosedRange<Double>, step: Double, said: (Double) -> String, set: (Double) -> Void
-    @State private var held: Double?
+    @State private var held: Double? = nil
     @Environment(\.look) private var p
     init(_ icon: String, _ title: String, _ about: String, _ v: Double, _ range: ClosedRange<Double>, _ step: Double, said: @escaping (Double) -> String, set: @escaping (Double) -> Void) { self.icon = icon; self.title = title; self.about = about; self.v = v; self.range = range; self.step = step; self.said = said; self.set = set }
     var body: some View {

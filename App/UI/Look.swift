@@ -72,7 +72,10 @@ enum Letters {
             let axes = [0x77676874: weight == 600 ? 560 : weight, 0x6F70737A: Int(big ? 32 : min(max(size, 14), 32))]
             var matrix = CGAffineTransform(scaleX: wide, y: 1)
             let f: CTFont
-            if let file { f = CTFontCreateWithFontDescriptor(CTFontDescriptorCreateCopyWithAttributes(file, [kCTFontVariationAttribute: axes] as CFDictionary), size, wide == 1 ? nil : &matrix) }
+            if let file {
+                let d = CTFontDescriptorCreateCopyWithAttributes(file, [kCTFontVariationAttribute: axes] as CFDictionary)
+                f = wide == 1 ? CTFontCreateWithFontDescriptor(d, size, nil) : CTFontCreateWithFontDescriptor(d, size, &matrix)
+            }
             else { f = UIFont.systemFont(ofSize: size, weight: weight >= 800 ? .heavy : weight >= 700 ? .bold : weight >= 600 ? .semibold : .medium) as CTFont }
             if m.count > 200 { m = [:] }
             m[k] = f

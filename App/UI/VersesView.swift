@@ -19,6 +19,8 @@ struct VersesView: View {
     @State private var focus = -1
     /// Scrolled by hand: it stays there for a moment.
     @State private var held = false
+    /// The finger is on it, or it still rolls on from that.
+    @State private var rolls = false
     @State private var jump = (number: 0, by: CGFloat(0))
     @State private var tall = Heights()
     @State private var last: CGFloat = 0
@@ -56,9 +58,14 @@ struct VersesView: View {
                 .scrollPosition($at, anchor: ANCHOR).scrollIndicators(.hidden).id(deck.current?.key ?? "").transition(.opacity)
                 .onScrollPhaseChange { _, phase, c in
                     if phase == .interacting { held = true; last = c.geometry.contentOffset.y }
-                    if phase == .decelerating || phase == .idle, held { bars(c.geometry.contentOffset.y < last) }
+                    if phase == .decelerating, held { bars(c.geometry.contentOffset.y < last) }
+                    rolls = phase == .interacting || phase == .decelerating || phase == .tracking
                 }
-                .task(id: held) { if held, synced { while true { try? await Task.sleep(for: .seconds(2.4)); if Task.isCancelled { return }; if !at.isPositionedByUser || true { release(); return } } } }
+                .task(id: "\(held) \(rolls)") {
+                    guard held, !rolls, synced else { return }
+                    try? await Task.sleep(for: .seconds(2.2))
+                    if !Task.isCancelled { release() }
+                }
                 .background { if synced { Follower(lines: lines, active: active, focus: focus) { place($0, $1) } } }
             }
         }
@@ -143,9 +150,7 @@ private struct VerseRow: View, Equatable {
     nonisolated static func == (a: VerseRow, b: VerseRow) -> Bool { a.on == b.on && a.away == b.away && a.focused == b.focused && a.held == b.held && a.synced == b.synced && a.note == b.note && a.look == b.look && a.line == b.line }
 
     var body: some View {
-        let k = CGFloat(look.size / 100), d = Double(away)
-        // The further from what's sung, the less in focus.
-        let (blur, seen): (Double, Double) = !synced ? (0, 1) : held ? (0, on ? 1 : 0.9) : !focused ? (min(d, 4) * 0.8, 1 - min(d, 5) * 0.08) : on ? (0, 1) : d == 0 ? (0.6, 0.85) : (min(1.5 + (d - 1) * 0.75, 4), max(0.92 - d * 0.11, 0.42))
+        let k = CGFloat(look.size / 100), (blur, seen) = sharpness
         VStack(alignment: .leading, spacing: 3) {
             if line.isBreak { Dots(line: line, on: on).frame(height: 44) } else {
                 if line.backFirst { back(k) }
@@ -157,6 +162,15 @@ private struct VerseRow: View, Equatable {
         .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true).padding(.vertical, 11 * CGFloat(look.gap / 100))
         .scaleEffect(on || !synced ? 1 : 0.96, anchor: .leading).blur(radius: blur * look.blur / 100).opacity(seen).animation(.smooth(duration: 0.42), value: on).animation(.smooth(duration: 0.42), value: away).animation(.smooth(duration: 0.35), value: held)
         .accessibilityElement().accessibilityLabel(line.text)
+    }
+
+    /// (how blurred it is, how much of it is seen): the further from what's sung, the less in focus.
+    private var sharpness: (Double, Double) {
+        let d = Double(away)
+        if !synced || !held && focused && on { return (0, 1) }
+        if held { return (0, on ? 1 : 0.9) }
+        if !focused { return (min(d, 4) * 0.8, 1 - min(d, 5) * 0.08) }
+        return d == 0 ? (0.6, 0.85) : (min(1.5 + (d - 1) * 0.75, 4), max(0.92 - d * 0.11, 0.42))
     }
 
     @ViewBuilder private func back(_ k: CGFloat) -> some View { if !line.back.isEmpty { sung(line.back, type(20 * k, 700), 0.27) } }

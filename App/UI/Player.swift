@@ -174,8 +174,8 @@ private struct SleepItems: View {
 /// How far along the song is. It gets thicker under the finger, and only goes there when it's let go of.
 struct Seek: View {
     @State private var held = false
-    @State private var start: Double?
-    @State private var gone: Task<Void, Never>?
+    @State private var start: Double? = nil
+    @State private var gone: Task<Void, Never>? = nil
     @Environment(\.look) private var p
 
     var body: some View {
@@ -189,7 +189,7 @@ struct Seek: View {
                         Capsule().fill(p.rail).frame(width: w * (long > 0 ? (deck.buffered / long).clamped(0, 1) : 0))
                         Capsule().fill(p.accent.opacity(held ? 1 : 0.92)).frame(width: max(w * part, high))
                     }
-                    .frame(height: high).padding(.horizontal, held ? -5 : 0).frame(maxHeight: .infinity).contentShape(.rect.inset(by: -10))
+                    .frame(height: high).padding(.horizontal, held ? -5 : 0).frame(maxHeight: .infinity).contentShape(Rectangle().inset(by: -10))
                     .gesture(DragGesture(minimumDistance: 0).onChanged { d in
                         gone?.cancel()
                         if start == nil { start = part; withAnimation(.spring(duration: 0.3, bounce: 0.3)) { held = true } }
@@ -217,13 +217,13 @@ struct Seek: View {
 private struct Volume: View {
     @State private var level = AVAudioSession.sharedInstance().outputVolume
     @State private var held = false
-    @State private var start: Float?
+    @State private var start: Float? = nil
     @Environment(\.look) private var p
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "speaker.fill").font(.system(size: 12)).foregroundStyle(p.subtle)
             GeometryReader { g in
-                ZStack(alignment: .leading) { Capsule().fill(p.rail); Capsule().fill(p.text.opacity(held ? 0.95 : 0.75)).frame(width: g.size.width * CGFloat(level)) }.clipShape(.capsule).frame(height: held ? 11 : 6).frame(maxHeight: .infinity).contentShape(.rect.inset(by: -8))
+                ZStack(alignment: .leading) { Capsule().fill(p.rail); Capsule().fill(p.text.opacity(held ? 0.95 : 0.75)).frame(width: g.size.width * CGFloat(level)) }.clipShape(.capsule).frame(height: held ? 11 : 6).frame(maxHeight: .infinity).contentShape(Rectangle().inset(by: -8))
                     .gesture(DragGesture(minimumDistance: 2).onChanged { d in
                         if start == nil { start = level; withAnimation(.spring(duration: 0.3)) { held = true } }
                         level = (start! + Float(d.translation.width / g.size.width)).clamped(0, 1)

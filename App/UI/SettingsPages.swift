@@ -164,7 +164,7 @@ struct LyricsRows: View {
 
 private struct CoversPage: View {
     @State private var picking = false
-    @State private var photo: PhotosPickerItem?
+    @State private var photo: PhotosPickerItem? = nil
     var body: some View {
         let s = app.set, mixes = app.home.shelves.flatMap(\.items).filter { $0.kind == .mix }.prefix(3)
         Board("Mixes") {
@@ -322,7 +322,7 @@ private struct LocalPage: View {
 private struct ImportPage: View {
     @State private var text = ""
     @State private var picking = false
-    @State private var found: Library?
+    @State private var found: Library? = nil
     @Environment(\.look) private var p
     var body: some View {
         let link = Links.parse(text)
