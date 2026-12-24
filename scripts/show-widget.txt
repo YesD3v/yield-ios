@@ -1,1 +1,1 @@
-touch|TouchTests/testTheWidget
+touch|TouchTests/testTheDeckIsSwiped TouchTests/testRowsRoll
