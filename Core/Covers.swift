@@ -162,7 +162,8 @@ enum Covers {
     private static func blend(_ a: UInt32, _ b: UInt32, _ t: Float) -> UInt32 {
         let k = Int32(t * 256)
         func m(_ s: UInt32) -> UInt32 { let x = Int32(a >> s & 255), y = Int32(b >> s & 255); return UInt32(x + ((y - x) * k >> 8)) }
-        return 0xFF000000 | m(16) << 16 | m(8) << 8 | m(0)
+        let r: UInt32 = m(16) &<< 16, g: UInt32 = m(8) &<< 8, full: UInt32 = 0xFF000000
+        return full | r | g | m(0)
     }
 
     /// A mix's cover: a picture as dots. The dots step back behind the letters, and it's a little deeper under them.
