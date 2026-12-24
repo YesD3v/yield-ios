@@ -17,6 +17,8 @@ send() {
   find "$OUT" -name "*.mp4" -size -95M -exec cp {} "$d/" \;
   (cd "$d" && git init -q && git add . && git -c user.name=mac -c user.email=mac@localhost commit -qm "$(git -C "$ROOT" rev-parse --short HEAD)" && git push -qf "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/mac-shows$AS")
 }
+# "speed" measures, so it's built the way the released one is.
+FAST=""; [[ "$AS" = -speed* ]] && FAST="SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule GCC_OPTIMIZATION_LEVEL=s"
 defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
 UDID=$(pick 2> .phone); PHONE=$(cat .phone); [ -n "$UDID" ] || { echo "no iPhone simulator"; exit 1; }
 [ -f .booted ] || (boot > /dev/null 2>&1; touch .booted) &
@@ -25,7 +27,7 @@ command -v xcodegen > /dev/null || brew install xcodegen > /dev/null
 while :; do
   OUT="$ROOT/shots/$(git rev-parse --short HEAD)"; mkdir -p "$OUT"; note "$(git rev-parse --short HEAD) on $PHONE"
   xcodegen generate > /dev/null 2>> "$OUT/says.txt"
-  if xcodebuild -project Yield.xcodeproj -scheme Yield -configuration Debug -destination "id=$UDID" -derivedDataPath build-sim ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build > build-sim.log 2>&1; then
+  if xcodebuild -project Yield.xcodeproj -scheme Yield -configuration Debug -destination "id=$UDID" -derivedDataPath build-sim ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO $FAST build > build-sim.log 2>&1; then
     note "built"; grep -E "warning:" build-sim.log | sort -u | head -30 > "$OUT/warnings.txt"; send
     while [ ! -f .booted ]; do sleep 1; done
     note "the phone is on"; send

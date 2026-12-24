@@ -11,6 +11,7 @@ import SwiftUI
         setvbuf(stdout, nil, _IOLBF, 0)
         Store.speak = { print("yield: \($0)") }
         guard let all = UserDefaults.standard.string(forKey: "try") else { return }
+        if all.contains("beat:") { Beat.shared.start() }
         Task {
             while !app.ready { try? await Task.sleep(for: .milliseconds(50)) }
             for one in all.cut(";") where !one.isBlank { await go(one.trimmed.before(":"), one.contains(":") ? one.trimmed.after(":") : "") }
@@ -30,6 +31,10 @@ import SwiftUI
             try? FileManager.default.removeItem(at: took)
             print("yield: \(what) \(v)")
             for _ in 0..<2400 { if FileManager.default.fileExists(atPath: took.path) { break }; try? await Task.sleep(for: .milliseconds(50)) }
+        // How evenly it was drawn since the last time this was asked, and what it took. ("sample" has the computer write down what it's busy with,
+        // for so many seconds: "sample:pages 8".)
+        case "beat": Beat.shared.tell(v)
+        case "sample": print("yield: sample \(v)")
         case "page": app.go(.setting(v), name: v)
         case "shelf": app.go(.shelf(v, here: false))
         case "liked": app.go(.liked)
@@ -79,3 +84,40 @@ import SwiftUI
     }
     #endif
 }
+
+#if DEBUG
+/// Counts the times the screen had to wait for the app.
+@MainActor private final class Beat: NSObject {
+    static let shared = Beat()
+    private var last = 0.0, since = 0.0, frames = 0, late: [Double] = [], busy = (main: 0.0, all: 0.0)
+    private let file = FileManager.default.temporaryDirectory.appendingPathComponent("beat.txt")
+
+    func start() {
+        try? Data().write(to: file)
+        CADisplayLink(target: self, selector: #selector(tick)).add(to: .main, forMode: .common)
+        again()
+    }
+    @objc private func tick(_ l: CADisplayLink) {
+        let now = CACurrentMediaTime()
+        if last > 0 { frames += 1; if now - last > l.duration * 1.7 { late.append(now - last - l.duration) } }
+        last = now
+    }
+    private func again() { since = CACurrentMediaTime(); frames = 0; late = []; busy = Beat.used() }
+    func tell(_ name: String) {
+        let long = max(CACurrentMediaTime() - since, 0.001), u = Beat.used(), ms = { (v: Double) in String(Int((v * 1000).rounded())) }
+        let line = "\(name): \(ms(long)) ms, \(frames) frames, late \(late.count) (\(late.sorted(by: >).prefix(6).map(ms).joined(separator: " "))), main \(ms((u.main - busy.main) / long)), all \(ms((u.all - busy.all) / long)) ms a second"
+        if !name.isEmpty { print("yield: beat \(line)"); if let h = try? FileHandle(forWritingTo: file) { h.seekToEndOfFile(); h.write(Data((line + "\n").utf8)); try? h.close() } }
+        again()
+    }
+    /// The seconds a processor worked for the thread everything on the screen comes from, and for all of them.
+    private static func used() -> (main: Double, all: Double) {
+        var i = thread_basic_info(), n = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<integer_t>.size)
+        let me = pthread_mach_thread_np(pthread_self())
+        _ = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { thread_info(me, thread_flavor_t(THREAD_BASIC_INFO), $0, &n) } }
+        let main = Double(i.user_time.seconds + i.system_time.seconds) + Double(i.user_time.microseconds + i.system_time.microseconds) / 1e6
+        var r = rusage()
+        getrusage(RUSAGE_SELF, &r)
+        return (main, Double(r.ru_utime.tv_sec + r.ru_stime.tv_sec) + Double(r.ru_utime.tv_usec + r.ru_stime.tv_usec) / 1e6)
+    }
+}
+#endif

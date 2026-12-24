@@ -50,6 +50,8 @@ run() {
         "yield: shot "*) limit 20 xcrun simctl io "$UDID" screenshot "$OUT/$1-${line#yield: shot }.png" >/dev/null 2>&1; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took"; echo "  ${line#yield: shot }";;
         "yield: film "*) limit 120 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$1-${line#yield: film }.mp4" >/dev/null 2>&1 & film=$!; sleep 1.5; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took";;
         "yield: cut"*) kill -INT "$film" 2>/dev/null; wait "$film" 2>/dev/null; touch "$DATA/tmp/took"; echo "  filmed";;
+        "yield: sample "*) set -- "$1" "$2" "${3:-150}" ${line#yield: sample }; sample "$(pgrep -f 'Yield.app/Yield' | head -1)" "${5:-5}" 1 -mayDie -file "$OUT/$1-$4-sample.txt" >/dev/null 2>&1 & ;;
+        "yield: beat "*) echo "  ${line#yield: }";;
         "yield: tried"*) break 2;;
         *rror*|*"yield: clock"*|*atal*) echo "  $line";;
       esac
@@ -69,6 +71,7 @@ touch_it() {
   limit 400 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$as.mp4" >/dev/null 2>&1 & film=$!
   limit 420 xcodebuild test -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 -project Yield.xcodeproj -scheme Touch -destination "id=$UDID" -derivedDataPath build-sim -resultBundlePath "$r" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${only[@]+"${only[@]}"} > "$OUT/$as.log" 2>&1
   kill -INT $film 2>/dev/null; wait $film 2>/dev/null
+  cat "$(xcrun simctl get_app_container "$UDID" "$ID" data)/tmp/beat.txt" 2>/dev/null | sed "s/^/  beat /"
   grep -E "Test Case .*(passed|failed)|error: |fatal" "$OUT/$as.log" | sed "s#$PWD/##" | sort -u | head -60
   echo "  took $((SECONDS - start)) s"; grep -E "^ +t = " "$OUT/$as.log" | cut -c1-150 | tail -160 > "$OUT/$as-steps.txt"
   limit 60 xcrun xcresulttool export attachments --path "$r" --output-path "$d" > /dev/null 2>&1
