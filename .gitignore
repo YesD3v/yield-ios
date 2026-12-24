@@ -1,0 +1,12 @@
+Yield.xcodeproj/
+Support/Info.plist
+build/
+build-*/
+.build/
+Package.resolved
+*.ipa
+.DS_Store
+xcuserdata/
+__pycache__/
+/phone-tools/
+/website/

@@ -1,0 +1,253 @@
+// SPDX-FileCopyrightText: 2026 YesD3v
+// SPDX-License-Identifier: LicenseRef-Yield-1.0
+
+import SwiftUI
+
+/// Listens to what's really heard, once a frame for everything that moves with it, and only while something that does is on the screen.
+@MainActor final class Pulse {
+    static let shared = Pulse()
+    private let spectrum = Spectrum(), samples = Samples(Spectrum.SIZE)
+    private var last = 0.0
+    // For Home's visualizer: 32 bands, how loud each has been lately, and the beat.
+    private var level = [Float](repeating: 0, count: 32), loud = [Float](repeating: 0.08, count: 32)
+    private var floor: Float = 0, still: Float = 9
+    private(set) var beat: Float = 0, turn: Float = 0
+    // For the small marks: 4 bands.
+    private var low = [Float](repeating: 0, count: 4), top = [Float](repeating: 0.05, count: 4)
+    private(set) var life: Float = 0, phase: Float = 0
+    private static let GROUPS = [0, 3, 8, 16, 32]
+
+    func reach(_ b: Float) -> Float {
+        let i = Int(b).clamped(0, 31), j = min(i + 1, 31), a = level[i] / max(loud[i], 0.01), c = level[j] / max(loud[j], 0.01)
+        return (0.06 + 0.94 * pow(max(a + (c - a) * (b - Float(Int(b))), 0), 1.6)).clamped(0, 1)
+    }
+    /// How strong each part of the sound is now, from the lows up (0...1).
+    func band(_ i: Int) -> Float { pow((low[i] / max(top[i], 0.02)).clamped(0, 1), 1.3) * life }
+
+    /// Called by whatever draws with it; however many do, it moves on once a frame.
+    func step(_ date: Date) {
+        let now = date.timeIntervalSinceReferenceDate
+        if now <= last { return }
+        let dt = Float(last == 0 ? 0.016 : (now - last).clamped(0.001, 0.1))
+        last = now
+        let live = deck.playing && Engine.shared.look(samples.p, Spectrum.SIZE), raw = live ? spectrum.of(samples.p, Ring.RATE) : nil
+        var bass: Float = 0
+        for b in 0..<32 {
+            let r = raw?[b] ?? 0
+            level[b] += (r - level[b]) * (1 - exp(-dt * (r > level[b] ? 30 : 7)))
+            loud[b] = max(level[b], 0.08, loud[b] * exp(-dt * 0.35))
+            if b < 6 { bass += level[b] / 6 }
+        }
+        floor += (bass - floor) * (1 - exp(-dt * 1.5))
+        let hit = live ? ((bass - floor) * 4.2).clamped(0, 1) : 0
+        beat += (hit - beat) * (1 - exp(-dt * (hit > beat ? 40 : 7.5)))
+        still = live ? 0 : still + dt
+        if still < 1.6 { turn = (turn + dt * (0.9 + 2.6 * beat)).truncatingRemainder(dividingBy: 1000) }
+        for g in 0..<4 {
+            let (a, b) = (Pulse.GROUPS[g], Pulse.GROUPS[g + 1])
+            var r: Float = 0
+            if let raw { for i in a..<b { r += raw[i] } }
+            r /= Float(b - a)
+            low[g] += (r - low[g]) * (1 - exp(-dt * (r > low[g] ? 26 : 6)))
+            top[g] = max(low[g], 0.05, top[g] * exp(-dt * 0.4))
+        }
+        life += ((live ? 1 : 0) - life) * (1 - exp(-dt * (live ? 6 : 3)))
+        if life < 0.004, !live { life = 0 }
+        phase = (phase + dt * (2.4 + 3 * band(1)) * life).truncatingRemainder(dividingBy: 1000)
+    }
+    var isMoving: Bool { deck.playing || deck.busy || life > 0 || still < 1.6 }
+}
+
+/// Draws with the music, as often as the screen does, and rests when nothing plays.
+struct Beating<C: View>: View {
+    @ViewBuilder let content: (Pulse) -> C
+    @State private var rest = false
+    var body: some View {
+        let on = deck.playing || deck.busy
+        TimelineView(.animation(paused: rest)) { t in
+            let _ = Pulse.shared.step(t.date)
+            content(Pulse.shared)
+        }
+        .task(id: on) { if on { rest = false } else { try? await Task.sleep(for: .seconds(2.5)); if !Task.isCancelled { rest = true } } }
+    }
+}
+
+/// Home's visualizer: what's heard flows out of the Play button and fades out on its way across the page, as swinging lines, bars, or dots. The lows are on the left.
+struct Flow: View {
+    @Environment(\.look) private var p
+    var body: some View {
+        let style = app.set.homeVisual, a = p.ink, b = p.light ? RGB(0xFF17171B) : RGB(0xFFF2F2F5)
+        Beating { pulse in
+            Canvas { c, s in
+                let w = Float(s.width), h = Float(s.height), cy = h / 2
+                // It comes out of the button, and is gone at the other side.
+                func seen(_ u: Float) -> Float { min(u * w / 10, u < 0.55 ? 1 : (1 - u) / 0.45).clamped(0, 1) }
+                // Between the bands around it, so nothing jumps from one to the next.
+                func at(_ b: Float) -> Float { (pulse.reach(max(b - 1, 0)) + 2 * pulse.reach(b) + pulse.reach(b + 1)) / 4 }
+                let turn = pulse.turn
+                switch style {
+                case "bars":
+                    let step: Float = 9, n = Int(w / step)
+                    for i in 0..<max(n, 0) {
+                        let u = Float(i) / Float(n), v = at(u * 29) * (0.72 + 0.28 * sin(Float(i) * 1.9 + turn * 2)), t = max(h * 0.92 * v, 4), x = 8 + Float(i) * step
+                        c.fill(Path(roundedRect: CGRect(x: CGFloat(x), y: CGFloat(cy - t / 2), width: 4.6, height: CGFloat(t)), cornerRadius: 2.3), with: .color(Color(a.mix(b, u * 0.6).fade(seen(x / w)))))
+                    }
+                case "dots":
+                    let step: Float = 11, n = Int(w / step), rows = 4
+                    for i in 0..<max(n, 0) {
+                        let u = Float(i) / Float(n), v = at(u * 29) * (0.75 + 0.25 * sin(Float(i) * 1.3 - turn * 2)) * (Float(rows) + 0.6), x = 12 + Float(i) * step, color = a.mix(b, u * 0.6), k = seen(x / w)
+                        for j in -rows...rows {
+                            let on = (v - Float(abs(j)) + 0.6).clamped(0, 1), r = CGFloat(1.3 + 2.1 * on)
+                            c.fill(Path(ellipseIn: CGRect(x: CGFloat(x) - r, y: CGFloat(cy + Float(j) * step) - r, width: 2 * r, height: 2 * r)), with: .color(Color(color.fade((0.13 + 0.87 * on) * k))))
+                        }
+                    }
+                default:
+                    let n = Int(w / 3).clamped(8, 400)
+                    for k in stride(from: 3, through: 0, by: -1) {
+                        let f = Float(k)
+                        var line = Path()
+                        for i in 0...n {
+                            let u = Float(i) / Float(n), x = u * w, start = min(x / 90, 1)
+                            let swing = sin(x / (46 + 17 * f) - turn * (2.1 - 0.25 * f) + f * 1.3) * 0.74 + sin(x / (23 + 5 * f) - turn * 3.1 + f * 2) * 0.26
+                            let y = cy + swing * h * 0.48 * at(u * 27 + f) * start * start * (3 - 2 * start) * (1 - 0.12 * f), q = CGPoint(x: CGFloat(x), y: CGFloat(y))
+                            if i == 0 { line.move(to: q) } else { line.addLine(to: q) }
+                        }
+                        let color = Color(k == 0 ? a : a.mix(b, 0.22 * f).fade(0.62 - 0.15 * f))
+                        let fade = Gradient(stops: [.init(color: color.opacity(0), location: 0), .init(color: color, location: CGFloat(10 / w)), .init(color: color, location: 0.55), .init(color: color.opacity(0), location: 1)])
+                        c.stroke(line, with: .linearGradient(fade, startPoint: .zero, endPoint: CGPoint(x: s.width, y: 0)), style: StrokeStyle(lineWidth: k == 0 ? 3.2 : 2, lineCap: .round, lineJoin: .round))
+                    }
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The playing song in a list: a small waveform, a few bars, or the speaker, as Settings, Appearance says.
+struct PlayingMark: View {
+    var size: CGFloat = 18
+    var color: Color?
+    @Environment(\.look) private var p
+    var body: some View {
+        let ink = color ?? p.accent, style = app.set.playingMark
+        Group {
+            if style == "speaker" { Image(systemName: "speaker.wave.2.fill").font(.system(size: size * 0.72, weight: .semibold)).foregroundStyle(ink).symbolEffect(.variableColor.iterative, isActive: deck.playing) } else {
+                Beating { pulse in
+                    Canvas { c, s in
+                        let k = min(s.width, s.height)
+                        if style == "bars" {
+                            let bw = k * 0.145, gap = k * 0.11, x0 = s.width / 2 - (4 * bw + 3 * gap) / 2
+                            for i in 0..<4 {
+                                // A little of its own movement too, so they never stand in a row.
+                                let own = 0.5 + 0.5 * sin(pulse.phase * (1.3 + Float(i) * 0.7) + Float(i)), v = CGFloat((0.22 + 0.78 * (0.75 * pulse.band(i) + 0.25 * own * pulse.life)).clamped(0.22, 1)), h = max(k * 0.84 * v, bw)
+                                c.fill(Path(roundedRect: CGRect(x: x0 + CGFloat(i) * (bw + gap), y: s.height / 2 - h / 2, width: bw, height: h), cornerRadius: bw / 2), with: .color(ink))
+                            }
+                        } else {
+                            var line = Path()
+                            for i in 0...26 {
+                                let u = Float(i) / 26
+                                var y: Float = 0
+                                for j in 0..<4 { let f = Float(j), swing = sin(2 * .pi * (u * (1.1 + f * 0.9)) + pulse.phase * (1 + f * 0.55) * 2); y += (0.18 + 0.82 * pulse.band(j)) * pulse.life * swing * 0.45 }
+                                let taper = pow(max(sin(.pi * u), 0), 0.8), q = CGPoint(x: s.width / 2 - k * 0.46 + CGFloat(u) * k * 0.92, y: s.height / 2 + CGFloat(y.clamped(-1, 1) * taper) * k * 0.335)
+                                if i == 0 { line.move(to: q) } else { line.addLine(to: q) }
+                            }
+                            c.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: k * 0.095, lineCap: .round, lineJoin: .round))
+                        }
+                    }
+                }
+            }
+        }
+        .frame(width: size, height: size).accessibilityLabel(t("Now playing"))
+    }
+}
+
+/// Over the cover of what plays now.
+struct Playing: View {
+    var size: CGFloat = 22
+    @Environment(\.look) private var p
+    var body: some View { Color.black.opacity(0.5).overlay { PlayingMark(size: size, color: p.light ? .white : p.accent) } }
+}
+
+// MARK: - what's behind everything
+
+/// Behind the pages: the cover's own colors, flowing slowly into each other, in Liquid glass; in Halftone one soft wash in the accent color,
+/// fading down the page. `player`: behind the player, where it's always dark and fills the whole screen.
+struct Backdrop: View {
+    var player = false
+    /// While it's covered it doesn't move.
+    var still = false
+    @Environment(\.look) private var p
+
+    var body: some View {
+        let s = app.set
+        Group {
+            if s.halftone { Wash(player: player) } else if s.backdropMode == "color" { twoColors(s) } else { Living(player: player, still: still || !s.backdropMotion) }
+        }
+        .background(p.window).ignoresSafeArea().accessibilityHidden(true)
+    }
+
+    private func twoColors(_ s: Settings) -> some View {
+        let x = RGB(s.backdropColor1) ?? .black, y = RGB(s.backdropColor2) ?? .black, light = p.light, d = (100 - s.backdropBrightness) / 100
+        return LinearGradient(colors: light ? [Color(x.mix(.white, 0.58)), Color(y.mix(.white, 0.74))] : [Color(x), Color(y)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            .overlay { light ? Color(RGB(0xFFFCFCFE)).opacity(0.25 * (1 - d)) : Color.black.opacity(0.4 * d) }
+    }
+}
+
+/// The cover's colors at nine places, wandering.
+private struct Living: View {
+    let player: Bool, still: Bool
+    @Environment(\.look) private var p
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        let s = app.set, m = app.mood, light = p.light && !player, tint = s.backdropTint / 100, bright = s.backdropBrightness
+        let nine: [Color] = (m?.nine ?? Array(repeating: RGB(0xFF1C1C21), count: 9).enumerated().map { $1.mix(.white, Float(8 - $0) * 0.006) }).map { Color($0) }
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: still || phase != .active)) { t in
+            MeshGradient(width: 3, height: 3, points: Living.points(still ? 0 : t.date.timeIntervalSinceReferenceDate), colors: nine, smoothsColors: true)
+        }
+        .overlay { if let m { LinearGradient(colors: [m.a, m.c, m.b].map { Color($0).opacity(tint * 0.8) }, startPoint: .topLeading, endPoint: .bottomTrailing) } }
+        // Words stand right on it here: a white cover is taken back until they can be read.
+        .overlay { if let m, !light, m.glare > 0.01 { Color.black.opacity(0.36 * Double(m.glare)) } }
+        .overlay {
+            if light { Color(RGB(0xFFFCFCFE)).opacity((0.6 + (bright - 50) / 50 * 0.3).clamped(0.3, 0.9)) } else {
+                let d = ((100 - bright) / 50).clamped(0, 1)
+                LinearGradient(colors: [0.05, 0.14, 0.36].map { Color.black.opacity($0 * d) }, startPoint: .top, endPoint: .bottom)
+                if bright < 50 { Color.black.opacity((50 - bright) / 50 * 0.65) }
+            }
+        }
+        .animation(.easeInOut(duration: 0.9), value: app.moodOf)
+    }
+
+    /// The corners stay, the others drift, each at its own pace.
+    private static func points(_ t: Double) -> [SIMD2<Float>] {
+        func go(_ a: Double, _ b: Double, _ far: Double) -> Float { Float(sin(t * a + b) * far) }
+        return [[0, 0], [0.5 + go(0.11, 0, 0.16), 0], [1, 0], [0, 0.5 + go(0.083, 1, 0.16)], [0.5 + go(0.13, 2, 0.2), 0.5 + go(0.097, 3, 0.2)], [1, 0.5 + go(0.107, 4, 0.16)], [0, 1], [0.5 + go(0.091, 5, 0.16), 1], [1, 1]]
+    }
+}
+
+/// Halftone's: dots in the accent color, large at the top and gone further down.
+private struct Wash: View {
+    let player: Bool
+    @Environment(\.look) private var p
+    var body: some View {
+        let a = p.ink, light = p.light && !player, m = app.mood
+        let h = hslOf(a), base = light ? hsl(h.h, min(h.s * 0.68, 1), 0.86) : hsl(h.h, (h.s * 0.4).clamped(0, 0.42), 0.27)
+        ZStack {
+            LinearGradient(stops: [.init(color: Color(base).opacity(player ? 0.9 : 0.8), location: 0), .init(color: Color(base).opacity(0), location: player ? 0.95 : 0.62)], startPoint: .top, endPoint: .bottom)
+            Canvas { c, s in
+                let step: CGFloat = 13, rows = Int(s.height * (player ? 0.8 : 0.5) / step), columns = Int(s.width / step) + 1
+                for y in 0...max(rows, 0) {
+                    let v = Float(y) / Float(max(rows, 1))
+                    for x in 0...columns {
+                        let u = Float(x) / Float(columns)
+                        // As bright as the cover is there.
+                        let l = m.map { $0.nine[min(Int(v * 3), 2) * 3 + min(Int(u * 3), 2)].light } ?? 0.3, far = 1 - ((u - 0.72) * (u - 0.72) + (v - 0.1) * (v - 0.1)).squareRoot()
+                        let r = CGFloat((0.8 + 3.4 * max(far, 0) * (0.35 + l)) * (1 - v) * (1 - v)), cx = CGFloat(x) * step + (y % 2 == 0 ? 0 : step / 2), cy = CGFloat(y) * step
+                        if r > 0.25 { c.fill(Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r)), with: .color(Color(a.fade((light ? 0.16 : 0.13) * (1 - v * 0.5))))) }
+                    }
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.8), value: app.moodOf)
+    }
+}

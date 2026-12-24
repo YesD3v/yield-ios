@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: 2026 YesD3v
+# SPDX-License-Identifier: LicenseRef-Yield-1.0
+#
+# The Xcode project is made from this file by XcodeGen: `xcodegen generate`.
+
+name: Yield
+options:
+  bundleIdPrefix: com.yesd3v
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # The day it's released. A second one that day has a fourth number, which only Yield itself looks at.
+    MARKETING_VERSION: "2026.12.24"
+    YIELD_VERSION: "2026.12.24"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  Yield:
+    type: application
+    platform: iOS
+    sources:
+      - path: Core
+      - path: App
+        excludes: [Languages]
+      - path: App/Languages
+        type: folder
+      - path: Support/Assets.xcassets
+      - path: Support/AppIcon.icon
+        type: file
+        buildPhase: resources
+      - path: LICENSE
+        buildPhase: resources
+      - path: THIRD-PARTY-NOTICES.txt
+        buildPhase: resources
+    info:
+      path: Support/Info.plist
+      properties:
+        CFBundleDisplayName: Yield
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        YieldVersion: $(YIELD_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, de, es, fr, it, pt-BR]
+        LSRequiresIPhoneOS: true
+        LSApplicationCategoryType: public.app-category.music
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIBackgroundModes: [audio]
+        # Downloads that go on when Yield isn't on the screen. (Whoever installs Yield from a computer adds something to its name.)
+        BGTaskSchedulerPermittedIdentifiers: [com.yesd3v.yield.*]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # As smooth as the screen can.
+        CADisableMinimumFrameDurationOnPhone: true
+        # Its folder in the Files app, for music of your own.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Music
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.audio]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.yesd3v.yield
+            CFBundleURLSchemes: [yield]
+        # Apps that can put a newer version onto this phone.
+        LSApplicationQueriesSchemes: [sidestore, altstore, livecontainer]
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yesd3v.yield
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Support/Info.plist
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+      configs:
+        Release:
+          SWIFT_COMPILATION_MODE: wholemodule
+          SWIFT_OPTIMIZATION_LEVEL: "-O"

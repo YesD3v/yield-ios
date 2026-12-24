@@ -1,0 +1,246 @@
+YIELD LICENSE
+Version 3.0, 19 December 2026
+
+Copyright (C) 2026 YesD3v <https://github.com/YesD3v/Yield>
+All rights reserved.
+
+Yield's source code is public so that anyone can look at it, learn from it,
+change it for themselves and help improve it. It is not free for the taking.
+This is a source-available license. It is not an Open Source license, and it is
+not the GNU General Public License or compatible with it.
+
+
+IN SHORT (this summary does not replace the terms below)
+
+  - You may read the code, run Yield, and fork and change it privately, with any
+    tools, including AI.
+  - You may make a fork to send improvements to the official Yield project.
+  - You may not publish Yield, a changed or rebranded version, or any of its
+    code in another application.
+  - You may not use Yield to make and release a competing product.
+  - You may not make money with it in any way, including through ads.
+  - If you break these rules, your rights end at once and you must destroy all
+    your copies.
+  - YesD3v can allow exceptions in writing.
+
+
+1. DEFINITIONS
+
+1.1  "Yield" means the software that YesD3v publishes under that name, in source
+     and executable form, with its documentation and other files, in every
+     version this License applies to. It does not include Third-Party
+     Components.
+
+1.2  "Yield Code" means the source and object code of Yield, any part of it of
+     any size, and anything copied, changed, translated, ported or rewritten
+     from it, no matter how or with which tools.
+
+1.3  "Application" means any program, app, library, plug-in, website, service or
+     other software.
+
+1.4  "Publish" means to give anyone access to something, in source or executable
+     form or as a service, whether free of charge or not, except as part of
+     Private Use.
+
+1.5  "Private Use" means use by You alone, within Your household, or by an
+     organization's own personnel for its internal purposes. It includes sharing
+     at no charge with a small, closed group of people You know or work with,
+     but nothing that is offered to the public, to customers, or to a group
+     people can join to obtain it.
+
+1.6  "Competing Product" means an Application that
+     (a) serves substantially the same main purpose as Yield: finding,
+         streaming, playing, organizing and keeping music in a music player;
+     (b) reproduces, derives from or materially imitates Yield's distinctive
+         combination of core features, workflows, architecture or product
+         experience, or a substantial part of it; and
+     (c) can reasonably replace Yield, or serve as an alternative to it, for the
+         same users.
+     What counts is the Application as a whole. A generic feature in common,
+     such as playing audio, a playlist or a queue, is not enough.
+
+1.7  "Third-Party Component" means software or other material in or with Yield
+     that belongs to someone other than YesD3v, including what is listed in
+     THIRD-PARTY-NOTICES.txt.
+
+1.8  "Written Permission" means permission that YesD3v gave in advance and in
+     writing, and that says who may do what. It covers only what it states.
+     Silence is not permission.
+
+1.9  "You" means the person or organization using a permission in this License.
+
+
+2. WHAT YOU MAY DO
+
+2.1  Private Use. YesD3v gives You a worldwide, free, non-exclusive and
+     non-transferable permission, for Private Use only, to
+     (a) read, inspect and study Yield's source code;
+     (b) download, build, install and run Yield; and
+     (c) fork, copy, change, extend and rewrite Yield, and reuse parts of Yield
+         Code in Your own private work.
+     You may use any tools, including artificial intelligence, and You do not
+     have to publish Your changes.
+
+2.2  Contributions. You may also make a fork, public or not, for the sole
+     purpose of preparing changes and submitting them to the official project,
+     https://github.com/YesD3v/Yield. Such a fork must say that it is not the
+     official Yield, and may not offer builds or releases for others to use.
+
+2.3  Your contribution. By submitting a change to the official project, You
+     confirm that You wrote it or have the right to submit it. You keep Your
+     copyright in it, and give YesD3v a permanent, irrevocable, worldwide, free
+     and transferable permission to use, change, publish, sublicense and
+     relicense it as part of Yield, under any terms.
+
+2.4  Condition. In every copy, fork and change You must keep the copyright
+     notices, this License, NOTICE.md and THIRD-PARTY-NOTICES.txt. In private
+     work that reuses only parts of Yield Code, keeping the copyright notice
+     and the credit in 6.1 with those parts is enough.
+
+
+3. WHAT YOU MAY NOT DO
+
+     Without Written Permission, none of the following is allowed.
+
+3.1  No republishing. You may not Publish Yield, changed or unchanged, a fork of
+     it other than under 2.2, or a version that substantially reproduces its
+     functionality, structure or overall product experience, under any name.
+
+3.2  No taking of code. You may not Publish Yield Code in, or as part of, any
+     other Application, however small the part is. This includes its algorithms
+     as they are written in the code, its audio processing, lyrics timing,
+     animations, shaders and interface code. Credit alone does not make it
+     allowed.
+
+3.3  No competing products. You may not use Yield Code, or use Yield's
+     distinctive implementation, structure, workflows or features as a blueprint
+     or as material inspiration, to create a Competing Product for release or to
+     Publish one.
+
+3.4  No way around it. 3.1 to 3.3 also apply if the code is rewritten, another
+     programming language is used, the interface, name, logo or icon is changed,
+     or artificial intelligence or another tool does the work.
+
+
+4. NO MONEY
+
+4.1  You may not monetize Yield, Yield Code, or any Application that contains
+     Yield Code, in whole or in part, in any way and whatever the amount.
+
+4.2  This includes
+     (a) selling, renting or licensing it, and paid downloads;
+     (b) subscriptions, memberships, premium tiers, paid features and in-app
+         purchases;
+     (c) applications supported by advertising, and advertising on the pages
+         that offer them;
+     (d) sponsorships, affiliate links, and donations asked for in connection
+         with it;
+     (e) paywalls, early access for payment, and bundling it with a paid product
+         or service;
+     (f) offering it, or access to what it does, as a paid service; and
+     (g) selling or trading data about its users or the use of their devices.
+
+4.3  This applies to the Application as a whole, even if the part that earns
+     money contains no Yield Code.
+
+
+5. IDEAS AND INDEPENDENT WORK
+
+5.1  YesD3v does not claim that copyright gives ownership of general ideas,
+     programming techniques, common features or independently created work. An
+     Application that was developed independently, without using Yield as
+     described in 3.3, is not affected, even if it has the same purpose.
+
+5.2  As far as 3.3 goes beyond what copyright protects, it is a condition of the
+     permissions in section 2 and a promise You make by accepting them. How far
+     such a restriction can be enforced is not certain and differs between
+     countries. It applies as far as the law permits.
+
+
+6. NAME, CREDIT AND OWNERSHIP
+
+6.1  Credit. Where Yield Code is used, also with Written Permission, this credit
+     must stand with it and may not be removed or hidden:
+
+         Contains code from Yield by YesD3v
+         https://github.com/YesD3v/Yield
+
+6.2  Name, logo and icon. This License gives no rights to the name "Yield", its
+     logo or its icon, beyond their presence in copies that section 2 allows.
+
+6.3  No false claims. You may not misrepresent where Yield comes from, present a
+     changed version as the original, or suggest that YesD3v or Yield's authors
+     support or approve something.
+
+6.4  Ownership. Yield is licensed, not sold. YesD3v keeps all copyright and other
+     rights in Yield and reserves every right not expressly given here. Reading,
+     copying, forking or changing Yield transfers no ownership to anyone.
+
+
+7. WHEN YOUR RIGHTS END
+
+7.1  If You violate any term of this License, all Your rights under it end at
+     once, automatically and without notice.
+
+7.2  You must then immediately stop using Yield and Yield Code, take down
+     everything You Published that contains it, and destroy all copies, builds
+     and changed versions that You have or control.
+
+7.3  Your rights return only with Written Permission.
+
+
+8. THIRD-PARTY COMPONENTS
+
+     Third-Party Components belong to their owners and stay under their own
+     licenses, which are in THIRD-PARTY-NOTICES.txt. YesD3v claims no ownership
+     of them, and nothing in this License restricts the rights those licenses
+     give You to them.
+
+
+9. VERSIONS
+
+9.1  This License applies to each version of Yield, including each state of the
+     source code in its public repository, that YesD3v publishes with it.
+
+9.2  Earlier versions keep the license they were released with: the GNU General
+     Public License, version 3, or the Yield License, version 1.0 or 2.0. This
+     License does not take away any right given for them, including for code in
+     them that later versions also contain, and 7.2 does not apply to copies
+     held under those licenses. Those licenses give no rights to anything first
+     published under this License. GPL-3.0.txt is kept only for the earlier
+     version it belongs to.
+
+9.3  In a version this License applies to, a notice in a file that names the
+     Yield License or "LicenseRef-Yield-", with any version number, refers to
+     this License.
+
+
+10. GENERAL
+
+10.1 You accept this License by using a permission that only this License gives
+     You, such as copying or changing Yield.
+
+10.2 Public code hosting platforms may give their users certain rights on the
+     platform itself, such as making a fork there. This License does not limit
+     those rights, and they do not extend any permission in this License.
+
+10.3 This License does not limit what the law allows without permission, such as
+     fair use, or rights that cannot be excluded. If a term is invalid, it
+     applies as far as the law permits, and the others stay in force.
+
+10.4 If another text about Yield differs from this License, this License
+     applies. YesD3v is not bound by it in their own use of Yield.
+
+
+11. NO WARRANTY AND NO LIABILITY
+
+     TO THE EXTENT PERMITTED BY LAW, YIELD IS PROVIDED "AS IS", WITHOUT WARRANTY
+     OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A
+     PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. YOU USE IT AT YOUR OWN
+     RISK. TO THE SAME EXTENT, YESD3V AND YIELD'S AUTHORS ARE NOT LIABLE FOR ANY
+     CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM YIELD, ITS USE OR THIS
+     LICENSE, INCLUDING LOSS OF DATA AND INDIRECT DAMAGES, EVEN IF THEY WERE TOLD
+     THAT SUCH DAMAGES WERE POSSIBLE.
+
+
+END OF THE YIELD LICENSE, VERSION 3.0

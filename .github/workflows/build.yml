@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: 2026 YesD3v
+# SPDX-License-Identifier: LicenseRef-Yield-1.0
+#
+# Tests what doesn't need a phone, builds Yield.ipa (not signed: whoever installs it does that with their own Apple ID), and takes pictures of
+# the app's screens on a simulator.
+
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: How much of it
+        type: choice
+        default: all
+        options: [tests, check, ipa, screens, all]
+      try:
+        description: What the screens show (see scripts/screens.sh); empty for the usual ones
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    if: inputs.what == 'tests' || inputs.what == 'check' || inputs.what == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift --version
+      - run: swift test 2>&1 | tee test.log | grep -E "error|warning: var|✘|Test run|failed" ; test "${PIPESTATUS[0]}" -eq 0
+
+  app:
+    if: inputs.what != 'tests'
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Xcode
+        run: |
+          xcodebuild -version
+          swift --version 2>/dev/null | head -1
+
+      # Every mistake at once, without building anything.
+      - name: Check
+        run: |
+          xcrun -sdk iphoneos swiftc -typecheck -swift-version 5 -target arm64-apple-ios26.0 -D DEBUG $(find Core App -name '*.swift') 2> check.log || { grep -E "error:" check.log | sort -u | head -150; exit 1; }
+          grep -E "warning:" check.log | sort -u | head -40 || true
+
+      - name: Project
+        if: inputs.what != 'check'
+        run: |
+          brew install xcodegen > /dev/null
+          xcodegen generate
+
+      - name: Build for iPhone
+        if: inputs.what == 'ipa' || inputs.what == 'all'
+        run: |
+          set -o pipefail
+          xcodebuild -project Yield.xcodeproj -scheme Yield -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            build > build-phone.log 2>&1 || { grep -E "error:|fatal" build-phone.log | sort -u | head -80; tail -20 build-phone.log; exit 1; }
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/Yield.app out/Payload/
+          codesign --force --sign - out/Payload/Yield.app
+          (cd out && zip -qry Yield.ipa Payload && ls -la Yield.ipa && shasum -a 256 Yield.ipa)
+          ls -la out/Payload/Yield.app; plutil -p out/Payload/Yield.app/Info.plist | grep -iE "icon|version|YieldVersion|DTPlatform"
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.what == 'ipa' || inputs.what == 'all'
+        with: { name: Yield, path: out/Yield.ipa, retention-days: 30 }
+
+      - name: Build for the simulator, and take pictures
+        if: inputs.what == 'screens' || inputs.what == 'all'
+        run: |
+          xcodebuild -project Yield.xcodeproj -scheme Yield -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim \
+            ARCHS=arm64 CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build > build-sim.log 2>&1 || { grep -E "error:" build-sim.log | sort -u | head -60; exit 1; }
+          bash scripts/screens.sh build-sim/Build/Products/Debug-iphonesimulator/Yield.app shots "${{ inputs.try }}"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && (inputs.what == 'screens' || inputs.what == 'all')
+        with: { name: screens, path: shots, if-no-files-found: ignore, retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: logs, path: "*.log", if-no-files-found: ignore, retention-days: 7 }
