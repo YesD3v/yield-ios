@@ -8,7 +8,8 @@ import SwiftUI
 extension View {
     /// The place a cover flies from, when what it stands for is opened.
     @ViewBuilder func flies(_ id: String, _ space: Namespace.ID?, round: Bool = false, radius: CGFloat = 18) -> some View {
-        if let space { matchedTransitionSource(id: id, in: space) { $0.clipShape(.rect(cornerRadius: round ? 200 : radius)) } } else { self }
+        // (A round one has no corners to tell about: with some, it isn't drawn at all.)
+        if let space { if round { matchedTransitionSource(id: id, in: space) } else { matchedTransitionSource(id: id, in: space) { $0.clipShape(.rect(cornerRadius: radius)) } } } else { self }
     }
 }
 

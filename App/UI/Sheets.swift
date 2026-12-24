@@ -4,6 +4,9 @@
 import PhotosUI
 import SwiftUI
 
+/// As tall as a sheet gets while it's still made of glass.
+private let TALL = PresentationDetent.fraction(0.92)
+
 /// Everything that slides up from the lower edge. `inPlayer`: over the player, which has its own place for them.
 struct Sheets: ViewModifier {
     let inPlayer: Bool
@@ -11,15 +14,15 @@ struct Sheets: ViewModifier {
         content.sheet(item: Binding(get: { app.player == inPlayer ? app.sheet : nil }, set: { if app.player == inPlayer { app.sheet = $0 } })) { s in
             Group {
                 switch s {
-                case .words: Drawer(t("Lyrics")) { LyricsRows() }.presentationDetents([.medium, .large])
-                case .sound: SoundSheet().presentationDetents([.medium, .large])
-                case .update: UpdateSheet().presentationDetents([.large])
-                case .review: ReviewSheet().presentationDetents([.large])
-                case .sections: SectionsSheet().presentationDetents([.height(480), .large])
-                case .credits(let s): Drawer(t("Credits")) { Credits(song: s) }.presentationDetents([.medium, .large])
-                case .editor(let e): EditorSheet(e: e).presentationDetents([.large])
-                case .wrong(let w): WrongSheet(w: w).presentationDetents([.medium, .large])
-                case .theme(let th): ThemeSheet(old: th).presentationDetents([.large])
+                case .words: Drawer(t("Lyrics")) { LyricsRows() }.presentationDetents([.medium, TALL])
+                case .sound: SoundSheet().presentationDetents([.medium, TALL])
+                case .update: UpdateSheet().presentationDetents([.fraction(0.86)])
+                case .review: ReviewSheet().presentationDetents([TALL])
+                case .sections: SectionsSheet().presentationDetents([.height(480)])
+                case .credits(let s): Drawer(t("Credits")) { Credits(song: s) }.presentationDetents([.medium, TALL])
+                case .editor(let e): EditorSheet(e: e).presentationDetents([.fraction(0.76)])
+                case .wrong(let w): WrongSheet(w: w).presentationDetents([.medium, TALL])
+                case .theme(let th): ThemeSheet(old: th).presentationDetents([.fraction(0.76)])
                 }
             }
             .presentationDragIndicator(.visible).presentationBackgroundInteraction(.disabled).environment(\.look, (inPlayer ? theme.dark : theme.bright).onPlate).preferredColorScheme(inPlayer ? .dark : nil)
@@ -73,7 +76,7 @@ private struct SectionsSheet: View {
                 }
                 .onMove { a, b in app.change { $0.libraryAll.move(fromOffsets: a, toOffset: b) } }
             }
-            .environment(\.editMode, .constant(.active)).scrollContentBackground(.hidden).toolbarTitleDisplayMode(.inline)
+            .environment(\.editMode, .constant(.active)).scrollContentBackground(.hidden).contentMargins(.top, 4, for: .scrollContent).toolbarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .principal) { Text(t("Edit sections")).font(type(16.5, 700)) }; ToolbarItem(placement: .confirmationAction) { Button { app.sheet = nil } label: { Image(systemName: "checkmark") }.accessibilityLabel(t("Done")) } }
         }
     }
