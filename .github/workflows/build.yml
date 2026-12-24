@@ -14,6 +14,11 @@ on:
         type: choice
         default: all
         options: [tests, check, ipa, screens, all]
+      mac:
+        description: The computer it's built on (xcode-27 has the newest Xcode, and often a long line)
+        type: choice
+        default: macos-26
+        options: [macos-26, xcode-27]
       try:
         description: What the screens show (see scripts/screens.sh); empty for the usual ones
         type: string
@@ -24,7 +29,7 @@ permissions:
 
 jobs:
   tests:
-    if: inputs.what == 'tests' || inputs.what == 'check' || inputs.what == 'all'
+    if: inputs.what == 'tests' || inputs.what == 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -37,7 +42,7 @@ jobs:
 
   app:
     if: inputs.what != 'tests'
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5

@@ -23,7 +23,7 @@ final class SongFile: @unchecked Sendable {
         self.ext = ext
         self.seconds = seconds > 1 ? seconds : Double(length) / 16000
         file = Yt.incoming.appendingPathComponent("\(id)-\(UInt32.random(in: 0 ... .max)).\(ext)")
-        FileManager.default.createFile(atPath: file.path, contents: nil)
+        _ = FileManager.default.createFile(atPath: file.path, contents: nil)
         disk = try? FileHandle(forWritingTo: file)
     }
 
@@ -51,7 +51,7 @@ final class SongFile: @unchecked Sendable {
             if let trouble { throw trouble }
             if stop() || closed { throw Trouble.stopped }
             if Date().timeIntervalSince(since) > 300 { throw Trouble.down("nothing came for five minutes") }
-            lock.wait(until: Date().addingTimeInterval(0.05))
+            _ = lock.wait(until: Date().addingTimeInterval(0.05))
         }
         return filled - at
     }
