@@ -35,6 +35,8 @@ while :; do
         crashes "$START" >> "$OUT/says.txt" 2>&1; START="$(mktemp)"
         send
       done 3< <(cat scripts/show.txt)
+      # And what it looks like among the other apps.
+      xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1; sleep 2; xcrun simctl io "$UDID" screenshot "$OUT/icon.png" >/dev/null 2>&1
       note "all shown"
     else note "it can't be installed"; fi
   else note "not built"; grep -E "error:|fatal" build-sim.log | sort -u | head -60 >> "$OUT/says.txt"; tail -25 build-sim.log > "$OUT/build.txt"; fi
