@@ -22,7 +22,7 @@ struct Sheets: ViewModifier {
                 case .theme(let th): ThemeSheet(old: th).presentationDetents([.large])
                 }
             }
-            .presentationDragIndicator(.visible).presentationBackgroundInteraction(.disabled).environment(\.look, inPlayer ? theme.dark : theme.bright).preferredColorScheme(inPlayer ? .dark : nil)
+            .presentationDragIndicator(.visible).presentationBackgroundInteraction(.disabled).environment(\.look, (inPlayer ? theme.dark : theme.bright).onPlate).preferredColorScheme(inPlayer ? .dark : nil)
         }
     }
 }

@@ -160,7 +160,7 @@ struct Round: View {
                 .foregroundStyle(strong || on ? p.onAccent : p.glass ? p.text : p.accent).frame(width: size, height: size).contentShape(.circle)
                 .plate(.circle, p, tint: strong || on ? p.accent : p.glass ? nil : Color(p.ink.alpha(p.light ? 0.12 : 0.16)), touch: true)
         }
-        .buttonStyle(.press(p.glass ? 1 : 0.92)).accessibilityLabel(label)
+        .buttonStyle(.press(p.glass && !p.flat ? 1 : 0.92)).accessibilityLabel(label)
     }
 }
 
@@ -178,7 +178,7 @@ struct Pill: View {
                 .foregroundStyle(strong ? p.onAccent : p.glass ? p.text : p.accent).padding(.horizontal, high * 0.42).frame(height: high).frame(maxWidth: wide ? .infinity : nil).contentShape(.capsule)
                 .plate(.capsule, p, tint: strong ? p.accent : p.glass ? nil : Color(p.ink.alpha(p.light ? 0.12 : 0.16)), touch: true)
         }
-        .buttonStyle(.press(p.glass ? 1 : 0.95))
+        .buttonStyle(.press(p.glass && !p.flat ? 1 : 0.95))
     }
 }
 
@@ -195,7 +195,7 @@ struct Chip: View {
             HStack(spacing: 6) { if let icon { Image(systemName: icon).font(.system(size: 12.5, weight: .semibold)) }; Text(text).font(type(14, 600)).lineLimit(1).fixedSize() }
                 .foregroundStyle(on ? p.onAccent : p.text).padding(.horizontal, 14).frame(height: 36).contentShape(.capsule).plate(.capsule, p, tint: on ? p.accent : nil, touch: true)
         }
-        .buttonStyle(.press(p.glass ? 1 : 0.95)).accessibilityAddTraits(on ? .isSelected : [])
+        .buttonStyle(.press(p.glass && !p.flat ? 1 : 0.95)).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 /// Chips that go on sideways.
@@ -295,7 +295,7 @@ struct Board<C: View>: View {
                     }
                 }
             }
-            .plate(.rect(cornerRadius: 26, style: .continuous), p)
+            .environment(\.look, p.onPlate).plate(.rect(cornerRadius: 26, style: .continuous), p)
         }
         .padding(.horizontal, 16).padding(.top, title.isEmpty ? 14 : 26)
     }

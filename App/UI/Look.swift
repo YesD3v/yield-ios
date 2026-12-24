@@ -8,6 +8,8 @@ extension Color { init(_ c: RGB) { self.init(.sRGB, red: Double(c.r), green: Dou
 /// The two looks, each dark or light. Liquid glass: the phone's own glass over the cover's colors. Halftone: flat, with one accent color.
 struct Palette: Equatable {
     var glass = true, light = false
+    /// It's on a plate of glass already: glass on glass would only be grey.
+    var flat = false
     var accent = Color.white, onAccent = Color(RGB(0xFF0A0A0C)), text = Color.white, subtle = Color.white, faint = Color.white, ghost = Color.white
     var window = Color.black, raised = Color.white, selected = Color.white, chip = Color.white, divider = Color.white, rail = Color.white, card = Color.white, group = Color.white, floor = Color.black
     var warn = Color.orange, error = Color.red
@@ -23,6 +25,7 @@ struct Palette: Equatable {
             rail: pick(0x3AFFFFFF, 0x2E000000, 0x5AFFFFFF, 0x2B000000), card: pick(0x17FFFFFF, 0x8CFFFFFF, 0xFF1C1D1C, 0xFFFFFFFF), group: pick(0x17FFFFFF, 0x66FFFFFF, 0xFF131413, 0xFFFFFFFF), floor: pick(0xFF131317, 0xFFF6F6F9, 0xFF131317, 0xFFF4F5F2),
             warn: pick(0xFFFFC46B, 0xFF9C5B00, 0xFFFFC46B, 0xFF9C5B00), error: pick(0xFFFF9A8A, 0xFFC5221F, 0xFFFF9A8A, 0xFFC5221F), ink: accent)
     }
+    var onPlate: Palette { var p = self; p.flat = true; return p }
     /// Liked Songs' tile.
     var liked: [Color] {
         if glass { return light ? [Color(RGB(0xFF8A8A96)), Color(RGB(0xFF4A4A55))] : [Color(RGB(0x99FFFFFF)), Color(RGB(0x2BFFFFFF))] }
@@ -91,19 +94,7 @@ func heading(_ size: CGFloat) -> Font { type(size, 700, wide: 1.16) }
 extension View {
     /// A plate things stand on: real glass, or flat in Halftone.
     @ViewBuilder func plate<S: InsettableShape>(_ shape: S, _ p: Palette, tint: Color? = nil, touch: Bool = false, clear: Bool = false) -> some View {
-        if p.glass { glassEffect((clear ? Glass.clear : .regular).tint(tint).interactive(touch), in: shape) } else { background(tint ?? p.group, in: shape) }
-    }
-    /// The round and long buttons that float over things.
-    @ViewBuilder func button(_ p: Palette, strong: Bool = false) -> some View {
-        if p.glass { if strong { buttonStyle(.glassProminent).tint(p.accent) } else { buttonStyle(.glass) } } else { buttonStyle(Flat(strong: strong)) }
-    }
-}
-/// Halftone's buttons.
-struct Flat: ButtonStyle {
-    var strong = false
-    @Environment(\.look) private var p
-    func makeBody(configuration c: Configuration) -> some View {
-        c.label.padding(.horizontal, 14).padding(.vertical, 9).background(strong ? p.accent : Color(p.ink.alpha(p.light ? 0.12 : 0.16)), in: .capsule).scaleEffect(c.isPressed ? 0.95 : 1).animation(.spring(duration: 0.25), value: c.isPressed)
+        if p.glass, !p.flat { glassEffect((clear ? Glass.clear : .regular).tint(tint).interactive(touch), in: shape) } else { background(tint ?? (p.glass ? p.card : p.group), in: shape) }
     }
 }
 /// It gives in a little while it's held: for everything that isn't made of glass.
@@ -118,9 +109,4 @@ struct Press: ButtonStyle {
 extension ButtonStyle where Self == Press {
     static var press: Press { Press() }
     static func press(_ give: Double, down: (() -> Void)? = nil) -> Press { Press(give: give, down: down) }
-}
-
-/// Dark ink or white, as the look says. (Words on real glass take the phone's own colors.)
-extension View {
-    func ink(_ c: Color) -> some View { foregroundStyle(c) }
 }
