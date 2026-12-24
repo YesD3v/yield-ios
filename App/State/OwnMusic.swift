@@ -25,14 +25,14 @@ enum OwnMusic {
 
     private static func read(_ u: URL, _ path: String) async -> Track {
         let a = AVURLAsset(url: u), tags = (try? await a.load(.commonMetadata)) ?? []
-        func text(_ k: AVMetadataIdentifier) async -> String? { guard let i = AVMetadataItem.metadataItems(from: tags, filteredByIdentifier: k).first else { return nil }; return (try? await i.load(.stringValue))??.trimmed.some }
+        func text(_ k: AVMetadataIdentifier) async -> String? { guard let i = AVMetadataItem.metadataItems(from: tags, filteredByIdentifier: k).first else { return nil }; return (try? await i.load(.stringValue))?.trimmed.some }
         var title = await text(.commonIdentifierTitle), artist = await text(.commonIdentifierArtist)
         let album = await text(.commonIdentifierAlbumName)
         // "Artist - Title.mp3"
         let name = u.deletingPathExtension().lastPathComponent
         if title == nil, artist == nil, name.contains(" - ") { artist = name.before(" - ").trimmed; title = name.after(" - ").trimmed }
         var seconds = (try? await a.load(.duration))?.seconds ?? 0
-        if !seconds.isFinite || seconds <= 0 { seconds = (try? Unpack.open(.whole(u)))??.seconds ?? 0 }
+        if !seconds.isFinite || seconds <= 0 { seconds = (try? Unpack.open(.whole(u)))?.seconds ?? 0 }
         var image: String?
         if let i = AVMetadataItem.metadataItems(from: tags, filteredByIdentifier: .commonIdentifierArtwork).first, let d = (try? await i.load(.dataValue)) ?? nil, d.count > 100 {
             let file = "art/\(shortName("\(artist ?? "")|\(album ?? path)")).jpg", to = Store.data.appendingPathComponent(file)
