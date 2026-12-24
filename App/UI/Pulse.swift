@@ -17,10 +17,18 @@ import SwiftUI
     private(set) var life: Float = 0, phase: Float = 0
     private static let GROUPS = [0, 3, 8, 16, 32]
 
-    func reach(_ b: Float) -> Float {
-        let i = Int(b).clamped(0, 31), j = min(i + 1, 31), a = level[i] / max(loud[i], 0.01), c = level[j] / max(loud[j], 0.01)
-        return (0.06 + 0.94 * pow(max(a + (c - a) * (b - Float(Int(b))), 0), 1.6)).clamped(0, 1)
+    /// What it sounds like at one moment. Drawings are given this and not Pulse itself: SwiftUI draws again only when it's given something else.
+    struct Moment {
+        let turn: Float, phase: Float, life: Float, bands: [Float]
+        fileprivate let much: [Float]
+        /// How much there is of this part of the sound (0...31), compared with how much there's been lately.
+        func reach(_ b: Float) -> Float {
+            let i = Int(b).clamped(0, 31), j = min(i + 1, 31), a = much[i], c = much[j]
+            return (0.06 + 0.94 * pow(max(a + (c - a) * (b - Float(Int(b))), 0), 1.6)).clamped(0, 1)
+        }
+        func band(_ i: Int) -> Float { bands[i] }
     }
+    var now: Moment { Moment(turn: turn, phase: phase, life: life, bands: (0..<4).map(band), much: (0..<32).map { level[$0] / max(loud[$0], 0.01) }) }
     /// How strong each part of the sound is now, from the lows up (0...1).
     func band(_ i: Int) -> Float { pow((low[i] / max(top[i], 0.02)).clamped(0, 1), 1.3) * life }
 
@@ -79,9 +87,8 @@ struct Flow: View {
     var body: some View {
         let style = app.set.homeVisual, a = p.ink, b = p.light ? RGB(0xFF17171B) : RGB(0xFFF2F2F5)
         Beating { pulse in
-            Canvas { c, s in
-                switch style { case "bars": Flow.bars(c, s, pulse, a, b); case "dots": Flow.dots(c, s, pulse, a, b); default: Flow.lines(c, s, pulse, a, b) }
-            }
+            let now = pulse.now
+            Canvas { c, s in switch style { case "bars": Flow.bars(c, s, now, a, b); case "dots": Flow.dots(c, s, now, a, b); default: Flow.lines(c, s, now, a, b) } }
         }
         .accessibilityHidden(true)
     }
@@ -89,9 +96,9 @@ struct Flow: View {
     /// It comes out of the button, and is gone at the other side.
     private static func seen(_ u: Float, _ w: Float) -> Float { let far: Float = u < 0.55 ? 1 : (1 - u) / 0.45; return min(u * w / 10, far).clamped(0, 1) }
     /// Between the bands around it, so nothing jumps from one to the next.
-    private static func at(_ pulse: Pulse, _ b: Float) -> Float { let low = pulse.reach(max(b - 1, 0)), high = pulse.reach(b + 1); return (low + 2 * pulse.reach(b) + high) / 4 }
+    private static func at(_ pulse: Pulse.Moment, _ b: Float) -> Float { let low = pulse.reach(max(b - 1, 0)), high = pulse.reach(b + 1); return (low + 2 * pulse.reach(b) + high) / 4 }
 
-    private static func bars(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse, _ a: RGB, _ b: RGB) {
+    private static func bars(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse.Moment, _ a: RGB, _ b: RGB) {
         let w = Float(s.width), h = Float(s.height), turn = pulse.turn, step: Float = 9, n = Int(w / step)
         for i in 0..<max(n, 0) {
             let u = Float(i) / Float(n), x: Float = 8 + Float(i) * step, own: Float = sin(Float(i) * 1.9 + turn * 2)
@@ -101,7 +108,7 @@ struct Flow: View {
         }
     }
 
-    private static func dots(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse, _ a: RGB, _ b: RGB) {
+    private static func dots(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse.Moment, _ a: RGB, _ b: RGB) {
         let w = Float(s.width), cy = Float(s.height) / 2, turn = pulse.turn, step: Float = 11, n = Int(w / step), rows = 4
         for i in 0..<max(n, 0) {
             let u = Float(i) / Float(n), x: Float = 12 + Float(i) * step, own: Float = sin(Float(i) * 1.3 - turn * 2)
@@ -113,7 +120,7 @@ struct Flow: View {
         }
     }
 
-    private static func lines(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse, _ a: RGB, _ b: RGB) {
+    private static func lines(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse.Moment, _ a: RGB, _ b: RGB) {
         let w = Float(s.width), h = Float(s.height), cy = h / 2, turn = pulse.turn, n = Int(w / 3).clamped(8, 400)
         // How far it swings is the same for all four, but for a little.
         for k in stride(from: 3, through: 0, by: -1) {
@@ -142,13 +149,13 @@ struct PlayingMark: View {
         let ink = color ?? p.accent, style = app.set.playingMark
         Group {
             if style == "speaker" { Image(systemName: "speaker.wave.2.fill").font(.system(size: size * 0.72, weight: .semibold)).foregroundStyle(ink).symbolEffect(.variableColor.iterative, isActive: deck.playing) } else {
-                Beating { pulse in Canvas { c, s in if style == "bars" { PlayingMark.bars(c, s, pulse, ink) } else { PlayingMark.wave(c, s, pulse, ink) } } }
+                Beating { pulse in let now = pulse.now; Canvas { c, s in if style == "bars" { PlayingMark.bars(c, s, now, ink) } else { PlayingMark.wave(c, s, now, ink) } } }
             }
         }
         .frame(width: size, height: size).accessibilityLabel(t("Now playing"))
     }
 
-    private static func bars(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse, _ ink: Color) {
+    private static func bars(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse.Moment, _ ink: Color) {
         let k = min(s.width, s.height), bw = k * 0.145, gap = k * 0.11, x0 = (s.width - 4 * bw - 3 * gap) / 2
         for i in 0..<4 {
             // A little of its own movement too, so they never stand in a row.
@@ -157,7 +164,7 @@ struct PlayingMark: View {
             c.fill(Path(roundedRect: CGRect(x: x0 + CGFloat(i) * (bw + gap), y: (s.height - h) / 2, width: bw, height: h), cornerRadius: bw / 2), with: .color(ink))
         }
     }
-    private static func wave(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse, _ ink: Color) {
+    private static func wave(_ c: GraphicsContext, _ s: CGSize, _ pulse: Pulse.Moment, _ ink: Color) {
         let k = min(s.width, s.height)
         var line = Path()
         for i in 0...26 {

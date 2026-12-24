@@ -188,8 +188,8 @@ private struct Dots: View {
     let line: Line, on: Bool
     var body: some View {
         TimelineView(.animation(paused: !on || !deck.playing && app.scrub == nil)) { _ in
+            let from = line.time ?? 0, long = line.end - from, gone = (app.scrub ?? deck.position) - verses.shift - from
             Canvas { c, s in
-                let from = line.time ?? 0, long = line.end - from, gone = (app.scrub ?? deck.position) - verses.shift - from
                 let out = on ? smooth((long - gone) / 0.6) : 1, all = on ? min(smooth(gone / 0.35), out) : 1
                 Dots.draw(c, 2, s.height / 2, on ? (gone / max(long - 0.6, 0.1)).clamped(0, 1) * 3 : -9, on ? 0.6 + 0.4 * out : 1, all)
             }

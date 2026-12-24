@@ -26,7 +26,7 @@ struct PageScreen: View {
             List {
                 if isArtist { artist(title) } else if isBrowse { browse(title) } else { list(title) }
             }
-            .plainList().ignoresSafeArea(edges: isBrowse ? [] : .top).contentMargins(.bottom, 24, for: .scrollContent).coordinateSpace(.named("page"))
+            .plainList().scrollEdgeEffectHidden(!past, for: .top).ignoresSafeArea(edges: isBrowse ? [] : .top).contentMargins(.bottom, 24, for: .scrollContent).coordinateSpace(.named("page"))
             .onScrollGeometryChange(for: Int.self) { g in let y = g.contentOffset.y + g.contentInsets.top; return y < -84 ? -1 : y > (isBrowse ? 60 : 310) ? 1 : 0 } action: { _, now in
                 withAnimation(.smooth(duration: 0.22)) { past = now == 1 }
                 // Pulled down with some force, the page has a field to find a song in.
