@@ -33,7 +33,7 @@ struct TileView: View {
             }
             .lineLimit(1).frame(width: wide)
         }
-        .buttonStyle(.press(0.965) { if let song { Yt.warm(song, whole: true) } }).menu(tile).accessibilityLabel("\(tile.title), \(tile.subtitle)")
+        .buttonStyle(.press(0.965) { if let song { Yt.warm(song) } }).menu(tile).accessibilityLabel("\(tile.title), \(tile.subtitle)")
     }
 }
 
@@ -132,7 +132,7 @@ struct SongRow<T: View>: View {
                 }
                 .frame(minHeight: high)
             }
-            .buttonStyle(.press(0.985) { Yt.warm(song, whole: true) })
+            .buttonStyle(.press(0.985) { Yt.warm(song) })
             tail
         }
         .padding(.trailing, 7).opacity(app.isAway(song) ? 0.4 : 1).menu(song, inPlaylist: playlist).accessibilityElement(children: .combine).accessibilityLabel("\(song.title), \(song.artist)")
@@ -185,7 +185,7 @@ private struct ShelfRow: View {
                 }
                 .padding(.leading, SIDE).frame(height: 60)
             }
-            .buttonStyle(.press(0.98) { Yt.warm(song, whole: true) })
+            .buttonStyle(.press(0.98) { Yt.warm(song) })
             More(size: 16) { app.menu(song) }
         }
         .menu(song)
