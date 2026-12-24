@@ -30,6 +30,7 @@ while :; do
       seed; START="$(mktemp)"
       while IFS='|' read -r name what <&3; do
         [ -n "$what" ] || continue
+        [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ] || { note "there's something newer"; break; }
         run "$name" "$what" 2>&1 | tee -a "$OUT/says.txt"
         crashes "$START" >> "$OUT/says.txt" 2>&1; START="$(mktemp)"
         send

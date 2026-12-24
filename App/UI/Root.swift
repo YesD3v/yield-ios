@@ -52,7 +52,13 @@ struct Root: View {
 }
 extension Letters {
     /// As large as the phone's text size says, within reason.
-    @MainActor static func fit() { scale = (UIFontMetrics.default.scaledValue(for: 100) / 100).clamped(0.86, 1.3) }
+    @MainActor static func fit() {
+        scale = (UIFontMetrics.default.scaledValue(for: 100) / 100).clamped(0.86, 1.3)
+        // The names of the pages are in Yield's letters too.
+        let bar = UINavigationBar.appearance()
+        bar.largeTitleTextAttributes = [.font: face(33 * scale, 700, wide: 1.16, big: true) as UIFont]
+        bar.titleTextAttributes = [.font: face(16.5 * scale, 700) as UIFont]
+    }
 }
 /// Tells which window it's in.
 private struct WindowReader: UIViewRepresentable {

@@ -34,14 +34,14 @@ seed() {
 run() {
   echo "== $1"
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1
-  local start=$SECONDS raw; raw="$(mktemp)"
+  local start=$SECONDS raw DATA; raw="$(mktemp)"; DATA="$(xcrun simctl get_app_container "$UDID" "$ID" data)"
   xcrun simctl launch --console-pty "$UDID" "$ID" -try "$2" > "$raw" 2>&1 & local p=$!
   local n=0 line
   while [ $((SECONDS - start)) -lt "${3:-150}" ]; do
     while IFS= read -r line; do
       n=$((n + 1)); line="${line%$'\r'}"; printf '%s\n' "$line" >> "$OUT/$1.txt"
       case "$line" in
-        "yield: shot "*) xcrun simctl io "$UDID" screenshot "$OUT/$1-${line#yield: shot }.png" >/dev/null 2>&1; echo "  ${line#yield: shot }";;
+        "yield: shot "*) xcrun simctl io "$UDID" screenshot "$OUT/$1-${line#yield: shot }.png" >/dev/null 2>&1; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took"; echo "  ${line#yield: shot }";;
         "yield: tried"*) break 2;;
         *rror*|*"yield: clock"*|*atal*) echo "  $line";;
       esac
