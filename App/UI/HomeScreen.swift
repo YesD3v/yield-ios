@@ -101,6 +101,15 @@ private struct Spotlight: View {
     }
 }
 
+/// A page at a time. A fifth of the way is enough to go on, or a flick; the phone itself wants half of it.
+private struct Leaf: ScrollTargetBehavior {
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        let wide = max(context.containerSize.width, 1), from = (context.originalTarget.rect.minX / wide).rounded(), gone = target.rect.minX / wide - from
+        let last = max((context.contentSize.width / wide).rounded() - 1, 0), to = gone > 0.18 ? from + 1 : gone < -0.18 ? from - 1 : from
+        target.rect.origin.x = min(max(to, 0), last) * wide
+    }
+}
+
 /// The stack: the front cover goes aside with the finger, and the ones behind it come forward as much as it's gone. What the finger really moves is
 /// a row of empty pages in front of them, so it scrolls like everything else, and a tap is a tap.
 private struct Deck: View {
@@ -126,7 +135,7 @@ private struct Deck: View {
                     }
                     .scrollTargetLayout()
                 }
-                .scrollTargetBehavior(.paging).scrollPosition(id: $page).scrollIndicators(.hidden)
+                .scrollTargetBehavior(Leaf()).scrollPosition(id: $page).scrollIndicators(.hidden)
                 .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x / max($0.containerSize.width, 1) } action: { _, x in
                     at = x
                     let n = Int(x.rounded()).clamped(0, spots.count - 1)
