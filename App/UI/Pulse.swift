@@ -42,7 +42,8 @@ import SwiftUI
         let hit = live ? ((bass - floor) * 4.2).clamped(0, 1) : 0
         beat += (hit - beat) * (1 - exp(-dt * (hit > beat ? 40 : 7.5)))
         still = live ? 0 : still + dt
-        if still < 1.6 { turn = (turn + dt * (0.9 + 2.6 * beat)).truncatingRemainder(dividingBy: 1000) }
+        // (Every wave drawn with it is back at its start after 20 turns, so it can go round without a jump.)
+        if still < 1.6 { turn = (turn + dt * (0.9 + 2.6 * beat)).truncatingRemainder(dividingBy: 40 * .pi) }
         for g in 0..<4 {
             let (a, b) = (Pulse.GROUPS[g], Pulse.GROUPS[g + 1])
             var r: Float = 0
@@ -53,7 +54,7 @@ import SwiftUI
         }
         life += ((live ? 1 : 0) - life) * (1 - exp(-dt * (live ? 6 : 3)))
         if life < 0.004, !live { life = 0 }
-        phase = (phase + dt * (2.4 + 3 * band(1)) * life).truncatingRemainder(dividingBy: 1000)
+        phase = (phase + dt * (2.4 + 3 * band(1)) * life).truncatingRemainder(dividingBy: 40 * .pi)
     }
     var isMoving: Bool { deck.playing || deck.busy || life > 0 || still < 1.6 }
 }

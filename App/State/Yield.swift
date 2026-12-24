@@ -264,7 +264,7 @@ enum Sheet: Identifiable {
     @ObservationIgnored private(set) var isMetered = false
     private(set) var lost = false { didSet { shelves += 1 } }
     /// Nothing can be fetched now: there's no internet, or offline mode is on.
-    var cutOff: Bool { set.offlineMode || lost }
+    var cutOff: Bool { lost || set.offlineMode }
 
     private func network(_ on: Bool) {
         Net.lost = !on
