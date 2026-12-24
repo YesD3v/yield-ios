@@ -19,13 +19,17 @@ on:
         type: choice
         default: macos-26
         options: [macos-26, xcode-27]
+      stay:
+        description: How many minutes it waits for mistakes to be fixed (scripts/check.sh)
+        type: string
+        default: "0"
       try:
         description: What the screens show (see scripts/screens.sh); empty for the usual ones
         type: string
         default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   tests:
@@ -53,10 +57,8 @@ jobs:
 
       # Every mistake at once, without building anything.
       - name: Check
-        run: |
-          xcrun -sdk iphoneos swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 -D DEBUG $(find Core App -name '*.swift') 2> check.log || { grep -E "error:" check.log | sort -u | head -150; exit 1; }
-          grep -E "warning:" check.log | sort -u | head -40 || true
-          xcrun -sdk iphoneos swiftc -typecheck -parse-as-library -swift-version 5 -target arm64-apple-ios26.0 Share/*.swift 2>&1 | grep -E "error:" | sort -u && exit 1 || true
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: bash scripts/check.sh "${{ inputs.stay }}"
 
       - name: Project
         if: inputs.what != 'check'
