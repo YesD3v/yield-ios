@@ -59,7 +59,7 @@ struct AppearancePage: View {
     @Environment(\.look) private var p
     var body: some View {
         let s = app.set, light = p.light, m = app.mood, dynamic = m.map { (accentFromCover($0.main, false), $0.b) } ?? (RGB(0xFFB9A8FF), RGB(0xFF16122A))
-        let all: [(ColorTheme?, RGB, RGB)] = [(nil, dynamic.0, dynamic.1)] + (ColorTheme.all + s.ownThemes).map { ($0, RGB($0.main) ?? .white, RGB($0.second) ?? .black) }
+        let all: [(ColorTheme?, RGB, RGB)] = [(nil, dynamic.0, dynamic.1)] + (ColorTheme.all + s.ownThemes).map { th -> (ColorTheme?, RGB, RGB) in (th, RGB(th.main) ?? .white, RGB(th.second) ?? .black) }
         let at = s.lookColorMode != "theme" && s.backdropMode != "color" ? 0 : all.firstIndex { $0.0 != nil && $0.0?.id == s.themeId } ?? 0
         VStack(spacing: 0) {
             // The one big choice.

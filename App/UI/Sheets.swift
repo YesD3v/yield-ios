@@ -90,7 +90,7 @@ private struct EditorSheet: View {
         Drawer(t(e.of == nil ? "New playlist" : "Edit playlist"), e.of == nil && !e.songs.isEmpty ? app.many(e.songs.count) : "", done: { app.keep(e) }) {
             let url = e.url(e.at)
             ZStack {
-                Cover(url: url, px: 544, words: false).overlay { if url.hasPrefix("wave:"), app.set.listNames, !e.name.isBlank { CoverLetters(text: e.name, own: true) } }.frame(width: 204, height: 204).clipShape(.rect(cornerRadius: 24, style: .continuous)).shadow(color: .black.opacity(0.25), radius: 18, y: 8).id(url).transition(.scale(0.92).combined(with: .opacity))
+                Cover(url: url, px: 544, words: false).overlay { if url.hasPrefix("wave:"), app.set.listNames, !e.name.isBlank { CoverLetters(text: e.name, own: true) } }.frame(width: 204, height: 204).clipShape(.rect(cornerRadius: 24, style: .continuous)).shadow(color: .black.opacity(0.25), radius: 18, y: 8).id(url).transition(.scale(scale: 0.92).combined(with: .opacity))
                 PhotosPicker(selection: $photo, matching: .images) { Image(systemName: "photo").font(.system(size: 18, weight: .semibold)).foregroundStyle(p.onAccent).frame(width: 46, height: 46).plate(.circle, p, tint: p.accent, touch: true) }.offset(x: 98, y: 92).accessibilityLabel(t("Your own picture"))
             }
             .padding(.top, 16).padding(.bottom, 24)

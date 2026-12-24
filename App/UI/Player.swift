@@ -156,7 +156,7 @@ private struct Small: View {
     let icon: String, label: String, on: Bool, act: () -> Void
     @Environment(\.look) private var p
     var body: some View {
-        Button(action: act) { Image(systemName: icon).font(.system(size: 17, weight: .bold)).foregroundStyle(on ? p.accent : p.text.opacity(0.6)).contentTransition(.symbolEffect(.replace)).frame(width: 44, height: 40).background { if on { Capsule().fill(p.glass ? Color.white.opacity(0.18) : p.selected).transition(.scale(0.6).combined(with: .opacity)) } }.contentShape(.rect).animation(.smooth(duration: 0.25), value: on) }
+        Button(action: act) { Image(systemName: icon).font(.system(size: 17, weight: .bold)).foregroundStyle(on ? p.accent : p.text.opacity(0.6)).contentTransition(.symbolEffect(.replace)).frame(width: 44, height: 40).background { if on { Capsule().fill(p.glass ? Color.white.opacity(0.18) : p.selected).transition(.scale(scale: 0.6).combined(with: .opacity)) } }.contentShape(.rect).animation(.smooth(duration: 0.25), value: on) }
             .buttonStyle(.press(0.84)).accessibilityLabel(label).accessibilityAddTraits(on ? .isSelected : [])
     }
 }

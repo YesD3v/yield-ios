@@ -207,7 +207,7 @@ private struct Said: View {
     var body: some View {
         let mode = app.set.lightMode
         VStack {
-            if let n = app.notice { NoticePill(n: n).id(n.sign == .busy && n.part != nil ? -1 : n.id).transition(.asymmetric(insertion: .move(edge: .top).combined(with: .scale(0.6)).combined(with: .opacity), removal: .scale(0.7).combined(with: .opacity))) }
+            if let n = app.notice { NoticePill(n: n).id(n.sign == .busy && n.part != nil ? -1 : n.id).transition(.asymmetric(insertion: .move(edge: .top).combined(with: .scale(scale: 0.6)).combined(with: .opacity), removal: .scale(scale: 0.7).combined(with: .opacity))) }
             Spacer()
         }
         .padding(.top, 6).frame(maxWidth: .infinity).animation(.spring(duration: 0.42, bounce: 0.28), value: app.notice?.id)
