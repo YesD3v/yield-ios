@@ -846,16 +846,19 @@ enum Sheet: Identifiable {
     private(set) var foundSongs: [Track] = []
     private(set) var foundTiles: [Tile] = []
     private(set) var searchBusy = false
-    @ObservationIgnored private var asked = ""
+    /// The words that were looked for last, and the ones whose songs are here.
+    @ObservationIgnored private var asked = "", answered = ""
     @ObservationIgnored private var searchJob: Task<Void, Never>?
 
     func search(_ q: String, now: Bool = false) {
         query = q
         searchJob?.cancel()
         let want = q.trimmed
-        if want.isEmpty { foundSongs = []; foundTiles = []; searchBusy = false; asked = ""; return }
+        if want.isEmpty { foundSongs = []; foundTiles = []; searchBusy = false; asked = ""; answered = ""; return }
         // A pasted link is opened instead.
-        if want == asked || Links.parse(want) != nil { return }
+        if Links.parse(want) != nil { searchBusy = false; return }
+        // (Back at what it was, before anything else was asked for.)
+        if want == asked { searchBusy = answered != want; return }
         searchBusy = true
         searchJob = Task {
             if !now { try? await Task.sleep(for: .milliseconds(170)); if Task.isCancelled { return } }
@@ -866,7 +869,7 @@ enum Sheet: Identifiable {
                 return await Array(a.prefix(6)) + Array(b.prefix(12)) + Array(c.prefix(12))
             }.value
             let s = await songs
-            if asked == want { foundSongs = s; searchBusy = false; for x in s.prefix(2) { Yt.warm(x) } }
+            if asked == want { foundSongs = s; answered = want; if query.trimmed == want { searchBusy = false }; for x in s.prefix(2) { Yt.warm(x) } }
             let i = await tiles
             if asked == want { foundTiles = i }
         }
