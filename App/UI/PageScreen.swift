@@ -12,6 +12,8 @@ struct PageScreen: View {
     @State private var picking = false
     /// The picture at the top is a dark one.
     @State private var dark = false
+    /// How bright it is where the name stands on it (0: dark enough for white words).
+    @State private var glare: CGFloat = 0
     @FocusState private var typing: Bool
     @Environment(\.look) private var p
 
@@ -22,8 +24,8 @@ struct PageScreen: View {
     private var isArtist: Bool { if let p = o.page { return p.isArtist }; switch o.place { case .artist, .namedArtist: return true; default: return false } }
     private var isBrowse: Bool { switch o.place { case .browse, .releases: true; default: false } }
     private var sign: String? { o.place == .liked ? "heart.fill" : o.place == .downloads ? "arrow.down" : o.place == .local ? "folder.fill" : nil }
-    /// Glass takes the color of what's behind it into account by itself.
-    private var tint: Color? { if p.glass { return nil }; return p.light && dark && !past ? .white : p.accent }
+    /// The buttons at the top: white on a dark picture, also when everything else is light.
+    private var tint: Color { p.light && dark && !past ? .white : p.accent }
     /// The picture that goes up to the top of the screen.
     private var picture: String { isAlbum || isBrowse || sign != nil ? "" : o.page?.banner ?? o.page?.image ?? o.image ?? "" }
 
@@ -41,9 +43,8 @@ struct PageScreen: View {
             }
             if finding { field.transition(.move(edge: .top).combined(with: .opacity)) }
         }
-        .task(id: app.picture(picture)) { let u = app.picture(picture); if u.isEmpty { dark = sign != nil } else if let m = await Pictures.shared.get(u, 1080) { dark = Pictures.top(m) < 0.55 } }
+        .task(id: app.picture(picture)) { let u = app.picture(picture); if u.isEmpty { dark = sign != nil } else if let m = await Pictures.shared.get(u, 1080) { let low = ((Pictures.bright(m, 0.62, 0.92) - 0.35) / 0.4).clamped(0, 1); dark = Pictures.bright(m, 0, 0.16) < 0.55; withAnimation(.smooth(duration: 0.42)) { glare = low * low * (3 - 2 * low) } } }
         .onChange(of: p.light && dark && !past, initial: true) { o.dark = $1 }
-        .tint(tint)
         .onBackdrop().navigationTitle(title).toolbarTitleDisplayMode(.inline).toolbarBackgroundVisibility(past ? .automatic : .hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .principal) { Text(title).font(type(16, 700)).foregroundStyle(p.text).lineLimit(1).opacity(past ? 1 : 0).offset(y: past ? 0 : 8) }
@@ -58,6 +59,8 @@ struct PageScreen: View {
             guard case .success(let files) = r else { return }
             app.work({ await OwnMusic.take(files) }) { r in let n = (try? r.get()) ?? 0; app.findLocals(); if n > 0 { app.done(n == 1 ? t("1 song added") : tf("{0} songs added", n)) } }
         }
+        // (Around the bar with the buttons too.)
+        .tint(tint)
     }
 
     private var field: some View {
@@ -78,7 +81,7 @@ struct PageScreen: View {
     @ViewBuilder private func list(_ title: String) -> some View {
         let page = o.page, album = isAlbum, songs = o.shown
         let mine: String? = { if case .mine(let id) = o.place { return id }; return nil }()
-        Head(o: o, title: title, album: album, sign: sign, dark: dark).bare()
+        Head(o: o, title: title, album: album, sign: sign, dark: dark, glare: glare).bare()
         if let page {
             let moves = mine != nil && o.sort == 0 && !o.down && o.filter.isEmpty
             ForEach(Array(songs.enumerated()), id: \.offset) { i, s in
@@ -118,7 +121,7 @@ struct PageScreen: View {
     @ViewBuilder private func artist(_ name: String) -> some View {
         let page = o.page
         ZStack(alignment: .bottomLeading) {
-            Melting(high: 420, dark: dark) { Cover(url: page?.banner ?? page?.image ?? o.image, px: 1080, under: 544) }
+            Melting(high: 420, dark: dark, glare: glare) { Cover(url: page?.banner ?? page?.image ?? o.image, px: 1080, under: 544) }
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).font(type(name.count > 18 ? 32 : 42, 700, wide: 1.18)).tracking(-0.4).foregroundStyle(p.text).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
                 if let page {
@@ -165,11 +168,15 @@ private struct Wipes: ViewModifier {
 
 /// A picture that reaches from side to side and up to the top of the screen, and melts into the page. Pulled down it grows.
 private struct Melting<C: View>: View {
-    let high: CGFloat?, dark: Bool
+    let high: CGFloat?, dark: Bool, glare: CGFloat
     @ViewBuilder let content: C
     @Environment(\.look) private var p
+    private var under: Color { p.light ? .white : .black }
+    private var much: Double { Double(p.light ? 1 - glare : glare) * 0.6 }
     var body: some View {
         content.frame(maxWidth: .infinity).frame(height: high)
+            // The name stands at its lower end: a bright picture gets a little darker there, and in light mode a dark one brighter.
+            .overlay { LinearGradient(stops: [.init(color: under.opacity(0), location: 0.45), .init(color: under.opacity(much), location: 0.8), .init(color: under.opacity(much), location: 1)], startPoint: .top, endPoint: .bottom) }
             .overlay(alignment: .top) { LinearGradient(colors: [p.light && !dark ? .white.opacity(0.4) : .black.opacity(0.36), .clear], startPoint: .top, endPoint: .bottom).frame(height: 130) }
             .mask { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5), .init(color: .black.opacity(0.62), location: 0.72), .init(color: .black.opacity(0.16), location: 0.92), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
             .visualEffect { c, g in
@@ -181,7 +188,7 @@ private struct Melting<C: View>: View {
 
 /// What a page of songs starts with: its cover, its name, and what can be done with all of it.
 private struct Head: View {
-    let o: Open, title: String, album: Bool, sign: String?, dark: Bool
+    let o: Open, title: String, album: Bool, sign: String?, dark: Bool, glare: CGFloat
     @State private var open = false
     @Environment(\.look) private var p
 
@@ -193,7 +200,7 @@ private struct Head: View {
                     .visualEffect { c, g in let y = g.frame(in: .named("page")).minY; return c.scaleEffect(y > 130 ? 1 + (y - 130) / 900 : 1, anchor: .bottom) }.padding(.top, 118).padding(.bottom, 22)
             } else {
                 // (Without its name on it: that stands right under it.)
-                Melting(high: nil, dark: dark) { if let sign { SignCover(icon: sign).aspectRatio(1, contentMode: .fit) } else { Cover(url: image, px: 1080, words: false, under: 544).aspectRatio(1, contentMode: .fit) } }.padding(.bottom, -64)
+                Melting(high: nil, dark: dark, glare: glare) { if let sign { SignCover(icon: sign).aspectRatio(1, contentMode: .fit) } else { Cover(url: image, px: 1080, words: false, under: 544).aspectRatio(1, contentMode: .fit) } }.padding(.bottom, -64)
             }
             VStack(spacing: 5) {
                 Text(title).font(type(title.count > 24 ? 23 : 28, 700, wide: 1.12)).tracking(-0.3).foregroundStyle(p.text).lineLimit(3).accessibilityAddTraits(.isHeader)

@@ -28,7 +28,7 @@ import SwiftUI
             let took = FileManager.default.temporaryDirectory.appendingPathComponent("took")
             try? FileManager.default.removeItem(at: took)
             print("yield: shot \(v)")
-            for _ in 0..<600 { if FileManager.default.fileExists(atPath: took.path) { break }; try? await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<2400 { if FileManager.default.fileExists(atPath: took.path) { break }; try? await Task.sleep(for: .milliseconds(50)) }
         case "page": app.go(.setting(v), name: v)
         case "shelf": app.go(.shelf(v, here: false))
         case "liked": app.go(.liked)

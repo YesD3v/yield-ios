@@ -466,6 +466,18 @@ private struct Card: View {
 /// A long text: the license, the notices, what's in the log.
 private struct Legal: View {
     let page: String
+    /// The lines end where they would on paper; here a sentence goes on as far as the screen lets it.
+    nonisolated static func flow(_ all: [String]) -> [String] {
+        var out: [String] = [], full = false
+        for l in all {
+            let s = l.trimmed
+            if s.count > 7, s.allSatisfy({ $0 == "=" || $0 == "-" }) { full = false; continue } // (only a rule)
+            let own = s.isEmpty || s.hasPrefix("- ") || s.hasPrefix("* ") || s.hasPrefix("(") || s.first!.isNumber
+            if full, !own { out[out.count - 1] += " \(s)" } else { out.append(l) }
+            full = l.count >= 62
+        }
+        return out
+    }
     @State private var lines: [String] = []
     @Environment(\.look) private var p
     var body: some View {
@@ -475,7 +487,7 @@ private struct Legal: View {
                 lines = await Task.detached { () -> [String] in
                     if page == "log" { let u = Store.local.appendingPathComponent("logs/yield.log"); return ((try? String(contentsOf: u, encoding: .utf8)) ?? "").components(separatedBy: "\n").suffix(300).reversed() }
                     guard let u = Bundle.main.url(forResource: page == "license" ? "LICENSE" : "THIRD-PARTY-NOTICES", withExtension: page == "license" ? nil : "txt") else { return [] }
-                    return ((try? String(contentsOf: u, encoding: .utf8)) ?? "").replacingOccurrences(of: "\r", with: "").components(separatedBy: "\n")
+                    return Legal.flow(((try? String(contentsOf: u, encoding: .utf8)) ?? "").replacingOccurrences(of: "\r", with: "").components(separatedBy: "\n"))
                 }.value
             }
     }

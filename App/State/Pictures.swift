@@ -65,9 +65,11 @@ final class Pictures: @unchecked Sendable {
         return CGImageSourceCreateThumbnailAtIndex(s, 0, o).map { UIImage(cgImage: $0) }
     }
 
-    /// How bright its upper edge is (0...1).
-    static func top(_ m: UIImage) -> CGFloat {
-        guard let c = m.cgImage, let edge = c.cropping(to: CGRect(x: 0, y: 0, width: c.width, height: max(c.height / 6, 1))) else { return 1 }
+    /// How bright this part of it is (0...1), `from` and `to` counted from its top.
+    static func bright(_ m: UIImage, _ from: CGFloat, _ to: CGFloat) -> CGFloat {
+        guard let c = m.cgImage else { return 1 }
+        let high = CGFloat(c.height), band = CGRect(x: 0, y: (high * from).rounded(), width: CGFloat(c.width), height: max((high * (to - from)).rounded(), 1))
+        guard let edge = c.cropping(to: band) else { return 1 }
         var p = [UInt8](repeating: 0, count: 4 * 16)
         let ok = p.withUnsafeMutableBytes { b -> Bool in
             guard let x = CGContext(data: b.baseAddress, width: 16, height: 1, bitsPerComponent: 8, bytesPerRow: 64, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
