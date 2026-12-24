@@ -47,7 +47,7 @@ struct Root: View {
                 if u.isFileURL { app.work({ await OwnMusic.take([u]) }) { r in if (try? r.get()) ?? 0 > 0 { app.findLocals(); app.done(t("It's in your own music now")) } } }
                 else if let link = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "url" })?.value { app.bringIn(link) }
             }
-            .background(WindowReader { Overlay.shared.open(in: $0) })
+            .background(WindowReader { w in Pull.shared.open(in: w); if let s = w.windowScene { Overlay.shared.open(in: s) } })
     }
 }
 extension Letters {
@@ -62,8 +62,8 @@ extension Letters {
 }
 /// Tells which window it's in.
 private struct WindowReader: UIViewRepresentable {
-    let found: (UIWindowScene) -> Void
-    final class V: UIView { var found: ((UIWindowScene) -> Void)?; override func didMoveToWindow() { if let s = window?.windowScene { found?(s) } } }
+    let found: (UIWindow) -> Void
+    final class V: UIView { var found: ((UIWindow) -> Void)?; override func didMoveToWindow() { if let window { found?(window) } } }
     func makeUIView(context: Context) -> V { let v = V(); v.found = found; v.isUserInteractionEnabled = false; return v }
     func updateUIView(_ v: V, context: Context) {}
 }
@@ -177,11 +177,11 @@ struct PlayRing: View {
                     let _ = deck.jumps, part = deck.length > 0 ? (deck.position / deck.length).clamped(0, 1) : 0
                     ZStack { Circle().stroke(p.text.opacity(0.16), lineWidth: 2.2); Circle().trim(from: 0, to: part).stroke(p.accent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round)).rotationEffect(.degrees(-90)).animation(.linear(duration: 0.5), value: part) }
                 }
-                if deck.busy { ProgressView().controlSize(.mini).tint(p.text) } else { Image(systemName: deck.playing ? "pause.fill" : "play.fill").font(.system(size: size * 0.4, weight: .bold)).foregroundStyle(p.text).contentTransition(.symbolEffect(.replace)).offset(x: deck.playing ? 0 : size * 0.02) }
+                PlayState(size: size * 0.54, color: p.text)
             }
             .frame(width: size, height: size).padding(4).contentShape(.circle)
         }
-        .buttonStyle(.press(0.86)).accessibilityLabel(t(deck.playing ? "Pause" : "Play"))
+        .buttonStyle(.press(0.86)).accessibilityLabel(t(deck.playing || deck.busy ? "Pause" : "Play"))
     }
 }
 

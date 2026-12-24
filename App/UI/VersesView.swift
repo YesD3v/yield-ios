@@ -125,7 +125,7 @@ private struct Sweep: TextRenderer {
     var displayPadding: EdgeInsets { EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18) }
 
     private struct Piece { let word: Int; var runs: [Text.Layout.Run]; var box: CGRect; var up = 0.0, glow = 0.0 }
-    private static let EDGE = Gradient(stops: (0...8).map { i in let v = Double(i) / 8; return .init(color: .black.opacity(1 - v * v * (3 - 2 * v)), location: CGFloat(v)) })
+    private static let EDGE = Gradient(stops: (0...8).map { i -> Gradient.Stop in let v = Double(i) / 8; return Gradient.Stop(color: .black.opacity(1 - v * v * (3 - 2 * v)), location: CGFloat(v)) })
 
     func draw(layout: Text.Layout, in c: inout GraphicsContext) {
         var rows: [[Piece]] = [], wide: [Int: CGFloat] = [:]

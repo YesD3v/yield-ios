@@ -174,7 +174,7 @@ struct Pill: View {
     init(_ text: String, _ icon: String? = nil, strong: Bool = false, high: CGFloat = 46, size: CGFloat = 15.5, wide: Bool = false, act: @escaping () -> Void) { self.text = text; self.icon = icon; self.strong = strong; self.high = high; self.size = size; self.wide = wide; self.act = act }
     var body: some View {
         Button(action: act) {
-            HStack(spacing: 8) { if let icon { Image(systemName: icon).font(.system(size: size, weight: .bold)).contentTransition(.symbolEffect(.replace)) }; Text(text).font(type(size, 700)).lineLimit(1).minimumScaleFactor(0.75) }
+            HStack(spacing: 8) { if icon == "play.fill" || icon == "pause.fill" { PlaySign(on: icon == "pause.fill", size: size * 1.24, color: strong ? p.onAccent : p.glass ? p.text : p.accent).padding(.trailing, -2) } else if let icon { Image(systemName: icon).font(.system(size: size, weight: .bold)).contentTransition(.symbolEffect(.replace)) }; Text(text).font(type(size, 700)).lineLimit(1).minimumScaleFactor(0.75) }
                 .foregroundStyle(strong ? p.onAccent : p.glass ? p.text : p.accent).padding(.horizontal, high * 0.42).frame(height: high).frame(maxWidth: wide ? .infinity : nil).contentShape(.capsule)
                 .plate(.capsule, p, tint: strong ? p.accent : p.glass ? nil : Color(p.ink.alpha(p.light ? 0.12 : 0.16)), touch: true)
         }

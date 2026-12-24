@@ -25,7 +25,7 @@ struct Player: View {
                     BigCover(song: s, at: at, mode: mode)
                     Capsule().fill(p.text.opacity(0.3)).frame(width: 38, height: 5).frame(maxWidth: .infinity).padding(.top, 6).onTapGesture { app.player = false }.accessibilityLabel(t("Close")).accessibilityAddTraits(.isButton)
                     Controls(song: s, mode: mode) { touched += 1 }.padding(.horizontal, 24).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 4)
-                        .opacity(chrome ? 1 : 0).offset(y: chrome ? 0 : 46).allowsHitTesting(chrome).simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in if mode == 1 { touched += 1 } })
+                        .opacity(chrome ? 1 : 0).offset(y: chrome ? 0 : 46).allowsHitTesting(chrome).simultaneousGesture(TapGesture().onEnded { if mode == 1 { touched += 1 } })
                     if app.set.showStats { StatsNote().padding(.top, mode == 0 ? 30 : 90).padding(.leading, 14).allowsHitTesting(false) }
                 }
             }
@@ -64,9 +64,9 @@ private struct BigCover: View {
         SongCover(song: song, px: 1080, under: 160).frame(width: at.width, height: at.height).clipShape(.rect(cornerRadius: mode == 0 ? 26 : 12, style: .continuous)).contentShape(.rect)
             .scaleEffect(back ? 0.84 : 1).animation(.spring(duration: 0.55, bounce: 0.32), value: back)
             .onTapGesture { if mode != 0 { withAnimation(.spring(duration: 0.5, bounce: 0.18)) { app.playerShows = 0 } } }.menu(song)
-            .simultaneousGesture(DragGesture(minimumDistance: 14).onChanged { g in if mode == 0, abs(g.translation.width) > abs(g.translation.height) * 1.2 { x = g.translation.width } }.onEnded { g in
-                guard mode == 0, abs(x) > at.width * 0.24, abs(g.translation.width) > abs(g.translation.height) else { return withAnimation(.spring(duration: 0.4, bounce: 0.2)) { x = 0 } }
-                let way: CGFloat = x < 0 ? -1 : 1
+            .gesture(Sideways(on: mode == 0) { x = $0 } done: { end in
+                guard let end, abs(end.far) > at.width * 0.24 || abs(end.fast) > 700 && abs(end.far) > 20 else { return withAnimation(.spring(duration: 0.4, bounce: 0.2)) { x = 0 } }
+                let way: CGFloat = end.far < 0 ? -1 : 1
                 withAnimation(.easeOut(duration: 0.17)) { x = way * at.width * 1.25 } completion: {
                     if way < 0 { deck.skip(byHand: true) } else { deck.previous() }
                     x = -way * at.width * 0.5
@@ -111,15 +111,11 @@ private struct Controls: View {
                 HStack(spacing: 0) {
                     Small(icon: deck.smart ? "sparkles" : "shuffle", label: t(deck.smart ? "Smart shuffle" : "Shuffle"), on: deck.shuffle) { deck.toggleShuffle() }
                     Spacer(minLength: 0)
-                    Step(icon: "backward.fill", label: t("Previous")) { deck.previous() }
+                    Step(back: true, label: t("Previous")) { deck.previous() }
                     Spacer(minLength: 0)
-                    Button { deck.toggle() } label: {
-                        Group { if deck.busy { ProgressView().controlSize(.large).tint(p.onAccent) } else { Image(systemName: deck.playing ? "pause.fill" : "play.fill").font(.system(size: 34, weight: .bold)).contentTransition(.symbolEffect(.replace.downUp)).offset(x: deck.playing ? 0 : 3) } }
-                            .foregroundStyle(p.onAccent).frame(width: 78, height: 78).contentShape(.circle).plate(.circle, p, tint: p.accent, touch: true)
-                    }
-                    .buttonStyle(.press(p.glass ? 1 : 0.92)).sensoryFeedback(.impact(weight: .medium), trigger: deck.playing).accessibilityLabel(t(deck.playing ? "Pause" : "Play"))
+                    PlayButton()
                     Spacer(minLength: 0)
-                    Step(icon: "forward.fill", label: t("Next")) { deck.skip(byHand: true) }
+                    Step(back: false, label: t("Next")) { deck.skip(byHand: true) }
                     Spacer(minLength: 0)
                     Small(icon: deck.repeats == .one ? "repeat.1" : "repeat", label: t("Repeat"), on: deck.repeats != .off) { deck.cycleRepeat() }
                 }
@@ -144,12 +140,22 @@ private struct Controls: View {
         Button(action: act) { sign(icon, on).background { if on { Capsule().fill(p.glass ? Color.white.opacity(0.18) : p.selected).matchedGeometryEffect(id: "lit \(icon == "slider.horizontal.3" ? icon : "")", in: space) } } }.buttonStyle(.press(0.88)).accessibilityLabel(label).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
+/// Play and pause: a white sign on glass, like the ones next to it. In Halftone it's the one that's filled.
+private struct PlayButton: View {
+    @Environment(\.look) private var p
+    var body: some View {
+        let on = deck.playing || deck.busy
+        Button { deck.toggle() } label: { PlayState(size: 42, color: p.glass ? p.text : p.onAccent).modifier(Drop(size: 78, more: 17, trigger: on, tint: p.glass ? nil : p.accent)) }
+            .buttonStyle(.press(p.glass ? 1 : 0.92)).sensoryFeedback(.impact(weight: .medium), trigger: on).accessibilityLabel(t(on ? "Pause" : "Play"))
+    }
+}
 private struct Step: View {
-    let icon: String, label: String, act: () -> Void
+    let back: Bool, label: String, act: () -> Void
     @State private var n = 0
     @Environment(\.look) private var p
     var body: some View {
-        Button { n += 1; act() } label: { Image(systemName: icon).font(.system(size: 22, weight: .bold)).foregroundStyle(p.text).symbolEffect(.bounce, options: .speed(1.6), value: n).frame(width: 58, height: 58).contentShape(.circle).plate(.circle, p, touch: true) }.buttonStyle(.press(p.glass ? 1 : 0.86)).sensoryFeedback(.impact(weight: .light), trigger: n).accessibilityLabel(label)
+        Button { n += 1; act() } label: { SkipSign(back: back, n: n, size: 27, color: p.text).modifier(Drop(size: 58, more: 13, trigger: n)) }
+            .buttonStyle(.press(p.glass ? 1 : 0.86)).sensoryFeedback(.impact(weight: .light), trigger: n).accessibilityLabel(label)
     }
 }
 private struct Small: View {
@@ -198,6 +204,8 @@ struct Seek: View {
                         let to = abs(d.translation.width) > 3 ? app.scrub ?? now : (d.location.x / w).clamped(0, 1) * long
                         start = nil
                         withAnimation(.spring(duration: 0.35, bounce: 0.2)) { held = false }
+                        // (It was the player that was pulled down, not the song that was moved.)
+                        if abs(d.translation.height) > 26, abs(d.translation.height) > abs(d.translation.width) { app.scrub = nil; return }
                         app.scrub = to
                         deck.seek(to)
                         // It stays there until the player has got there too.
@@ -225,6 +233,7 @@ private struct Volume: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) { Capsule().fill(p.rail); Capsule().fill(p.text.opacity(held ? 0.95 : 0.75)).frame(width: g.size.width * CGFloat(level)) }.clipShape(.capsule).frame(height: held ? 11 : 6).frame(maxHeight: .infinity).contentShape(Rectangle().inset(by: -8))
                     .gesture(DragGesture(minimumDistance: 2).onChanged { d in
+                        if start == nil, abs(d.translation.height) > abs(d.translation.width) { return }
                         if start == nil { start = level; withAnimation(.spring(duration: 0.3)) { held = true } }
                         level = (start! + Float(d.translation.width / g.size.width)).clamped(0, 1)
                         Loud.set(level)

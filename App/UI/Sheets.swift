@@ -180,7 +180,7 @@ private struct Choice: View {
                 }
             }
             .buttonStyle(.press(0.98))
-            Button { if now { deck.pause() } else { deck.list([it], 0) } } label: { Image(systemName: now ? "pause.fill" : "play.fill").font(.system(size: 17, weight: .bold)).foregroundStyle(p.accent).contentTransition(.symbolEffect(.replace)).frame(width: 40, height: 42).contentShape(.rect) }.buttonStyle(.press(0.85)).accessibilityLabel(t("Play"))
+            Button { if now { deck.pause() } else { deck.list([it], 0) } } label: { PlaySign(on: now, size: 21, color: p.accent).frame(width: 40, height: 42).contentShape(.rect) }.buttonStyle(.press(0.85)).accessibilityLabel(t("Play"))
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
     }
