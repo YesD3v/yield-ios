@@ -253,7 +253,8 @@ private struct NoticePill: View {
         .font(.system(size: 17, weight: .semibold)).padding(.horizontal, 17).padding(.vertical, 12).plate(.rect(cornerRadius: 25, style: .continuous), p, touch: n.click != nil).padding(.horizontal, 18)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { Overlay.shared.frame = $0 }
         .offset(y: y).onTapGesture { if let c = n.click { app.hush(); c() } }
-        .gesture(DragGesture(minimumDistance: 6).onChanged { y = min($0.translation.height, 12) }.onEnded { if $0.translation.height < -16 { app.hush() }; withAnimation(.spring) { y = 0 } })
+        // (Pulled down it's the player that's meant.)
+        .gesture(DragGesture(minimumDistance: 6).onChanged { y = min($0.translation.height, 12); if app.player, $0.translation.height > 56 { app.player = false } }.onEnded { if $0.translation.height < -16 { app.hush() }; withAnimation(.spring) { y = 0 } })
         .sensoryFeedback(n.sign == .error ? .error : .success, trigger: n.id) { _, _ in n.sign == .error }
         .accessibilityElement(children: .combine).accessibilityAddTraits(n.click != nil ? .isButton : [])
     }

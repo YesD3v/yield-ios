@@ -59,7 +59,9 @@ struct Sideways: UIGestureRecognizerRepresentable {
         // The phone is at it already.
         if let top = Yield.front, top.isBeingDismissed || top.transitionCoordinator != nil { done = true; return }
         let far = g.translation(in: window), fast = g.velocity(in: window)
-        guard far.y > abs(far.x) * 1.2, far.y > 56 || g.state == .ended && far.y > 20 && fast.y > 450 else { return }
+        // (From the buttons at the lower end there isn't far to go.)
+        let room = (window?.bounds.height ?? 800) - g.location(in: window).y + far.y, enough = min(56, max(room * 0.45, 24))
+        guard far.y > abs(far.x) * 1.2, far.y > enough || g.state == .ended && far.y > 18 && fast.y > 400 else { return }
         done = true
         app.player = false
     }

@@ -68,8 +68,8 @@ touch_it() {
   local r="$OUT/$as.xcresult" d film only=() one start=$SECONDS; d="$(mktemp -d)"
   for one in "$@"; do only+=("-only-testing:Touch/$one"); done
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1
-  limit 400 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$as.mp4" >/dev/null 2>&1 & film=$!
-  limit 420 xcodebuild test -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 -project Yield.xcodeproj -scheme Touch -destination "id=$UDID" -derivedDataPath build-sim -resultBundlePath "$r" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${only[@]+"${only[@]}"} > "$OUT/$as.log" 2>&1
+  limit 480 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$as.mp4" >/dev/null 2>&1 & film=$!
+  limit 420 xcodebuild test -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 -collect-test-diagnostics never -project Yield.xcodeproj -scheme Touch -destination "id=$UDID" -derivedDataPath build-sim -resultBundlePath "$r" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${only[@]+"${only[@]}"} > "$OUT/$as.log" 2>&1
   kill -INT $film 2>/dev/null; wait $film 2>/dev/null
   cat "$(xcrun simctl get_app_container "$UDID" "$ID" data)/tmp/beat.txt" 2>/dev/null | sed "s/^/  beat /"
   grep -E "Test Case .*(passed|failed)|error: |fatal" "$OUT/$as.log" | sed "s#$PWD/##" | sort -u | head -60

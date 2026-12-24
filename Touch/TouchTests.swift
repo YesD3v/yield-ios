@@ -73,24 +73,52 @@ private enum Hurry {
         shot("scrolled")
     }
 
-    func testThePlayerComesDownFromAnywhere() {
-        start("list:0;wait:2;player:0")
+    /// (The song plays again and again, so that it only changes if somebody pressed something.)
+    private func comesDown(_ places: [(String, CGFloat, CGFloat)]) {
+        start("list:0;repeat:one;wait:2;player:0")
         XCTAssertTrue(thing("player").waitForExistence(timeout: 60))
-        sleep(2)
-        for (name, x, from) in [("the cover", 0.5, 0.32), ("next to the title", 0.6, 0.655), ("the play button", 0.5, 0.79), ("the skip button", 0.72, 0.79), ("the tools", 0.3, 0.93), ("the very top", 0.5, 0.09)] as [(String, CGFloat, CGFloat)] {
+        sleep(1)
+        let was = thing("song").label
+        for (name, x, from) in places {
             swipe(x, from, x, min(from + 0.42, 0.995))
-            sleep(2)
+            sleep(1)
             XCTAssertFalse(thing("player").exists, "pulled down from \(name), it closes")
             shot("closed from \(name)")
-            if !thing("player").exists { thing("mini").tap(); XCTAssertTrue(thing("player").waitForExistence(timeout: 5), "and a tap opens it again"); sleep(2) }
+            thing("mini").tap()
+            XCTAssertTrue(thing("player").waitForExistence(timeout: 5), "and a tap opens it again")
+            sleep(1)
         }
+        // What the finger was on wasn't pressed.
+        XCTAssertTrue(y.buttons["Pause"].exists, "it plays on")
+        XCTAssertEqual(thing("song").label, was, "it's still the same song")
+        shot("still the same")
+    }
+    func testThePlayerComesDownFromAbove() { comesDown([("the cover", 0.5, 0.32), ("next to the title", 0.6, 0.655), ("the very top", 0.5, 0.09)]) }
+    func testThePlayerComesDownFromBelow() { comesDown([("the play button", 0.5, 0.79), ("the skip button", 0.72, 0.79), ("the tools", 0.3, 0.93)]) }
+
+    /// The lyrics are scrolled, up and down; above them it's the player that's pulled.
+    func testTheLyricsScroll() {
+        start("list:0;repeat:one;wait:2;player:1")
+        XCTAssertTrue(thing("player").waitForExistence(timeout: 60))
+        sleep(3)
+        swipe(0.5, 0.6, 0.5, 0.25)
+        sleep(1)
+        shot("scrolled")
+        swipe(0.5, 0.35, 0.5, 0.55)
+        sleep(1)
+        XCTAssertTrue(thing("player").exists, "scrolled back, they stay")
+        shot("scrolled back")
+        swipe(0.45, 0.125, 0.45, 0.55)
+        sleep(1)
+        XCTAssertFalse(thing("player").exists, "pulled down from above them, it closes")
+        shot("closed")
     }
 
     /// To the side it's the next song, and the player stays.
     func testTheCoverIsSwiped() {
-        start("list:0;wait:2;player:0")
+        start("list:0;repeat:one;wait:2;player:0")
         XCTAssertTrue(thing("player").waitForExistence(timeout: 60))
-        sleep(2)
+        sleep(1)
         let was = thing("song").label
         swipe(0.75, 0.35, 0.2, 0.35)
         sleep(2)

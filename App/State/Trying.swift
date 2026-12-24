@@ -66,6 +66,7 @@ import SwiftUI
         case "video": app.work({ var l: [Track] = []; for id in v.cut("+") { l.append(try await Yt.video(id)) }; return l }) { r in switch r { case .success(let l): deck.list(l, 0); case .failure(let e): print("yield: video: \(e)") } }
         case "seek": deck.seek(Double(v) ?? 0)
         case "skip": deck.skip(byHand: true)
+        case "repeat": for _ in 0..<3 where deck.repeats != .one { deck.cycleRepeat() }
         case "say": app.done(v)
         case "symbols": for n in v.cut(",") where UIImage(systemName: n) == nil { print("yield: no symbol \(n)") }
         case "work": _ = app.working(v)

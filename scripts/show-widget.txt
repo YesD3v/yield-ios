@@ -1,5 +1,4 @@
-film|list:0;wait:1;player:1;seek:12;film:lyrics;wait:14;cut;player:0;wait:1;film:buttons;play;wait:2;play;wait:2;play;wait:1;play;wait:2;cut
+touch-below|TouchTests/testThePlayerComesDownFromBelow
+touch-above|TouchTests/testThePlayerComesDownFromAbove
 touch-cover|TouchTests/testTheCoverIsSwiped
-look|list:0;wait:2;player:0;wait:2;shot:player;player:1;wait:6;shot:lyrics;close;tab:explore;wait:4;shot:explore;tab:library;wait:1;shot:library;page:;wait:2;shot:settings;page:playback;wait:2;shot:playback;page:license;wait:1;shot:license
-light|set:Look=glass;set:LookColorMode=cover;set:BackdropMode=album;set:LightMode=light;wait:1;list:0;wait:2;mine:Late nights;wait:3;shot:playlist;artist:The Weeknd;wait:6;shot:artist;tab:library;wait:1;shot:library;page:;wait:2;shot:settings;set:LightMode=dark
-touch-player|TouchTests/testThePlayerComesDownFromAnywhere
+touch-lyrics|TouchTests/testTheLyricsScroll
