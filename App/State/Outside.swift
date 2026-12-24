@@ -10,7 +10,10 @@ import WidgetKit
     private var last = Now()
     private var asked = ""
 
-    func open() { Hand.does = { act in await outside.does(act) } }
+    func open() {
+        Hand.does = { act in await outside.does(act) }
+        Store.log("widget: \(Now.folder == nil ? "there's no folder to share with it" : "ready")")
+    }
 
     /// Called whenever something about the playing song changes; the widget only hears about what it shows.
     func show() {

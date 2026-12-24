@@ -94,4 +94,48 @@ import XCTest
         swipe(0.02, 0.5, 0.8, 0.5)
         XCTAssertTrue(look.waitForExistence(timeout: 5), "swiped from the side, it goes back")
     }
+
+    /// The widget, put on the Home Screen by hand: it shows the playing song, and its keys work.
+    func testTheWidget() {
+        start("list:0;wait:3")
+        XCTAssertTrue(thing("mini").waitForExistence(timeout: 60))
+        sleep(4)
+        XCUIDevice.shared.press(.home)
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        sleep(2)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.2)
+        sleep(1)
+        shot("home-edit")
+        let edit = home.buttons["Edit"]
+        if edit.waitForExistence(timeout: 5) { edit.tap(); sleep(1) }
+        let add = home.buttons["Add Widget"].exists ? home.buttons["Add Widget"] : home.buttons["Add widget"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "widgets can be added")
+        add.tap()
+        let find = home.searchFields.firstMatch
+        XCTAssertTrue(find.waitForExistence(timeout: 8))
+        find.tap()
+        find.typeText("Yield")
+        sleep(2)
+        shot("widget-search")
+        let mine = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Yield' AND elementType != %d AND elementType != %d", XCUIElement.ElementType.searchField.rawValue, XCUIElement.ElementType.icon.rawValue))
+        for i in 0..<min(mine.count, 6) where mine.element(boundBy: i).isHittable { mine.element(boundBy: i).tap(); sleep(2); if home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.exists { break } }
+        shot("widget-small")
+        home.swipeLeft()
+        sleep(1)
+        shot("widget-medium")
+        let put = home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch
+        XCTAssertTrue(put.exists, "it's in the list of widgets")
+        put.tap()
+        sleep(2)
+        if home.buttons["Done"].exists { home.buttons["Done"].tap() } else { XCUIDevice.shared.press(.home) }
+        sleep(3)
+        shot("widget-playing")
+        for (key, name) in [("Play or pause", "widget-paused"), ("Play or pause", "widget-resumed"), ("Next song", "widget-next")] {
+            let b = home.buttons[key].firstMatch
+            XCTAssertTrue(b.waitForExistence(timeout: 5), "it has a key for \(key)")
+            if b.exists { b.tap() }
+            sleep(4)
+            shot(name)
+        }
+    }
 }
