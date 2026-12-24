@@ -3,16 +3,17 @@
 # SPDX-License-Identifier: LicenseRef-Yield-1.0
 #
 # A build computer that stays for a while: it builds Yield, takes the pictures scripts/show.txt asks for, sends them to the branch "mac-shows",
-# and does it again when something new was pushed. A line "stop" in show.txt sends it home.   bench.sh <minutes to stay>
+# and does it again when something new was pushed. A line "stop" in show.txt sends it home.   bench.sh <minutes to stay> [name]
+# With a name it's one of several: it does what scripts/show-<name>.txt says, and sends it to "mac-shows-<name>".
 set -uo pipefail
-END=$((SECONDS + 60 * ${1:-15})); ROOT="$PWD"; . scripts/phone.sh
+END=$((SECONDS + 60 * ${1:-15})); AS="${2:+-$2}"; ROOT="$PWD"; . scripts/phone.sh
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
 note() { echo "[$((SECONDS / 60)):$(printf %02d $((SECONDS % 60)))] $*" | tee -a "$OUT/says.txt"; }
 send() {
   local d f j; d="$(mktemp -d)"; cp "$OUT"/*.txt "$d/" 2>/dev/null
   for f in "$OUT"/*.png; do [ -f "$f" ] || continue; j="${f%.png}.jpg"; [ -f "$j" ] || sips -s format jpeg -s formatOptions 82 -Z 1500 "$f" --out "$j" > /dev/null 2>&1; done
   cp "$OUT"/*.jpg "$OUT"/*.mp4 "$d/" 2>/dev/null
-  (cd "$d" && git init -q && git add . && git -c user.name=mac -c user.email=mac@localhost commit -qm "$(git -C "$ROOT" rev-parse --short HEAD)" && git push -qf "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/mac-shows)
+  (cd "$d" && git init -q && git add . && git -c user.name=mac -c user.email=mac@localhost commit -qm "$(git -C "$ROOT" rev-parse --short HEAD)" && git push -qf "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/mac-shows$AS")
 }
 defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
 UDID=$(pick 2> .phone); PHONE=$(cat .phone); [ -n "$UDID" ] || { echo "no iPhone simulator"; exit 1; }
@@ -34,7 +35,7 @@ while :; do
         if [ "$name" = touch ]; then touch_it $what 2>&1 | tee -a "$OUT/says.txt"; else run "$name" "$what" 2>&1 | tee -a "$OUT/says.txt"; fi
         crashes "$START" >> "$OUT/says.txt" 2>&1; START="$(mktemp)"
         send
-      done 3< <(cat scripts/show.txt)
+      done 3< <(cat "scripts/show$AS.txt")
       # And what it looks like among the other apps.
       [ -n "$newer" ] || { xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1; sleep 2; }; [ -n "$newer" ] || xcrun simctl io "$UDID" screenshot "$OUT/icon.png" >/dev/null 2>&1
       note "all shown"
@@ -42,6 +43,6 @@ while :; do
   else note "not built"; grep -E "error:|fatal" build-sim.log | sort -u | head -60 >> "$OUT/says.txt"; tail -25 build-sim.log > "$OUT/build.txt"; fi
   send
   while [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ]; do [ $SECONDS -ge $END ] && exit 0; sleep 3; done
-  git pull -q origin main; grep -q "^stop" scripts/show.txt && exit 0
-  exec bash scripts/bench.sh $(((END - SECONDS) / 60)) # (this may be new too)
+  git pull -q origin main; grep -q "^stop" "scripts/show$AS.txt" && exit 0
+  exec bash scripts/bench.sh $(((END - SECONDS) / 60)) "${AS#-}" # (this may be new too)
 done

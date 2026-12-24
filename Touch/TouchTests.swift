@@ -1,12 +1,25 @@
 // SPDX-FileCopyrightText: 2026 YesD3v
 // SPDX-License-Identifier: LicenseRef-Yield-1.0
 
+import ObjectiveC
 import XCTest
+
+/// The test tool waits after each touch until nothing on the screen moves any more, and in Yield something always does. So it doesn't wait.
+private enum Hurry {
+    static let up: Void = {
+        guard let c: AnyClass = NSClassFromString("XCUIApplicationProcess") else { return }
+        for name in ["waitForQuiescenceIncludingAnimationsIdle:", "waitForQuiescenceIncludingAnimationsIdle:isPreEvent:"] {
+            guard let m = class_getInstanceMethod(c, NSSelectorFromString(name)) else { continue }
+            if name.hasSuffix("isPreEvent:") { let f: @convention(block) (AnyObject, Bool, Bool) -> Void = { _, _, _ in }; method_setImplementation(m, imp_implementationWithBlock(f)) }
+            else { let f: @convention(block) (AnyObject, Bool) -> Void = { _, _ in }; method_setImplementation(m, imp_implementationWithBlock(f)) }
+        }
+    }()
+}
 
 /// A finger on the screen: what's swiped has to move and not open, what's tapped has to open, and the player has to come down from anywhere.
 @MainActor final class TouchTests: XCTestCase {
     private var y = XCUIApplication()
-    override func setUp() async throws { continueAfterFailure = true }
+    override func setUp() async throws { continueAfterFailure = true; Hurry.up }
 
     private func start(_ what: String) {
         y = XCUIApplication()

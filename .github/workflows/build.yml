@@ -83,7 +83,7 @@ jobs:
       - name: Bench
         if: inputs.what == 'bench'
         env: { GITHUB_TOKEN: "${{ github.token }}" }
-        run: bash scripts/bench.sh "${{ inputs.stay }}"
+        run: bash scripts/bench.sh "${{ inputs.stay }}" "${{ inputs.try }}"
 
       - name: Project
         if: inputs.what != 'check' && inputs.what != 'bench'
