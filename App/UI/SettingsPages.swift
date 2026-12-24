@@ -134,7 +134,7 @@ struct LyricsRows: View {
         let s = app.set, l = s.lyrics, some = deck.current != nil && !verses.lines.isEmpty
         Board("How they look") {
             SlideRow("textformat.size", "Text size", "", l.size, 60...160, 5) { "\(Int($0))%" } set: { v in app.change { $0.lyrics.size = v } }
-            SlideRow("text.line.spacing", "Distance between lines", "", l.gap, 20...300, 5) { "\(Int($0))%" } set: { v in app.change { $0.lyrics.gap = v } }
+            SlideRow("arrow.up.and.down.text.horizontal", "Distance between lines", "", l.gap, 20...300, 5) { "\(Int($0))%" } set: { v in app.change { $0.lyrics.gap = v } }
             SlideRow("drop.halffull", "Blur", "On the lines not being sung", l.blur, 0...200, 5) { "\(Int($0))%" } set: { v in app.change { $0.lyrics.blur = v } }
             SwitchRow("eye.slash", "Hide the buttons while you read", "A tap brings them back", s.barHides) { v in app.change { $0.barHides = v } }
             SlideRow("clock", "They stay for", "", s.barSeconds, 1...15, 0.5) { tf("{0} s", String(format: "%.1f", $0)) } set: { v in app.change { $0.barSeconds = v } }.only(s.barHides)

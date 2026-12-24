@@ -142,6 +142,14 @@ struct Looks {
         let m = mood(square(0xFF2040E0))
         #expect(m.nine.count == 9 && m.nine[4].b > m.nine[4].r && m.nine.allSatisfy { hslOf($0).l <= 0.481 }, "dark enough for white words")
     }
+    @Test func dotsAreAsBrightAsThePicture() {
+        // Dark on the left, bright on the right, and the ground darker further down.
+        let p = Covers.dotted(198, 360) { u, _ in u }
+        func bright(_ x: Range<Int>, _ y: Range<Int>) -> Double { var sum = 0.0; for j in y { for i in x { let (r, g, b) = p.rgb(j * p.w + i); sum += Double(r + g + b) } }; return sum / Double(x.count * y.count) }
+        let q = p.w / 4
+        #expect(bright(3 * q..<p.w, 0..<q) > 1.4 * bright(0..<q, 0..<q) && bright(0..<q, 0..<q) > bright(0..<q, p.h - q..<p.h))
+        #expect(Set(p.data).count > 400)
+    }
     @Test func coversAreMade() {
         for s in 0..<Presets.STYLES { let p = Presets.paint(s, 212, false, 64); #expect(p.data.count == 4096 && Set(p.data).count > 40, "style \(s) shows something") }
         #expect(Covers.mix(nil, 30, 300).w == 300 && Covers.list("PLx", false, 300).data == Covers.list("PLx", false, 300).data)

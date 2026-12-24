@@ -328,7 +328,7 @@ struct SwitchRow: View {
     @Environment(\.look) private var p
     init(_ icon: String, _ title: String, _ about: String, _ on: Bool, set: @escaping (Bool) -> Void) { self.icon = icon; self.title = title; self.about = about; self.on = on; self.set = set }
     var body: some View {
-        SetRow(icon, t(title), about.isEmpty ? "" : t(about)) { Toggle(t(title), isOn: Binding(get: { on }, set: set)).labelsHidden().tint(p.glass ? .green : p.accent) }.onTapGesture { set(!on) }
+        SetRow(icon, t(title), about.isEmpty ? "" : t(about)) { Toggle(t(title), isOn: Binding(get: { on }, set: set)).labelsHidden().tint(p.lit) }.onTapGesture { set(!on) }
     }
 }
 

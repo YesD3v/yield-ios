@@ -61,6 +61,7 @@ import SwiftUI
         case "seek": deck.seek(Double(v) ?? 0)
         case "skip": deck.skip(byHand: true)
         case "say": app.done(v)
+        case "symbols": for n in v.cut(",") where UIImage(systemName: n) == nil { print("yield: no symbol \(n)") }
         case "work": _ = app.working(v)
         case "fail": app.fail(v)
         // Where the song is, how it's made and what's heard, a few times: it has to move on evenly.
