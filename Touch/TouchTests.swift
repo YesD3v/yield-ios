@@ -65,7 +65,7 @@ private enum Hurry {
         swipe(0.8, at, 0.15, at)
         sleep(1)
         XCTAssertFalse(isPage, "swiped, nothing opens")
-        XCTAssertFalse(mix.exists && mix.isHittable, "one swipe goes on by more than a tile")
+        XCTAssertTrue(!mix.exists || mix.frame.maxX < 10, "one swipe goes on by more than a tile")
         shot("row")
         swipe(0.5, 0.75, 0.5, 0.3)
         sleep(1)

@@ -132,7 +132,8 @@ private struct Deck: View {
                     let n = Int(x.rounded()).clamped(0, spots.count - 1)
                     if n != now { now = n }
                 }
-                .accessibilityIdentifier("deck")
+                // (In front of all the covers, whichever of them is on top.)
+                .zIndex(1000).accessibilityIdentifier("deck")
             }
         }
     }
@@ -146,7 +147,7 @@ private struct Deck: View {
         let gone: CGFloat = min(d, 0) * (left + side + 30), x: CGFloat = left + side * (1 + beyond) - side * (1 + k) / 2 + gone
         return Cover(url: spots[i].tile.image, px: 800).overlay { Color.black.opacity(Double(shade)) }.frame(width: side, height: side).clipShape(.rect(cornerRadius: 24, style: .continuous)).flies("spot/\(i)", flight, radius: 24)
             .scaleEffect(k).shadow(color: .black.opacity(abs(d) < 1 ? 0.32 : 0), radius: 16, y: 9).rotationEffect(.degrees(Double(min(d, 0)) * 5), anchor: .bottom).offset(x: x, y: 8)
-            .opacity(d > 2 ? Double(3 - d).clamped(0, 1) : 1).zIndex(Double(spots.count - i)).accessibilityHidden(true)
+            .opacity(d > 2 ? Double(3 - d).clamped(0, 1) : 1).zIndex(Double(spots.count - i)).allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
