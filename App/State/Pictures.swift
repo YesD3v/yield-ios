@@ -75,7 +75,10 @@ final class Pictures: @unchecked Sendable {
             x.draw(edge, in: CGRect(x: 0, y: 0, width: 16, height: 1))
             return true
         }
-        return ok ? stride(from: 0, to: 64, by: 4).reduce(0) { $0 + (0.3 * CGFloat(p[$1]) + 0.59 * CGFloat(p[$1 + 1]) + 0.11 * CGFloat(p[$1 + 2])) / 255 / 16 } : 1
+        if !ok { return 1 }
+        var sum: CGFloat = 0
+        for i in 0..<16 { let r = CGFloat(p[i * 4]), g = CGFloat(p[i * 4 + 1]), b = CGFloat(p[i * 4 + 2]); sum += 0.3 * r + 0.59 * g + 0.11 * b }
+        return sum / (16 * 255)
     }
 
     static func size() -> Int { folderSize(dir) }
