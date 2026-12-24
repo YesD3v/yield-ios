@@ -140,7 +140,8 @@ final class Pour: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     static let shared = Pour()
     private struct Job { let accept: (Int) -> Bool; let take: (Data) -> Bool; let done: CheckedContinuation<Void, Error>; var why: Trouble? }
     private let jobs = Guarded<[Int: Job]>([:])
-    private lazy var session: URLSession = { let q = OperationQueue(); q.maxConcurrentOperationCount = 4; return URLSession(configuration: Net.plain(), delegate: self, delegateQueue: q) }()
+    // (One at a time: on more lanes, two pieces of a file can change places.)
+    private lazy var session: URLSession = { let q = OperationQueue(); q.maxConcurrentOperationCount = 1; return URLSession(configuration: Net.plain(), delegate: self, delegateQueue: q) }()
 
     /// `accept` is asked about the answer's number, `take` gets each piece and says whether it wants more.
     func run(_ r: URLRequest, accept: @escaping (Int) -> Bool, take: @escaping (Data) -> Bool) async throws {
