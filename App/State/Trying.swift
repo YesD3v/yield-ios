@@ -24,10 +24,11 @@ import SwiftUI
         switch what {
         case "wait": try? await Task.sleep(for: .seconds(Double(v) ?? 1))
         // The computer takes a picture when it reads this, and says so with a file.
-        case "shot":
+        // ("film" starts a film, and "cut" ends it.)
+        case "shot", "film", "cut":
             let took = FileManager.default.temporaryDirectory.appendingPathComponent("took")
             try? FileManager.default.removeItem(at: took)
-            print("yield: shot \(v)")
+            print("yield: \(what) \(v)")
             for _ in 0..<2400 { if FileManager.default.fileExists(atPath: took.path) { break }; try? await Task.sleep(for: .milliseconds(50)) }
         case "page": app.go(.setting(v), name: v)
         case "shelf": app.go(.shelf(v, here: false))

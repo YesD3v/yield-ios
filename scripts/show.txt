@@ -1,3 +1,4 @@
-light|set:Look=glass;set:LookColorMode=cover;set:BackdropMode=album;set:LightMode=light;wait:1;list:0;wait:2;mine:Late nights;wait:3;shot:playlist;artist:The Weeknd;wait:6;shot:artist;liked;wait:2;shot:liked;player:1;wait:6;shot:bare;close;set:LightMode=dark
-more|query:daft punk;wait:5;shot:results;sheet:list;wait:2;shot:new-list;sheet:update;wait:2;shot:update;sheet:theme;wait:2;shot:theme;sheet:sections;wait:2;shot:sections;close;list:0;wait:1;player:0;sheet:credits;wait:4;shot:credits;sheet:wrong;wait:4;shot:wrong;sheet:words;wait:2;shot:words
-shelves|shelf:artists;wait:4;shot:artists;shelf:albums;wait:2;shot:albums;shelf:songs;wait:2;shot:songs;shelf:downloads;wait:2;shot:downloads;page:license;wait:1;shot:license;page:log;wait:1;shot:log;page:local;wait:1;shot:local
+touch|
+film|list:0;wait:1;player:1;seek:12;film:lyrics;wait:14;cut;player:0;wait:1;film:buttons;play;wait:2;play;wait:2;play;wait:1;play;wait:2;cut
+look|list:0;wait:2;player:0;wait:2;shot:player;player:1;wait:6;shot:lyrics;close;tab:explore;wait:4;shot:explore;tab:library;wait:1;shot:library;page:;wait:2;shot:settings;page:playback;wait:2;shot:playback;page:license;wait:1;shot:license
+light|set:Look=glass;set:LookColorMode=cover;set:BackdropMode=album;set:LightMode=light;wait:1;list:0;wait:2;mine:Late nights;wait:3;shot:playlist;artist:The Weeknd;wait:6;shot:artist;tab:library;wait:1;shot:library;page:;wait:2;shot:settings;set:LightMode=dark

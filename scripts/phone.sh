@@ -36,12 +36,14 @@ run() {
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1
   local start=$SECONDS raw DATA; raw="$(mktemp)"; DATA="$(xcrun simctl get_app_container "$UDID" "$ID" data)"
   xcrun simctl launch --console-pty "$UDID" "$ID" -try "$2" > "$raw" 2>&1 & local p=$!
-  local n=0 line
+  local n=0 line film=0
   while [ $((SECONDS - start)) -lt "${3:-150}" ]; do
     while IFS= read -r line; do
       n=$((n + 1)); line="${line%$'\r'}"; printf '%s\n' "$line" >> "$OUT/$1.txt"
       case "$line" in
         "yield: shot "*) xcrun simctl io "$UDID" screenshot "$OUT/$1-${line#yield: shot }.png" >/dev/null 2>&1; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took"; echo "  ${line#yield: shot }";;
+        "yield: film "*) xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$1-${line#yield: film }.mp4" >/dev/null 2>&1 & film=$!; sleep 1.5; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took";;
+        "yield: cut"*) kill -INT "$film" 2>/dev/null; wait "$film" 2>/dev/null; touch "$DATA/tmp/took"; echo "  filmed";;
         "yield: tried"*) break 2;;
         *rror*|*"yield: clock"*|*atal*) echo "  $line";;
       esac
@@ -51,6 +53,27 @@ run() {
   done
   echo "  took $((SECONDS - start)) s"
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1; kill $p 2>/dev/null; wait $p 2>/dev/null
+}
+# The tests that touch the screen (Touch/), filmed; what came of them, and the pictures they took.   touch_it [TouchTests/testOne ...]
+touch_it() {
+  echo "== touch"
+  local r="$OUT/touch.xcresult" d film only=() one; d="$(mktemp -d)"
+  for one in "$@"; do only+=("-only-testing:Touch/$one"); done
+  xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1
+  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/touch.mp4" >/dev/null 2>&1 & film=$!
+  xcodebuild test -project Yield.xcodeproj -scheme Touch -destination "id=$UDID" -derivedDataPath build-sim -resultBundlePath "$r" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${only[@]+"${only[@]}"} > "$OUT/touch.log" 2>&1
+  kill -INT $film 2>/dev/null; wait $film 2>/dev/null
+  grep -E "Test Case .*(passed|failed)|error: |Assertion|fatal" "$OUT/touch.log" | sed "s#$PWD/##" | sort -u | head -60
+  xcrun xcresulttool export attachments --path "$r" --output-path "$d" > /dev/null 2>&1
+  python3 - "$d" "$OUT" <<'P'
+import json, os, re, shutil, sys
+d, out = sys.argv[1:]
+m = os.path.join(d, "manifest.json")
+for t in json.load(open(m)) if os.path.exists(m) else []:
+    for a in t.get("attachments", []):
+        n = re.sub(r"_\d+_[0-9A-F-]{36}", "", a.get("suggestedHumanReadableName", a["exportedFileName"]))
+        if n.endswith(".png"): shutil.copy(os.path.join(d, a["exportedFileName"]), os.path.join(out, "touch-" + re.sub(r"[^A-Za-z0-9.-]+", "-", n)))
+P
 }
 # Why it closed: the reports that are newer than this file, in short.
 crashes() {
