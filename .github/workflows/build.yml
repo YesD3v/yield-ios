@@ -88,6 +88,7 @@ jobs:
       - name: Project
         if: inputs.what != 'check' && inputs.what != 'bench'
         run: |
+          git pull -q origin main; git log -1 --format="%h %s" # (it may have waited in line for long)
           curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o /tmp/x.zip && unzip -qo /tmp/x.zip -d /tmp || brew install xcodegen > /dev/null
           export PATH="/tmp/xcodegen/bin:$PATH"
           xcodegen generate
