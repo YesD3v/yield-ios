@@ -18,7 +18,7 @@ final class Starter: NSObject, UIApplicationDelegate {
         return true
     }
     func applicationDidReceiveMemoryWarning(_ a: UIApplication) { Pictures.shared.forget() }
-    func applicationWillTerminate(_ a: UIApplication) { deck.save(); Store.settle() }
+    func applicationWillTerminate(_ a: UIApplication) { outside.close(); deck.save(); Store.settle() }
 }
 
 struct Root: View {
@@ -36,7 +36,6 @@ struct Root: View {
             .preferredColorScheme(mode == "light" ? .light : mode == "windows" ? nil : .dark)
             // The background is made of what's open, or of what plays.
             .onChange(of: "\(shown ?? "") \(deck.current?.key ?? "") \(app.coversFound)", initial: true) { app.backdrop(shown) }
-            .onChange(of: app.moodOf) { outside.show() }
             .onChange(of: "\(system) \(app.moodOf) \(app.set.look) \(app.set.lookColorMode) \(app.set.lookColor) \(mode)", initial: true) { theme.follow(system) }
             .onChange(of: phase) { _, now in
                 Engine.shared.far = now == .background
