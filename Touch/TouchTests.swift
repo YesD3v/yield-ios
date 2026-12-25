@@ -91,8 +91,7 @@ private enum Hurry {
         XCTAssertTrue(thing("mini").exists && thing("mini").label != was, "tapped, it plays")
         shot("plays")
         swipe(0.01, 0.5, 0.8, 0.5)
-        sleep(1)
-        XCTAssertFalse(isPage, "swiped from the side, it goes back")
+        XCTAssertTrue(thing("page").waitForNonExistence(timeout: 8), "swiped from the side, it goes back")
     }
 
     /// (The song plays again and again, so that it only changes if somebody pressed something.)
@@ -103,8 +102,7 @@ private enum Hurry {
         let was = thing("song").label
         for (name, x, from) in places {
             swipe(x, from, x, min(from + 0.42, 0.995))
-            sleep(1)
-            XCTAssertFalse(thing("player").exists, "pulled down from \(name), it closes")
+            XCTAssertTrue(thing("player").waitForNonExistence(timeout: 8), "pulled down from \(name), it closes")
             shot("closed from \(name)")
             thing("mini").tap()
             XCTAssertTrue(thing("player").waitForExistence(timeout: 5), "and a tap opens it again")
@@ -131,8 +129,7 @@ private enum Hurry {
         XCTAssertTrue(thing("player").exists, "scrolled back, they stay")
         shot("scrolled back")
         swipe(0.45, 0.125, 0.45, 0.55)
-        sleep(1)
-        XCTAssertFalse(thing("player").exists, "pulled down from above them, it closes")
+        XCTAssertTrue(thing("player").waitForNonExistence(timeout: 8), "pulled down from above them, it closes")
         shot("closed")
     }
 
