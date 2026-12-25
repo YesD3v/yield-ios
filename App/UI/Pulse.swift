@@ -225,9 +225,10 @@ private struct Living: View {
     private static let SMALL: CGFloat = 8
 
     var body: some View {
+        // (A little larger than the place it's for: its own edge gets soft too when it's enlarged, and that mustn't be seen.)
         GeometryReader { g in
-            small.frame(width: g.size.width / Living.SMALL, height: g.size.height / Living.SMALL).background(p.window).drawingGroup(opaque: true)
-                .scaleEffect(Living.SMALL, anchor: .topLeading)
+            small.frame(width: g.size.width / Living.SMALL + 2, height: g.size.height / Living.SMALL + 2).background(p.window).drawingGroup(opaque: true)
+                .scaleEffect(Living.SMALL, anchor: .topLeading).offset(x: -Living.SMALL, y: -Living.SMALL)
         }
     }
 
