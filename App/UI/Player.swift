@@ -19,16 +19,15 @@ struct Player: View {
                 let side = max(min(w - 52, room - 12), 120) * (app.set.coverSize / 100).clamped(0.5, 1)
                 let at = mode == 0 ? CGRect(x: (w - side) / 2, y: 30 + (room - side) / 2, width: side, height: side) : CGRect(x: 22, y: 26, width: 54, height: 54)
                 ZStack(alignment: .topLeading) {
-                    if mode == 1, !without("lyrics") { VersesView(low: chrome ? tools : 24, edges: g.safeAreaInsets) { show in touched += 1; if chrome != show { withAnimation(.smooth(duration: show ? 0.26 : 0.5)) { chrome = show } } }.padding(.top, 92).transition(.opacity.combined(with: .offset(y: 40))) }
+                    if mode == 1 { VersesView(low: chrome ? tools : 24) { show in touched += 1; if chrome != show { withAnimation(.smooth(duration: show ? 0.26 : 0.5)) { chrome = show } } }.padding(.top, 92).transition(.opacity.combined(with: .offset(y: 40))) }
                     if mode == 2 { QueueView(low: tools).padding(.top, 92).transition(.opacity.combined(with: .offset(y: 40))) }
                     if mode != 0 { small(s).padding(.leading, 88).padding(.trailing, 12).frame(height: 54).padding(.top, 26).transition(.opacity.combined(with: .offset(y: 24))) }
                     BigCover(song: s, at: at, mode: mode)
                     Capsule().fill(p.text.opacity(0.3)).frame(width: 38, height: 5).frame(maxWidth: .infinity).padding(.top, 6).onTapGesture { app.player = false }.accessibilityLabel(t("Close")).accessibilityAddTraits(.isButton)
-                    if !without("controls") { Controls(song: s, mode: mode) { touched += 1 }.padding(.horizontal, 24).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 4)
-                        .opacity(chrome ? 1 : 0).offset(y: chrome ? 0 : 46).allowsHitTesting(chrome).simultaneousGesture(TapGesture().onEnded { if mode == 1 { touched += 1 } }) }
+                    Controls(song: s, mode: mode) { touched += 1 }.padding(.horizontal, 24).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 4)
+                        .opacity(chrome ? 1 : 0).offset(y: chrome ? 0 : 46).allowsHitTesting(chrome).simultaneousGesture(TapGesture().onEnded { if mode == 1 { touched += 1 } })
                     if app.set.showStats { StatsNote().padding(.top, mode == 0 ? 30 : 90).padding(.leading, 14).allowsHitTesting(false) }
                 }
-                .coordinateSpace(.named("player"))
             }
         }
         .background { Backdrop(player: true) }.accessibilityElement(children: .contain).accessibilityIdentifier("player").sensoryFeedback(.selection, trigger: mode)

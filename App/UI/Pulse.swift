@@ -198,11 +198,6 @@ struct Backdrop: View {
     var player = false
     /// While it's covered it doesn't move.
     var still = false
-    var body: some View { Ground(player: player, still: still).ignoresSafeArea().accessibilityHidden(true) }
-}
-/// The background itself, as large as it's told to be.
-struct Ground: View {
-    var player = false, still = false
     @Environment(\.look) private var p
 
     var body: some View {
@@ -210,7 +205,7 @@ struct Ground: View {
         Group {
             if without("mesh") { Color.clear } else if s.halftone { Wash(player: player) } else if s.backdropMode == "color" { twoColors(s) } else { Living(player: player, still: still || !s.backdropMotion) }
         }
-        .background(p.window)
+        .background(p.window).ignoresSafeArea().accessibilityHidden(true)
     }
 
     private func twoColors(_ s: Settings) -> some View {

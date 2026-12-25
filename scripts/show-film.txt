@@ -1,8 +1,6 @@
-touch-below|TouchTests/testThePlayerComesDownFromBelow
 touch-sung|TouchTests/testTheLyricsAreSung
-touch-above|TouchTests/testThePlayerComesDownFromAbove
-touch-cover|TouchTests/testTheCoverIsSwiped
-touch-lyrics|TouchTests/testTheLyricsScroll
 touch-lists|TouchTests/testListsScroll
 touch-settings|TouchTests/testSettingsOpenAndClose
+touch-deck|TouchTests/testTheDeckIsSwiped
+touch-rows|TouchTests/testRowsRoll
 touch-widget|TouchTests/testTheWidget

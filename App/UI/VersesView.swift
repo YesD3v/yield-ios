@@ -10,7 +10,7 @@ private let ANCHOR = UnitPoint(x: 0, y: 0.2)
 /// The song's lyrics, lit as they're sung; the lines around it are out of focus. A tap on one goes there.
 struct VersesView: View {
     /// How much of its lower end is under the buttons.
-    let low: CGFloat, edges: EdgeInsets
+    let low: CGFloat
     /// The buttons may come, or go.
     let bars: (Bool) -> Void
     @State private var at = ScrollPosition(idType: Int.self)
@@ -44,7 +44,7 @@ struct VersesView: View {
                                 .equatable()
                                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall.all[i] = $0 }
                                 // Each line sets off a little later than the one before it.
-                                .keyframeAnimator(initialValue: CGFloat(0), trigger: without("keys") ? 0 : jump.number) { v, y in v.offset(y: y) } keyframes: { _ in
+                                .keyframeAnimator(initialValue: CGFloat(0), trigger: jump.number) { v, y in v.offset(y: y) } keyframes: { _ in
                                     let rank = CGFloat(jump.by > 0 ? min(max(i - focus, 0), 6) : min(max(focus - i, 0), 6)), far = jump.by * min(rank * 0.13, 0.6)
                                     CubicKeyframe(far, duration: 0.16)
                                     SpringKeyframe(0, duration: 0.7, spring: Spring(duration: 0.5, bounce: 0.12))
@@ -71,7 +71,7 @@ struct VersesView: View {
         }
         .animation(.smooth(duration: 0.4), value: lines.isEmpty)
         // They come up out of nothing at both ends.
-        .modifier(Ends(low: low, edges: edges))
+        .mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 36); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 90); Color.clear.frame(height: max(low - 40, 0)) } }
         .onChange(of: lines) { active = -1; focus = -1; held = false; tall.all = [:] }
         .onAppear { let (a, f) = Follower.find(lines, now); active = a; focus = f; if f >= 0 { at.scrollTo(id: f, anchor: ANCHOR) } }
     }
@@ -91,38 +91,6 @@ struct VersesView: View {
     }
 }
 
-/// The lines come out of nothing at both ends: more and more of the background lies over them there. (A mask over the lines would look the same,
-/// but for that the phone has to put all of them together in a picture of its own first, again and again.)
-private struct Ends: ViewModifier {
-    let low: CGFloat
-    /// How much of the screen there is above and under the player's own place.
-    let edges: EdgeInsets
-    func body(content: Content) -> some View {
-        GeometryReader { g in
-            let cut = max(low - 40, 0)
-            if without("veil") { content.mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 36); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 90); Color.clear.frame(height: cut) } } } else {
-                content.frame(width: g.size.width, height: g.size.height).frame(height: max(g.size.height - cut, 0), alignment: .top).clipped()
-                    .overlay(alignment: .top) { Veil(edges: edges, full: .top).frame(height: 36) }
-                    .overlay(alignment: .bottom) { Veil(edges: edges, full: .bottom).frame(height: 90) }
-            }
-        }
-    }
-}
-/// A piece of the player's background, right where it is behind it, that lets less and less through towards one side.
-private struct Veil: View {
-    let edges: EdgeInsets, full: UnitPoint
-    var body: some View {
-        GeometryReader { g in
-            if let b = g.bounds(of: .named("player")) {
-                Ground(player: true).frame(width: b.width + edges.leading + edges.trailing, height: b.height + edges.top + edges.bottom).offset(x: b.minX - edges.leading, y: b.minY - edges.top)
-                    .frame(width: g.size.width, height: g.size.height, alignment: .topLeading).clipped()
-            }
-        }
-        .mask { LinearGradient(colors: [.black, .clear], startPoint: full, endPoint: full == .top ? .bottom : .top) }
-        .allowsHitTesting(false).accessibilityHidden(true)
-    }
-}
-
 /// Looks which line it is, often enough that nobody notices it's looking.
 private struct Follower: View {
     let lines: [Line], active: Int, focus: Int, found: (Int, Int) -> Void
@@ -133,7 +101,7 @@ private struct Follower: View {
         return (at >= 0 && lines[at].ends.map { now > $0 + 1.2 } == true ? -1 : at, at)
     }
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !deck.playing && app.scrub == nil || without("follow"))) { t in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !deck.playing && app.scrub == nil)) { t in
             Color.clear.onChange(of: t.date) { look() }
         }
         .onChange(of: deck.jumps) { look() }.onChange(of: app.scrub) { look() }
@@ -221,7 +189,7 @@ private struct Sweep: @unchecked Sendable {
 private struct Soft: ViewModifier {
     let radius: Double
     func body(content: Content) -> some View {
-        if radius < 0.01 { content } else if without("bake") { content.blur(radius: radius) } else { content.blur(radius: radius).padding(14).drawingGroup().padding(-14) }
+        if radius < 0.01 { content } else { content.blur(radius: radius).padding(14).drawingGroup().padding(-14) }
     }
 }
 
@@ -235,7 +203,7 @@ private struct VerseRow: View, Equatable {
     nonisolated static func == (a: VerseRow, b: VerseRow) -> Bool { a.on == b.on && a.next == b.next && a.away == b.away && a.focused == b.focused && a.held == b.held && a.synced == b.synced && a.note == b.note && a.look == b.look && a.line == b.line }
 
     var body: some View {
-        let k = CGFloat(look.size / 100), (blur, seen) = sharpness, soft = blur * look.blur / 100, live = synced && (on || next || glows) || line.isBreak || without("rest")
+        let k = CGFloat(look.size / 100), (blur, seen) = sharpness, soft = blur * look.blur / 100, live = synced && (on || next || glows) || line.isBreak
         ZStack(alignment: .topLeading) {
             words(k, live: false).modifier(Soft(radius: live ? 0 : soft)).opacity(live ? 0 : 1).animation(.linear(duration: 0.14), value: live)
             if live { words(k, live: true).blur(radius: soft).transition(.opacity.animation(.linear(duration: 0.14))) }
@@ -296,7 +264,7 @@ private extension Sung {
         private static var ROOM: CGFloat { 18 }
 
         var body: some View {
-            TimelineView(.animation(paused: !moves || !deck.playing && app.scrub == nil || without("sweep"))) { frame in
+            TimelineView(.animation(paused: !moves || !deck.playing && app.scrub == nil)) { frame in
                 let _ = deck.jumps, sweep = Sweep(now: timed ? verses.clock(frame.date) : nil, light: light, words: words, dim: dim, rise: rise), layout = layout, at = at
                 Canvas(rendersAsynchronously: true) { c, _ in
                     c.translateBy(x: at.x + Drawn.ROOM, y: at.y + Drawn.ROOM)
@@ -312,7 +280,7 @@ private extension Sung {
 private struct Dots: View {
     let line: Line, on: Bool
     var body: some View {
-        TimelineView(.animation(paused: !on || !deck.playing && app.scrub == nil || without("dots"))) { frame in
+        TimelineView(.animation(paused: !on || !deck.playing && app.scrub == nil)) { frame in
             let from = line.time ?? 0, long = line.end - from, gone = verses.clock(frame.date) - from
             Canvas(rendersAsynchronously: true) { c, s in
                 let out = on ? smooth((long - gone) / 0.6) : 1, all = on ? min(smooth(gone / 0.35), out) : 1
