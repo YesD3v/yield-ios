@@ -42,13 +42,13 @@ run() {
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1
   local start=$SECONDS raw DATA; raw="$(mktemp)"; DATA="$(xcrun simctl get_app_container "$UDID" "$ID" data)"
   xcrun simctl launch --console-pty "$UDID" "$ID" -try "$2" > "$raw" 2>&1 & local p=$!
-  local n=0 line
+  local n=0 line looks=()
   while [ $((SECONDS - start)) -lt "${3:-150}" ]; do
     while IFS= read -r line; do
       n=$((n + 1)); line="${line%$'\r'}"; printf '%s\n' "$line" >> "$OUT/$1.txt"
       case "$line" in
         "yield: shot "*) limit 20 xcrun simctl io "$UDID" screenshot "$OUT/$1-${line#yield: shot }.png" >/dev/null 2>&1; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took"; echo "  ${line#yield: shot }";;
-        "yield: sample "*) set -- "$1" "$2" "${3:-150}" ${line#yield: sample }; sudo sample "$(pgrep -f 'Yield.app/Yield' | head -1)" "${5:-5}" 1 -mayDie -file "$OUT/$1-$4-sample.txt" > "$OUT/$1-$4-said.txt" 2>&1 & ;;
+        "yield: sample "*) set -- "$1" "$2" "${3:-150}" ${line#yield: sample }; sudo sample "$(pgrep -f 'Yield.app/Yield' | head -1)" "${5:-5}" 1 -mayDie -file "$OUT/$1-$4-sample.txt" > "$OUT/$1-$4-said.txt" 2>&1 & looks+=($!);;
         "yield: beat "*) echo "  ${line#yield: }";;
         "yield: tried"*) break 2;;
         *rror*|*"yield: clock"*|*atal*) echo "  $line";;
@@ -58,6 +58,8 @@ run() {
     sleep 0.15
   done
   echo "  took $((SECONDS - start)) s"
+  # (It takes its time to write down what it saw.)
+  for line in ${looks[@]+"${looks[@]}"}; do for _ in $(seq 60); do kill -0 "$line" 2>/dev/null || break; sleep 1; done; done
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1; kill $p 2>/dev/null; wait $p 2>/dev/null
 }
 # The tests that touch the screen (Touch/), filmed; what came of them, and the pictures they took.   touch_it <name> [TouchTests/testOne ...]
