@@ -34,6 +34,8 @@ open Yield.xcodeproj
 - `Core/` is everything that doesn't need a phone: finding and fetching songs, lyrics, links, recommendations, the covers Yield draws,
   taking files apart, the effects. `swift test` tests it, on Linux too.
 - `App/Sound` is the engine, `App/State` what Yield knows and does, `App/UI` what's on the screen.
+- `Widget/` is the widget with the song and its keys, `Shared/` what it and the app both know.
+- `Touch/` tests Yield with a finger on a simulator: what's swiped moves, what's tapped opens, and the player comes down from anywhere.
 - `.github/workflows/build.yml` builds the app without a Mac of your own, when it's started by hand.
 - `scripts/screens.sh` runs it on a simulator with a made-up library and takes pictures of its screens.
 
