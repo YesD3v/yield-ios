@@ -1,8 +1,4 @@
-glass|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;shot:home-glass;player:0;wait:3;player:2;wait:4;shot:queue-glass
-glass|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;tab:explore;wait:7;shot:explore-glass;kept:weeknd;wait:8;shot:artist-glass
-more|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;player:0;wait:3;sheet:sound;wait:3;tall;wait:4;shot:sound-glass;close;wait:1;eq:Electronic;page:equalizer;wait:5;shot:equalizer-glass;eq:
-halftone|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:1;seek:91;wait:7;shot:home-halftone;scroll:560;wait:4;shot:home-halftone-2;tab:library;wait:4;shot:library-halftone;mine:Late nights;wait:5;shot:playlist-halftone
-half2|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:0;seek:86;wait:7;player:1;wait:9;shot:lyrics-halftone;close;set:Look=glass
+halftone|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:1;seek:91;wait:7;scroll:605;wait:4;shot:home-halftone-2;set:Look=glass
 touch-menu|TouchTests/testTheMenu
 touch-widget|TouchTests/testTheWidget
 behind-widget|list:0;seek:86
