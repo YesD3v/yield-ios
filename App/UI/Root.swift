@@ -176,9 +176,11 @@ struct PlayRing: View {
     var body: some View {
         Button { deck.toggle() } label: {
             ZStack {
-                TimelineView(.animation(minimumInterval: 0.5, paused: !deck.playing)) { _ in
-                    let _ = deck.jumps, part = deck.length > 0 ? (deck.position / deck.length).clamped(0, 1) : 0
-                    ZStack { Circle().stroke(p.text.opacity(0.16), lineWidth: 2.2); Circle().trim(from: 0, to: part).stroke(p.accent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round)).rotationEffect(.degrees(-90)).animation(.linear(duration: 0.5), value: part) }
+                // (It goes on by less than a dot of the screen at a time, so it doesn't have to be animated in between: that would keep the phone
+                // drawing without a break, on every page.)
+                TimelineView(.animation(minimumInterval: 0.25, paused: !deck.playing)) { _ in
+                    let n = deck.jumps, part = deck.length > 0 ? (deck.position / deck.length).clamped(0, 1) : 0
+                    ZStack { Circle().stroke(p.text.opacity(0.16), lineWidth: 2.2); Circle().trim(from: 0, to: part).stroke(p.accent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round)).rotationEffect(.degrees(-90)).animation(.smooth(duration: 0.35), value: n) }
                 }
                 PlayState(size: size * 0.54, color: p.text)
             }

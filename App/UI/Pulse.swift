@@ -67,7 +67,8 @@ import SwiftUI
     var isMoving: Bool { deck.playing || deck.busy || life > 0 || still < 1.6 }
 }
 
-/// Draws with the music, as often as the screen does, and rests when nothing plays.
+/// Draws with the music, as often as the screen does, and rests when nothing plays. (What's drawn is drawn beside the main thread,
+/// `rendersAsynchronously`: there it would wait for the screen to take the picture before, and nothing could be scrolled or tapped meanwhile.)
 struct Beating<C: View>: View {
     @ViewBuilder let content: (Pulse) -> C
     @State private var rest = false
@@ -88,7 +89,7 @@ struct Flow: View {
         let style = app.set.homeVisual, a = p.ink, b = p.light ? RGB(0xFF17171B) : RGB(0xFFF2F2F5)
         Beating { pulse in
             let now = pulse.now
-            Canvas { c, s in switch style { case "bars": Flow.bars(c, s, now, a, b); case "dots": Flow.dots(c, s, now, a, b); default: Flow.lines(c, s, now, a, b) } }
+            Canvas(rendersAsynchronously: true) { c, s in switch style { case "bars": Flow.bars(c, s, now, a, b); case "dots": Flow.dots(c, s, now, a, b); default: Flow.lines(c, s, now, a, b) } }
         }
         .accessibilityHidden(true)
     }
@@ -149,7 +150,7 @@ struct PlayingMark: View {
         let ink = color ?? p.accent, style = app.set.playingMark
         Group {
             if style == "speaker" { Image(systemName: "speaker.wave.2.fill").font(.system(size: size * 0.72, weight: .semibold)).foregroundStyle(ink).symbolEffect(.variableColor.iterative, isActive: deck.playing) } else {
-                Beating { pulse in let now = pulse.now; Canvas { c, s in if style == "bars" { PlayingMark.bars(c, s, now, ink) } else { PlayingMark.wave(c, s, now, ink) } } }
+                Beating { pulse in let now = pulse.now; Canvas(rendersAsynchronously: true) { c, s in if style == "bars" { PlayingMark.bars(c, s, now, ink) } else { PlayingMark.wave(c, s, now, ink) } } }
             }
         }
         .frame(width: size, height: size).accessibilityLabel(t("Now playing"))
@@ -214,16 +215,26 @@ struct Backdrop: View {
     }
 }
 
-/// The cover's colors at nine places, wandering.
+/// The cover's colors at nine places, wandering. All of it is drawn into one small picture, and that's enlarged: it's soft anyway, and whatever
+/// moves in front of it makes the phone lay everything over each other again, so one plain picture there is a lot less work than four as large
+/// as the screen.
 private struct Living: View {
     let player: Bool, still: Bool
     @Environment(\.look) private var p
     @Environment(\.scenePhase) private var phase
+    private static let SMALL: CGFloat = 8
 
     var body: some View {
+        GeometryReader { g in
+            small.frame(width: g.size.width / Living.SMALL, height: g.size.height / Living.SMALL).background(p.window).drawingGroup(opaque: true)
+                .scaleEffect(Living.SMALL, anchor: .topLeading)
+        }
+    }
+
+    private var small: some View {
         let s = app.set, m = app.mood, light = p.light && !player, tint = s.backdropTint / 100, bright = s.backdropBrightness
         let nine: [Color] = (m?.nine ?? Array(repeating: RGB(0xFF1C1C21), count: 9).enumerated().map { $1.mix(.white, Float(8 - $0) * 0.006) }).map { Color($0) }
-        TimelineView(.animation(minimumInterval: 1 / 20, paused: still || phase != .active || without("motion"))) { t in
+        return TimelineView(.animation(minimumInterval: 1 / 20, paused: still || phase != .active || without("motion"))) { t in
             MeshGradient(width: 3, height: 3, points: Living.points(still ? 0 : t.date.timeIntervalSinceReferenceDate), colors: nine, smoothsColors: true)
         }
         .overlay { if let m { LinearGradient(colors: [m.a, m.c, m.b].map { Color($0).opacity(tint * 0.8) }, startPoint: .topLeading, endPoint: .bottomTrailing) } }

@@ -34,7 +34,7 @@ boot() {
 put() { limit 120 xcrun simctl install "$UDID" "$1" || limit 120 xcrun simctl install "$UDID" "$1"; }
 seed() {
   local d; d="$(xcrun simctl get_app_container "$UDID" "$ID" data)/Library/Application Support/Yield"
-  mkdir -p "$d/Offline"; cp "$HERE"/demo/*.json "$d/"; cp "$HERE"/demo/songs/* "$d/Offline/"
+  mkdir -p "$d/Offline"; cp "$HERE"/demo/*.json "$d/"; cp "$HERE"/demo/songs/* "$d/Offline/"; cp -R "$HERE"/demo/lyrics "$d/"
 }
 # Starts it with something to do (App/State/Trying.swift), and takes the pictures it asks for:  run <name> "tab:library;wait:1;shot:library" [seconds]
 run() {

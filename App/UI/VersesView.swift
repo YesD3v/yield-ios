@@ -245,7 +245,7 @@ private struct Dots: View {
     var body: some View {
         TimelineView(.animation(paused: !on || !deck.playing && app.scrub == nil)) { frame in
             let from = line.time ?? 0, long = line.end - from, gone = verses.clock(frame.date) - from
-            Canvas { c, s in
+            Canvas(rendersAsynchronously: true) { c, s in
                 let out = on ? smooth((long - gone) / 0.6) : 1, all = on ? min(smooth(gone / 0.35), out) : 1
                 Dots.draw(c, 2, s.height / 2, on ? (gone / max(long - 0.6, 0.1)).clamped(0, 1) * 3 : -9, on ? 0.6 + 0.4 * out : 1, all)
             }
@@ -262,5 +262,5 @@ private func smooth(_ x: Double) -> Double { let v = x.clamped(0, 1); return v *
 
 /// While they're looked for, the light goes across the dots again and again.
 private struct Waiting: View {
-    var body: some View { TimelineView(.animation) { t in Canvas { c, s in Dots.draw(c, 0, s.height / 2, (t.date.timeIntervalSinceReferenceDate * 0.85).truncatingRemainder(dividingBy: 1) * 4.6 - 0.8, 1, 1) } }.frame(width: 120, height: 40).accessibilityLabel(t("Looking for lyrics…")) }
+    var body: some View { TimelineView(.animation) { t in Canvas(rendersAsynchronously: true) { c, s in Dots.draw(c, 0, s.height / 2, (t.date.timeIntervalSinceReferenceDate * 0.85).truncatingRemainder(dividingBy: 1) * 4.6 - 0.8, 1, 1) } }.frame(width: 120, height: 40).accessibilityLabel(t("Looking for lyrics…")) }
 }
