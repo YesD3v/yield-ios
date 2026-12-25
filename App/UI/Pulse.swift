@@ -73,7 +73,7 @@ struct Beating<C: View>: View {
     @State private var rest = false
     var body: some View {
         let on = deck.playing || deck.busy
-        TimelineView(.animation(paused: rest)) { t in
+        TimelineView(.animation(paused: rest || without("beat"))) { t in
             let _ = Pulse.shared.step(t.date)
             content(Pulse.shared)
         }
@@ -202,7 +202,7 @@ struct Backdrop: View {
     var body: some View {
         let s = app.set
         Group {
-            if s.halftone { Wash(player: player) } else if s.backdropMode == "color" { twoColors(s) } else { Living(player: player, still: still || !s.backdropMotion) }
+            if without("mesh") { Color.clear } else if s.halftone { Wash(player: player) } else if s.backdropMode == "color" { twoColors(s) } else { Living(player: player, still: still || !s.backdropMotion) }
         }
         .background(p.window).ignoresSafeArea().accessibilityHidden(true)
     }
@@ -223,7 +223,7 @@ private struct Living: View {
     var body: some View {
         let s = app.set, m = app.mood, light = p.light && !player, tint = s.backdropTint / 100, bright = s.backdropBrightness
         let nine: [Color] = (m?.nine ?? Array(repeating: RGB(0xFF1C1C21), count: 9).enumerated().map { $1.mix(.white, Float(8 - $0) * 0.006) }).map { Color($0) }
-        TimelineView(.animation(minimumInterval: 1 / 20, paused: still || phase != .active)) { t in
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: still || phase != .active || without("motion"))) { t in
             MeshGradient(width: 3, height: 3, points: Living.points(still ? 0 : t.date.timeIntervalSinceReferenceDate), colors: nine, smoothsColors: true)
         }
         .overlay { if let m { LinearGradient(colors: [m.a, m.c, m.b].map { Color($0).opacity(tint * 0.8) }, startPoint: .topLeading, endPoint: .bottomTrailing) } }

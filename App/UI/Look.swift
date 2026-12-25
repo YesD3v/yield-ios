@@ -99,7 +99,7 @@ func heading(_ size: CGFloat) -> Font { type(size, 700, wide: 1.16) }
 extension View {
     /// A plate things stand on: real glass, or flat in Halftone.
     @ViewBuilder func plate<S: InsettableShape>(_ shape: S, _ p: Palette, tint: Color? = nil, touch: Bool = false, clear: Bool = false) -> some View {
-        if p.glass, !p.flat { glassEffect((clear ? Glass.clear : .regular).tint(tint).interactive(touch), in: shape) } else { background(tint ?? (p.glass ? p.card : p.group), in: shape) }
+        if p.glass, !p.flat, !without("glass") { glassEffect((clear ? Glass.clear : .regular).tint(tint).interactive(touch), in: shape) } else { background(tint ?? (p.glass ? p.card : p.group), in: shape) }
     }
     /// A large plate that's part of the page and scrolls with it. It looks like glass, but it's a color with light on its edge: what's behind it is
     /// soft by itself, and real glass of that size has to be worked out anew for every picture while it moves. The buttons that float are real.

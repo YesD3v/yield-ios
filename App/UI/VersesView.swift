@@ -71,7 +71,7 @@ struct VersesView: View {
         }
         .animation(.smooth(duration: 0.4), value: lines.isEmpty)
         // They come up out of nothing at both ends.
-        .mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 36); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 90); Color.clear.frame(height: max(low - 40, 0)) } }
+        .modifier(Ends(low: low))
         .onChange(of: lines) { active = -1; focus = -1; held = false; tall.all = [:] }
         .onAppear { let (a, f) = Follower.find(lines, now); active = a; focus = f; if f >= 0 { at.scrollTo(id: f, anchor: ANCHOR) } }
     }
@@ -88,6 +88,13 @@ struct VersesView: View {
         let near = was >= 0 && abs(f - was) < 12, (lo, hi) = (min(f, max(was, 0)), max(f, max(was, 0)))
         if near, app.scrub == nil { jump = (jump.number + 1, (lo..<hi).reduce(0) { $0 + (tall.all[$1] ?? 60) } * (f > was ? 1 : -1)) }
         withAnimation(app.scrub != nil ? .smooth(duration: 0.25) : .spring(duration: JUMP, bounce: 0.08)) { at.scrollTo(id: f, anchor: ANCHOR) }
+    }
+}
+
+private struct Ends: ViewModifier {
+    let low: CGFloat
+    func body(content: Content) -> some View {
+        if without("mask") { content } else { content.mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 36); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 90); Color.clear.frame(height: max(low - 40, 0)) } } }
     }
 }
 
@@ -205,7 +212,7 @@ private struct VerseRow: View, Equatable {
             }
         }
         .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true).padding(.vertical, 11 * CGFloat(look.gap / 100))
-        .scaleEffect(on || !synced ? 1 : 0.96, anchor: .leading).blur(radius: blur * look.blur / 100).opacity(seen).animation(.smooth(duration: 0.42), value: on).animation(.smooth(duration: 0.42), value: away).animation(.smooth(duration: 0.35), value: held)
+        .scaleEffect(on || !synced ? 1 : 0.96, anchor: .leading).blur(radius: without("blur") ? 0 : blur * look.blur / 100).opacity(seen).animation(.smooth(duration: 0.42), value: on).animation(.smooth(duration: 0.42), value: away).animation(.smooth(duration: 0.35), value: held)
         .task(id: on) { if on { rests = false } else if !rests { try? await Task.sleep(for: .seconds(0.9)); if !Task.isCancelled { rests = true } } }
         .accessibilityElement().accessibilityLabel(line.text)
     }
@@ -225,7 +232,7 @@ private struct VerseRow: View, Equatable {
         let text = words.enumerated().reduce(Text("")) { $0 + Text($1.element.row && $1.offset > 0 ? "\n" : "") + Text($1.element.text).customAttribute(Which(word: $1.offset)) }.font(type(size, weight)).foregroundStyle(p.glass || !synced ? Color.white : p.accent)
         let timed = synced && line.wordTimed
         // It's the same words all along, before, while and after they're sung, so the light comes and goes without a cut.
-        return TimelineView(.animation(paused: !timed || rests || !deck.playing && app.scrub == nil)) { frame in
+        return TimelineView(.animation(paused: !timed || rests || !deck.playing && app.scrub == nil || without("sweep"))) { frame in
             let _ = deck.jumps
             text.textRenderer(Sweep(now: timed ? verses.clock(frame.date) : nil, light: on || !synced ? 1 : 0, words: words, dim: dim, rise: size * 0.1)).animation(.easeOut(duration: on ? 0.3 : 0.75), value: on)
         }

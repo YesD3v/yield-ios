@@ -3,6 +3,15 @@
 
 import SwiftUI
 
+/// Is this part of the drawing left out? Only while it's looked for what's heavy ("cut:blur,glass"), and never in a released version.
+#if DEBUG
+@MainActor @Observable private final class Cuts { var all: Set<String> = [] }
+@MainActor private let cuts = Cuts()
+@MainActor func without(_ what: String) -> Bool { cuts.all.contains(what) }
+#else
+@inline(__always) func without(_ what: String) -> Bool { false }
+#endif
+
 /// For trying things out, in versions that aren't released: goes straight to a page or changes a setting, asked when it's started from a
 /// computer (`-try "tab:library;wait:2;player:1"`). "page:appearance", "set:Look=halftone", "import:https://…", "query:…", several with ";".
 @MainActor enum Trying {
@@ -25,8 +34,7 @@ import SwiftUI
         switch what {
         case "wait": try? await Task.sleep(for: .seconds(Double(v) ?? 1))
         // The computer takes a picture when it reads this, and says so with a file.
-        // ("film" starts a film, and "cut" ends it.)
-        case "shot", "film", "cut":
+        case "shot":
             let took = FileManager.default.temporaryDirectory.appendingPathComponent("took")
             try? FileManager.default.removeItem(at: took)
             print("yield: \(what) \(v)")
@@ -35,6 +43,7 @@ import SwiftUI
         // for so many seconds: "sample:pages 8".)
         case "beat": Beat.shared.tell(v)
         case "sample": print("yield: sample \(v)")
+        case "cut": cuts.all = Set(v.cut(","))
         case "page": app.go(.setting(v), name: v)
         case "shelf": app.go(.shelf(v, here: false))
         case "liked": app.go(.liked)

@@ -10,7 +10,7 @@ END=$((SECONDS + 60 * ${1:-15})); AS="${2:+-$2}"; ROOT="$PWD"; . scripts/phone.s
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
 note() { echo "[$((SECONDS / 60)):$(printf %02d $((SECONDS % 60)))] $*" | tee -a "$OUT/says.txt"; }
 send() {
-  local d f j; d="$(mktemp -d)"; cp "$OUT"/*.txt "$d/" 2>/dev/null
+  local d f j; d="$(mktemp -d)"; sudo chmod -R a+rwX "$OUT" 2>/dev/null; cp "$OUT"/*.txt "$d/" 2>/dev/null
   for f in "$OUT"/*.png; do [ -f "$f" ] || continue; j="${f%.png}.jpg"; [ -f "$j" ] || sips -s format jpeg -s formatOptions 82 -Z 1500 "$f" --out "$j" > /dev/null 2>&1; done
   cp "$OUT"/*.jpg "$d/" 2>/dev/null
   # (GitHub takes nothing above 100 MB.)

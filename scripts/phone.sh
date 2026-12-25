@@ -42,15 +42,13 @@ run() {
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1
   local start=$SECONDS raw DATA; raw="$(mktemp)"; DATA="$(xcrun simctl get_app_container "$UDID" "$ID" data)"
   xcrun simctl launch --console-pty "$UDID" "$ID" -try "$2" > "$raw" 2>&1 & local p=$!
-  local n=0 line film=0
+  local n=0 line
   while [ $((SECONDS - start)) -lt "${3:-150}" ]; do
     while IFS= read -r line; do
       n=$((n + 1)); line="${line%$'\r'}"; printf '%s\n' "$line" >> "$OUT/$1.txt"
       case "$line" in
         "yield: shot "*) limit 20 xcrun simctl io "$UDID" screenshot "$OUT/$1-${line#yield: shot }.png" >/dev/null 2>&1; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took"; echo "  ${line#yield: shot }";;
-        "yield: film "*) limit 120 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$1-${line#yield: film }.mp4" >/dev/null 2>&1 & film=$!; sleep 1.5; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took";;
-        "yield: cut"*) kill -INT "$film" 2>/dev/null; wait "$film" 2>/dev/null; touch "$DATA/tmp/took"; echo "  filmed";;
-        "yield: sample "*) set -- "$1" "$2" "${3:-150}" ${line#yield: sample }; sample "$(pgrep -f 'Yield.app/Yield' | head -1)" "${5:-5}" 1 -mayDie -file "$OUT/$1-$4-sample.txt" >/dev/null 2>&1 & ;;
+        "yield: sample "*) set -- "$1" "$2" "${3:-150}" ${line#yield: sample }; sudo sample "$(pgrep -f 'Yield.app/Yield' | head -1)" "${5:-5}" 1 -mayDie -file "$OUT/$1-$4-sample.txt" > "$OUT/$1-$4-said.txt" 2>&1 & ;;
         "yield: beat "*) echo "  ${line#yield: }";;
         "yield: tried"*) break 2;;
         *rror*|*"yield: clock"*|*atal*) echo "  $line";;
@@ -68,9 +66,10 @@ touch_it() {
   local r="$OUT/$as.xcresult" d film only=() one start=$SECONDS; d="$(mktemp -d)"
   for one in "$@"; do only+=("-only-testing:Touch/$one"); done
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1
-  limit 480 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$as.mp4" >/dev/null 2>&1 & film=$!
+  # (Not through limit(): the signal that ends the film has to reach the one who films.)
+  (exec perl -e 'alarm shift; exec @ARGV' 480 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$as.mp4") >/dev/null 2>&1 & film=$!
   limit 420 xcodebuild test-without-building -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 -collect-test-diagnostics never -project Yield.xcodeproj -scheme Touch -destination "id=$UDID" -derivedDataPath build-sim -resultBundlePath "$r" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${only[@]+"${only[@]}"} > "$OUT/$as.log" 2>&1
-  kill -INT $film 2>/dev/null; wait $film 2>/dev/null
+  kill -INT $film 2>/dev/null; for one in $(seq 40); do kill -0 $film 2>/dev/null || break; sleep 0.5; done; kill -9 $film 2>/dev/null; wait $film 2>/dev/null
   cat "$(xcrun simctl get_app_container "$UDID" "$ID" data)/tmp/beat.txt" 2>/dev/null | sed "s/^/  beat /"
   grep -E "Test Case .*(passed|failed)|error: |fatal" "$OUT/$as.log" | sed "s#$PWD/##" | sort -u | head -60
   grep -q "Test Case .*started" "$OUT/$as.log" || tail -4 "$OUT/$as.log" | cut -c1-300
