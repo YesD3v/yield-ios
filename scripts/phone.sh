@@ -59,7 +59,7 @@ run() {
   done
   echo "  took $((SECONDS - start)) s"
   # (It takes its time to write down what it saw.)
-  for line in ${looks[@]+"${looks[@]}"}; do for _ in $(seq 60); do kill -0 "$line" 2>/dev/null || break; sleep 1; done; done
+  for line in ${looks[@]+"${looks[@]}"}; do for _ in $(seq 60); do ps -p "$line" > /dev/null || break; sleep 1; done; done
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1; kill $p 2>/dev/null; wait $p 2>/dev/null
 }
 # The tests that touch the screen (Touch/), filmed; what came of them, and the pictures they took.   touch_it <name> [TouchTests/testOne ...]
