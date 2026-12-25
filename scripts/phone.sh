@@ -69,10 +69,11 @@ touch_it() {
   for one in "$@"; do only+=("-only-testing:Touch/$one"); done
   xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1
   limit 480 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$as.mp4" >/dev/null 2>&1 & film=$!
-  limit 420 xcodebuild test -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 -collect-test-diagnostics never -project Yield.xcodeproj -scheme Touch -destination "id=$UDID" -derivedDataPath build-sim -resultBundlePath "$r" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${only[@]+"${only[@]}"} > "$OUT/$as.log" 2>&1
+  limit 420 xcodebuild test-without-building -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 -collect-test-diagnostics never -project Yield.xcodeproj -scheme Touch -destination "id=$UDID" -derivedDataPath build-sim -resultBundlePath "$r" ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${only[@]+"${only[@]}"} > "$OUT/$as.log" 2>&1
   kill -INT $film 2>/dev/null; wait $film 2>/dev/null
   cat "$(xcrun simctl get_app_container "$UDID" "$ID" data)/tmp/beat.txt" 2>/dev/null | sed "s/^/  beat /"
   grep -E "Test Case .*(passed|failed)|error: |fatal" "$OUT/$as.log" | sed "s#$PWD/##" | sort -u | head -60
+  grep -q "Test Case .*started" "$OUT/$as.log" || tail -4 "$OUT/$as.log" | cut -c1-300
   echo "  took $((SECONDS - start)) s"; grep -E "^ +t = " "$OUT/$as.log" | cut -c1-150 | tail -160 > "$OUT/$as-steps.txt"
   limit 60 xcrun xcresulttool export attachments --path "$r" --output-path "$d" > /dev/null 2>&1
   python3 - "$d" "$OUT" "$as" <<'P'

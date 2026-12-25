@@ -73,6 +73,28 @@ private enum Hurry {
         shot("scrolled")
     }
 
+    /// A list is scrolled with the finger on its songs and none of them plays; tapped, one does. From the side it goes back.
+    func testListsScroll() {
+        start("mine:Late nights;wait:1")
+        XCTAssertTrue(thing("page").waitForExistence(timeout: 60))
+        sleep(2)
+        let was = thing("mini").exists ? thing("mini").label : ""
+        swipe(0.5, 0.78, 0.5, 0.4)
+        sleep(1)
+        shot("scrolled")
+        swipe(0.4, 0.5, 0.4, 0.72, .slow)
+        sleep(1)
+        XCTAssertTrue(isPage, "it's still the same page")
+        XCTAssertEqual(thing("mini").exists ? thing("mini").label : "", was, "scrolled there and back, nothing plays")
+        y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.7)).tap()
+        sleep(1)
+        XCTAssertTrue(thing("mini").exists && thing("mini").label != was, "tapped, it plays")
+        shot("plays")
+        swipe(0.01, 0.5, 0.8, 0.5)
+        sleep(1)
+        XCTAssertFalse(isPage, "swiped from the side, it goes back")
+    }
+
     /// (The song plays again and again, so that it only changes if somebody pressed something.)
     private func comesDown(_ places: [(String, CGFloat, CGFloat)]) {
         start("list:0;repeat:one;wait:2;player:0")
@@ -185,6 +207,11 @@ private enum Hurry {
         home.swipeLeft()
         sleep(1)
         shot("widget-medium")
+        home.swipeLeft()
+        sleep(1)
+        shot("widget-large")
+        home.swipeRight()
+        sleep(1)
         let put = home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch
         XCTAssertTrue(put.exists, "it's in the list of widgets")
         put.tap()

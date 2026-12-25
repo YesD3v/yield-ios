@@ -27,7 +27,9 @@ command -v xcodegen > /dev/null || brew install xcodegen > /dev/null
 while :; do
   OUT="$ROOT/shots/$(git rev-parse --short HEAD)"; mkdir -p "$OUT"; note "$(git rev-parse --short HEAD) on $PHONE"
   xcodegen generate > /dev/null 2>> "$OUT/says.txt"
-  if xcodebuild -project Yield.xcodeproj -scheme Yield -configuration Debug -destination "id=$UDID" -derivedDataPath build-sim ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO $FAST build > build-sim.log 2>&1; then
+  # (Built together with the touch tests where there are some, so that they don't have to wait for it again.)
+  WHAT="-scheme Yield build"; grep -q "^touch" "scripts/show$AS.txt" && WHAT="-scheme Touch build-for-testing"
+  if xcodebuild -project Yield.xcodeproj -configuration Debug -destination "id=$UDID" -derivedDataPath build-sim ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO $FAST $WHAT > build-sim.log 2>&1; then
     note "built"; grep -E "warning:" build-sim.log | sort -u | head -30 > "$OUT/warnings.txt"; send
     while [ ! -f .booted ]; do sleep 1; done
     note "the phone is on"; send
