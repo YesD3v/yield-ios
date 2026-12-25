@@ -1,4 +1,2 @@
-halftone|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:1;seek:91;wait:7;scroll:605;wait:4;shot:home-halftone-2;set:Look=glass
-touch-menu|TouchTests/testTheMenu
-touch-widget|TouchTests/testTheWidget
 behind-widget|list:0;seek:86
+halftone|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:1;seek:91;wait:7;scroll:655;wait:4;shot:home-halftone-2;set:Look=glass

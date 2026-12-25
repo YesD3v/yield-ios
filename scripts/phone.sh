@@ -95,8 +95,8 @@ behind() {
   echo "== $1"
   xcrun simctl uninstall "$UDID" com.yesd3v.yield.touch.xctrunner >/dev/null 2>&1
   xcrun simctl launch --terminate-running-process "$UDID" "$ID" -try "$2" >/dev/null 2>&1; sleep 9
-  # (Opening another app and closing it leads to the Home Screen.)
-  xcrun simctl launch "$UDID" com.apple.Preferences >/dev/null 2>&1; sleep 3; xcrun simctl terminate "$UDID" com.apple.Preferences >/dev/null 2>&1; sleep 7
+  # (Opening another app and closing it leads to the Home Screen, to the page that app is on: the second one, where widgets are put.)
+  xcrun simctl launch "$UDID" com.apple.MobileAddressBook >/dev/null 2>&1; sleep 4; xcrun simctl terminate "$UDID" com.apple.MobileAddressBook >/dev/null 2>&1; sleep 7
   limit 20 xcrun simctl io "$UDID" screenshot "$OUT/$1.png" >/dev/null 2>&1; echo "  ${1}"
 }
 # Why it closed: the reports that are newer than this file, in short.
