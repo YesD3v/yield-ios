@@ -44,7 +44,7 @@ struct VersesView: View {
                                 .equatable()
                                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall.all[i] = $0 }
                                 // Each line sets off a little later than the one before it.
-                                .keyframeAnimator(initialValue: CGFloat(0), trigger: jump.number) { v, y in v.offset(y: y) } keyframes: { _ in
+                                .keyframeAnimator(initialValue: CGFloat(0), trigger: without("keys") ? 0 : jump.number) { v, y in v.offset(y: y) } keyframes: { _ in
                                     let rank = CGFloat(jump.by > 0 ? min(max(i - focus, 0), 6) : min(max(focus - i, 0), 6)), far = jump.by * min(rank * 0.13, 0.6)
                                     CubicKeyframe(far, duration: 0.16)
                                     SpringKeyframe(0, duration: 0.7, spring: Spring(duration: 0.5, bounce: 0.12))
@@ -108,7 +108,7 @@ private struct Follower: View {
         return (at >= 0 && lines[at].ends.map { now > $0 + 1.2 } == true ? -1 : at, at)
     }
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !deck.playing && app.scrub == nil)) { t in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !deck.playing && app.scrub == nil || without("follow"))) { t in
             Color.clear.onChange(of: t.date) { look() }
         }
         .onChange(of: deck.jumps) { look() }.onChange(of: app.scrub) { look() }
@@ -230,9 +230,9 @@ private struct VerseRow: View, Equatable {
         let timed = synced && line.wordTimed, light = on || !synced ? 1.0 : 0
         // The text itself only says where everything goes. It's drawn from that, and the same words all along, before, while and after they're
         // sung, so the light comes and goes without a cut.
-        return text.opacity(0).overlayPreferenceValue(Text.LayoutKey.self) { all in
+        return text.opacity(without("drawn") || without("resting") && rests ? dim : 0).overlayPreferenceValue(Text.LayoutKey.self) { all in
             GeometryReader { g in
-                if let l = all.first { Sung.Drawn(layout: l.layout, at: g[l.origin], words: words, timed: timed, rests: !timed || rests, dim: dim, rise: size * 0.1, light: light).animation(.easeOut(duration: on ? 0.3 : 0.75), value: on) }
+                if let l = all.first, !without("drawn"), !(without("resting") && rests) { Sung.Drawn(layout: l.layout, at: g[l.origin], words: words, timed: timed, rests: !timed || rests, dim: dim, rise: size * 0.1, light: light).animation(.easeOut(duration: on ? 0.3 : 0.75), value: on) }
             }
         }
     }
@@ -264,7 +264,7 @@ private extension Sung {
 private struct Dots: View {
     let line: Line, on: Bool
     var body: some View {
-        TimelineView(.animation(paused: !on || !deck.playing && app.scrub == nil)) { frame in
+        TimelineView(.animation(paused: !on || !deck.playing && app.scrub == nil || without("dots"))) { frame in
             let from = line.time ?? 0, long = line.end - from, gone = verses.clock(frame.date) - from
             Canvas(rendersAsynchronously: true) { c, s in
                 let out = on ? smooth((long - gone) / 0.6) : 1, all = on ? min(smooth(gone / 0.35), out) : 1
