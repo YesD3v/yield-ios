@@ -50,7 +50,7 @@ run() {
     while IFS= read -r line; do
       n=$((n + 1)); line="${line%$'\r'}"; printf '%s\n' "$line" >> "$OUT/$1.txt"
       case "$line" in
-        "yield: shot "*) limit 20 xcrun simctl io "$UDID" screenshot "$OUT/$1-${line#yield: shot }.png" >/dev/null 2>&1; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took"; echo "  ${line#yield: shot }";;
+        "yield: shot "*) for _ in 1 2 3; do limit 25 xcrun simctl io "$UDID" screenshot "$OUT/$1-${line#yield: shot }.png" >/dev/null 2>&1 && break; done; mkdir -p "$DATA/tmp"; touch "$DATA/tmp/took"; echo "  ${line#yield: shot }";;
         "yield: sample "*) set -- "$1" "$2" "${3:-150}" ${line#yield: sample }; sudo sample "$(pgrep -f 'Yield.app/Yield' | head -1)" "${5:-5}" 1 -mayDie -file "$OUT/$1-$4-sample.txt" > "$OUT/$1-$4-said.txt" 2>&1 & looks+=($!);;
         "yield: beat "*) echo "  ${line#yield: }";;
         "yield: tried"*) break 2;;
