@@ -121,20 +121,17 @@ private struct Which: TextAttribute { let word: Int }
 
 /// Words as they're sung: the light flows along the row with a soft edge, and every word comes up as a whole while it's its turn. The ones that
 /// are held glow.
-private struct Sweep: TextRenderer {
+private struct Sweep: @unchecked Sendable {
     /// Where the song is. nil: the words aren't timed, so they're all lit together.
     let now: Double?
     /// How much light there is at all (0...1): it comes and goes softly with the line, and the words settle back as it goes.
-    var light: Double
+    let light: Double
     let words: [Word], dim: Double, rise: CGFloat
-    var animatableData: Double { get { light } set { light = newValue } }
-    /// Room for what comes up and glows.
-    var displayPadding: EdgeInsets { EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18) }
 
     private struct Piece { let word: Int; var runs: [Text.Layout.Run]; var box: CGRect; var up = 0.0, glow = 0.0 }
     private static let EDGE = Gradient(stops: (0...8).map { i -> Gradient.Stop in let v = Double(i) / 8; return Gradient.Stop(color: .black.opacity(1 - v * v * (3 - 2 * v)), location: CGFloat(v)) })
 
-    func draw(layout: Text.Layout, in c: inout GraphicsContext) {
+    func draw(_ layout: Text.Layout, _ c: GraphicsContext) {
         var rows: [[Piece]] = [], wide: [Int: CGFloat] = [:]
         for line in layout {
             var row: [Piece] = []
@@ -230,11 +227,35 @@ private struct VerseRow: View, Equatable {
 
     private func sung(_ words: [Word], _ size: CGFloat, _ weight: Int, _ dim: Double) -> some View {
         let text = words.enumerated().reduce(Text("")) { $0 + Text($1.element.row && $1.offset > 0 ? "\n" : "") + Text($1.element.text).customAttribute(Which(word: $1.offset)) }.font(type(size, weight)).foregroundStyle(p.glass || !synced ? Color.white : p.accent)
-        let timed = synced && line.wordTimed
-        // It's the same words all along, before, while and after they're sung, so the light comes and goes without a cut.
-        return TimelineView(.animation(paused: !timed || rests || !deck.playing && app.scrub == nil || without("sweep"))) { frame in
-            let _ = deck.jumps
-            text.textRenderer(Sweep(now: timed ? verses.clock(frame.date) : nil, light: on || !synced ? 1 : 0, words: words, dim: dim, rise: size * 0.1)).animation(.easeOut(duration: on ? 0.3 : 0.75), value: on)
+        let timed = synced && line.wordTimed, light = on || !synced ? 1.0 : 0
+        // The text itself only says where everything goes. It's drawn from that, and the same words all along, before, while and after they're
+        // sung, so the light comes and goes without a cut.
+        return text.opacity(0).overlayPreferenceValue(Text.LayoutKey.self) { all in
+            GeometryReader { g in
+                if let l = all.first { Sung.Drawn(layout: l.layout, at: g[l.origin], words: words, timed: timed, rests: !timed || rests, dim: dim, rise: size * 0.1, light: light).animation(.easeOut(duration: on ? 0.3 : 0.75), value: on) }
+            }
+        }
+    }
+}
+private extension Sung {
+    /// The words of a line with the light on them, drawn beside the main thread: that one has other things to do, and would have to wait for the
+    /// screen with every picture.
+    struct Drawn: View, Animatable {
+        let layout: Text.Layout, at: CGPoint, words: [Word], timed: Bool, rests: Bool, dim: Double, rise: CGFloat
+        var light: Double
+        var animatableData: Double { get { light } set { light = newValue } }
+        /// Room for what comes up and glows.
+        private static var ROOM: CGFloat { 18 }
+
+        var body: some View {
+            TimelineView(.animation(paused: rests || !deck.playing && app.scrub == nil || without("sweep"))) { frame in
+                let _ = deck.jumps, sweep = Sweep(now: timed ? verses.clock(frame.date) : nil, light: light, words: words, dim: dim, rise: rise), layout = layout, at = at
+                Canvas(rendersAsynchronously: true) { c, _ in
+                    c.translateBy(x: at.x + Drawn.ROOM, y: at.y + Drawn.ROOM)
+                    sweep.draw(layout, c)
+                }
+            }
+            .padding(-Drawn.ROOM)
         }
     }
 }

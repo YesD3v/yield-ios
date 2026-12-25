@@ -62,15 +62,22 @@ struct Sideways: UIGestureRecognizerRepresentable {
         let meant = far.y > abs(far.x) * 1.2 && (far.y > enough || g.state == .ended && far.y > 18 && fast.y > 400)
         // The phone is at it already, and the player hangs on the finger. But when it's let go of, the phone often thinks that it wasn't far
         // enough and puts it back: then it's closed after all, unless the finger was on its way up again.
-        if let at = Yield.front?.transitionCoordinator {
+        if Yield.front?.transitionCoordinator != nil {
             guard g.state == .ended else { return }
             done = true
-            if meant, fast.y > -120 { at.animate(alongsideTransition: nil) { if $0.isCancelled { app.player = false } } }
+            if meant, fast.y > -120 { Task { await finish() } }
             return
         }
         guard meant else { return }
         done = true
         app.player = false
+    }
+    private func finish() async {
+        for _ in 0..<80 {
+            try? await Task.sleep(for: .milliseconds(20))
+            if !app.player { return }
+            if Yield.front?.transitionCoordinator == nil { app.player = false; return }
+        }
     }
 
     func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
