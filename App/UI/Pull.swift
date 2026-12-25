@@ -60,23 +60,25 @@ struct Sideways: UIGestureRecognizerRepresentable {
         // (From the buttons at the lower end there isn't far to go.)
         let room = (window?.bounds.height ?? 800) - g.location(in: window).y + far.y, enough = min(56, max(room * 0.45, 24))
         let meant = far.y > abs(far.x) * 1.2 && (far.y > enough || g.state == .ended && far.y > 18 && fast.y > 400)
-        // The phone is at it already, and the player hangs on the finger. But when it's let go of, the phone often thinks that it wasn't far
-        // enough and puts it back: then it's closed after all, unless the finger was on its way up again.
-        if Yield.front?.transitionCoordinator != nil {
-            guard g.state == .ended else { return }
-            done = true
-            if meant, fast.y > -120 { Task { await finish() } }
-            return
-        }
-        guard meant else { return }
+        // The phone is at it already, and the player hangs on the finger: nothing to do until it's let go of. But then the phone often thinks
+        // that it wasn't far enough, and puts it back. So it's closed from here too, unless the finger was on its way up again.
+        let busy = Yield.front?.transitionCoordinator != nil
+        if busy, g.state != .ended { return }
+        guard meant, !busy || fast.y > -120 else { return }
         done = true
-        app.player = false
+        close()
     }
-    private func finish() async {
-        for _ in 0..<80 {
-            try? await Task.sleep(for: .milliseconds(20))
-            if !app.player { return }
-            if Yield.front?.transitionCoordinator == nil { app.player = false; return }
+
+    /// Closes the player, and makes sure of it: while the phone is closing it itself, or putting it back, it doesn't hear anybody else.
+    private func close() {
+        let root = window?.rootViewController, it = root?.presentedViewController
+        app.player = false
+        Task {
+            for _ in 0..<400 {
+                try? await Task.sleep(for: .milliseconds(30))
+                guard !app.player, let root, let it, root.presentedViewController === it else { return }
+                if !it.isBeingDismissed, it.transitionCoordinator == nil, root.transitionCoordinator == nil { it.dismiss(animated: true) }
+            }
         }
     }
 

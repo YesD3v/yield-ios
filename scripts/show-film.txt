@@ -1,6 +1,8 @@
 touch-tools|TouchTests/testThePlayerComesDownFromTheTools
+touch-below|TouchTests/testThePlayerComesDownFromBelow
+touch-tools2|TouchTests/testThePlayerComesDownFromTheTools
+touch-above|TouchTests/testThePlayerComesDownFromAbove
 touch-settings|TouchTests/testSettingsOpenAndClose
-touch-deck|TouchTests/testTheDeckIsSwiped
 touch-rows|TouchTests/testRowsRoll
 touch-widget|TouchTests/testTheWidget
 look|list:0;wait:3;player:0;wait:3;shot:player;player:1;wait:4;seek:14;wait:2;shot:lyrics;player:2;wait:3;shot:queue;close;wait:2;shot:home;tab:explore;wait:4;shot:explore;tab:library;wait:2;shot:library;mine:Late nights;wait:4;shot:playlist;artist:The Weeknd;wait:6;shot:artist
