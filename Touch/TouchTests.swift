@@ -181,7 +181,7 @@ private enum Hurry {
 
     /// Everything that can be done with a song, for its picture.
     func testTheMenu() {
-        start("cut:clock;list:0;seek:87;mine:Late nights;wait:1")
+        start("cut:clock;set:Look=glass;set:LightMode=dark;list:0;seek:87;mine:Late nights;wait:1")
         XCTAssertTrue(thing("page").waitForExistence(timeout: 60))
         sleep(5)
         y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.62)).press(forDuration: 1.3)
