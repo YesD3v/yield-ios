@@ -1,10 +1,8 @@
 touch-tools|TouchTests/testThePlayerComesDownFromTheTools
-touch-below|TouchTests/testThePlayerComesDownFromBelow
-touch-tools2|TouchTests/testThePlayerComesDownFromTheTools
 touch-above|TouchTests/testThePlayerComesDownFromAbove
-touch-settings|TouchTests/testSettingsOpenAndClose
-touch-rows|TouchTests/testRowsRoll
+touch-tools2|TouchTests/testThePlayerComesDownFromTheTools
 touch-widget|TouchTests/testTheWidget
+touch-rows|TouchTests/testRowsRoll
 look|list:0;wait:3;player:0;wait:3;shot:player;player:1;wait:4;seek:14;wait:2;shot:lyrics;player:2;wait:3;shot:queue;close;wait:2;shot:home;tab:explore;wait:4;shot:explore;tab:library;wait:2;shot:library;mine:Late nights;wait:4;shot:playlist;artist:The Weeknd;wait:6;shot:artist
 light|set:Look=glass;set:LookColorMode=cover;set:BackdropMode=album;set:LightMode=light;wait:1;list:0;wait:3;shot:home;mine:Late nights;wait:4;shot:playlist;artist:The Weeknd;wait:6;shot:artist;tab:library;wait:2;shot:library;page:;wait:2;shot:settings;set:LightMode=dark
 halftone|set:Look=halftone;wait:1;list:0;wait:3;shot:home;player:0;wait:3;shot:player;player:1;wait:4;seek:14;wait:2;shot:lyrics;close;set:Look=glass

@@ -42,6 +42,9 @@ struct Sideways: UIGestureRecognizerRepresentable {
     static let shared = Pull()
     private weak var window: UIWindow?
     private var done = false
+    /// Where the finger went down. (How far it's gone is measured from there: what the phone says only counts from where it noticed that the
+    /// finger was moving.)
+    private var start = CGPoint.zero
 
     func open(in w: UIWindow) {
         if w === window { return }
@@ -56,9 +59,9 @@ struct Sideways: UIGestureRecognizerRepresentable {
     @objc private func moved(_ g: UIPanGestureRecognizer) {
         if g.state == .began { done = false }
         guard !done, g.state == .changed || g.state == .ended else { return }
-        let far = g.translation(in: window), fast = g.velocity(in: window)
+        let at = g.location(in: window), far = CGPoint(x: at.x - start.x, y: at.y - start.y), fast = g.velocity(in: window)
         // (From the buttons at the lower end there isn't far to go.)
-        let room = (window?.bounds.height ?? 800) - g.location(in: window).y + far.y, enough = min(56, max(room * 0.45, 24))
+        let enough = min(56, max(((window?.bounds.height ?? 800) - start.y) * 0.45, 24))
         let meant = far.y > abs(far.x) * 1.2 && (far.y > enough || g.state == .ended && far.y > 18 && fast.y > 400)
         // The phone is at it already, and the player hangs on the finger: nothing to do until it's let go of. But then the phone often thinks
         // that it wasn't far enough, and puts it back. So it's closed from here too, unless the finger was on its way up again.
@@ -83,14 +86,17 @@ struct Sideways: UIGestureRecognizerRepresentable {
     }
 
     func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
-        guard app.player, app.sheet == nil, let w = window, let v = (g as? UIPanGestureRecognizer)?.velocity(in: w), v.y > abs(v.x) * 1.2 else { return false }
+        guard app.player, app.sheet == nil, let w = window else { return false }
+        let at = g.location(in: w)
+        guard at.y - start.y > abs(at.x - start.x) * 1.2 else { return false }
         // The lyrics and the queue are scrolled, unless they're at their very top.
-        var under = w.hitTest(g.location(in: w), with: nil)
+        var under = w.hitTest(start, with: nil)
         while let x = under {
             if let s = x as? UIScrollView, s.isScrollEnabled, s.contentOffset.y > 2 - s.adjustedContentInset.top { return false }
             under = x.superview
         }
         return true
     }
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool { if g.numberOfTouches == 0 { start = touch.location(in: window) }; return true }
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }

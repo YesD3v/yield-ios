@@ -1,3 +1,5 @@
 touch-tools|TouchTests/testThePlayerComesDownFromTheTools
+touch-tools2|TouchTests/testThePlayerComesDownFromTheTools
+touch-below|TouchTests/testThePlayerComesDownFromBelow
 touch-lyrics|TouchTests/testTheLyricsScroll
 touch-cover|TouchTests/testTheCoverIsSwiped
