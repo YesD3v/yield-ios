@@ -10,7 +10,7 @@ private let ANCHOR = UnitPoint(x: 0, y: 0.2)
 /// The song's lyrics, lit as they're sung; the lines around it are out of focus. A tap on one goes there.
 struct VersesView: View {
     /// How much of its lower end is under the buttons.
-    let low: CGFloat
+    let low: CGFloat, edges: EdgeInsets
     /// The buttons may come, or go.
     let bars: (Bool) -> Void
     @State private var at = ScrollPosition(idType: Int.self)
@@ -71,7 +71,7 @@ struct VersesView: View {
         }
         .animation(.smooth(duration: 0.4), value: lines.isEmpty)
         // They come up out of nothing at both ends.
-        .modifier(Ends(low: low))
+        .modifier(Ends(low: low, edges: edges))
         .onChange(of: lines) { active = -1; focus = -1; held = false; tall.all = [:] }
         .onAppear { let (a, f) = Follower.find(lines, now); active = a; focus = f; if f >= 0 { at.scrollTo(id: f, anchor: ANCHOR) } }
     }
@@ -91,10 +91,35 @@ struct VersesView: View {
     }
 }
 
+/// The lines come out of nothing at both ends: more and more of the background lies over them there. (A mask over the lines would look the same,
+/// but for that the phone has to put all of them together in a picture of its own first, again and again.)
 private struct Ends: ViewModifier {
     let low: CGFloat
+    /// How much of the screen there is above and under the player's own place.
+    let edges: EdgeInsets
     func body(content: Content) -> some View {
-        if without("mask") { content } else { content.mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 36); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 90); Color.clear.frame(height: max(low - 40, 0)) } } }
+        GeometryReader { g in
+            let cut = max(low - 40, 0)
+            if without("veil") { content.mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 36); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 90); Color.clear.frame(height: cut) } } } else {
+                content.frame(width: g.size.width, height: g.size.height).frame(height: max(g.size.height - cut, 0), alignment: .top).clipped()
+                    .overlay(alignment: .top) { Veil(edges: edges, full: .top).frame(height: 36) }
+                    .overlay(alignment: .bottom) { Veil(edges: edges, full: .bottom).frame(height: 90) }
+            }
+        }
+    }
+}
+/// A piece of the player's background, right where it is behind it, that lets less and less through towards one side.
+private struct Veil: View {
+    let edges: EdgeInsets, full: UnitPoint
+    var body: some View {
+        GeometryReader { g in
+            if let b = g.bounds(of: .named("player")) {
+                Ground(player: true).frame(width: b.width + edges.leading + edges.trailing, height: b.height + edges.top + edges.bottom).offset(x: b.minX - edges.leading, y: b.minY - edges.top)
+                    .frame(width: g.size.width, height: g.size.height, alignment: .topLeading).clipped()
+            }
+        }
+        .mask { LinearGradient(colors: [.black, .clear], startPoint: full, endPoint: full == .top ? .bottom : .top) }
+        .allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
