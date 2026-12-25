@@ -53,6 +53,9 @@ import SwiftUI
             let page = Page(title: j["title"].str ?? "", subtitle: j["subtitle"].str ?? "", image: j["image"].str, banner: j["banner"].str, songs: songs, songsTitle: "Top songs", allSongsId: "all", shelves: j["shelves"].list.map { Shelf($0) }, kept: Kept(id: v), isArtist: true, radio: RadioSeed(video: nil, list: "mix"))
             app.go(.namedArtist(page.title), image: page.image, name: page.title)
             app.top?.page = page
+        // A curve in the equalizer ("eq:Rock"), or none ("eq:"); and the sheet that's open, all the way up.
+        case "eq": let c = EqCurve.all.first { $0.name == v }; deck.change { $0.eqEnabled = c != nil; if let c { $0.eqGains = c.gains } }
+        case "tall": if let s = Yield.front?.sheetPresentationController { s.animateChanges { s.selectedDetentIdentifier = .large } }
         // Moves what's scrolled on the screen to this place.
         case "scroll":
             func all(_ x: UIView) -> [UIScrollView] { ((x as? UIScrollView).map { [$0] } ?? []) + x.subviews.flatMap(all) }
