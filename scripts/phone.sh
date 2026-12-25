@@ -34,7 +34,10 @@ boot() {
 put() { limit 120 xcrun simctl install "$UDID" "$1" || limit 120 xcrun simctl install "$UDID" "$1"; }
 seed() {
   local d; d="$(xcrun simctl get_app_container "$UDID" "$ID" data)/Library/Application Support/Yield"
-  mkdir -p "$d/Offline"; cp "$HERE"/demo/*.json "$d/"; cp "$HERE"/demo/songs/* "$d/Offline/"; cp -R "$HERE"/demo/lyrics "$d/"
+  mkdir -p "$d/Offline"; cp "$HERE"/demo/*.json "$d/"; cp "$HERE"/demo/songs/* "$d/Offline/"; cp -R "$HERE"/demo/lyrics "$HERE"/demo/pages "$d/"
+  # (For pictures that other people see.)
+  [ "${AS:-}" = -pics ] && cp -R "$HERE"/demo-pics/* "$d/"
+  true
 }
 # Starts it with something to do (App/State/Trying.swift), and takes the pictures it asks for:  run <name> "tab:library;wait:1;shot:library" [seconds]
 run() {
@@ -86,6 +89,15 @@ for t in json.load(open(m)) if os.path.exists(m) else []:
         n = re.sub(r"_\d+_[0-9A-F-]{36}", "", a.get("suggestedHumanReadableName", a["exportedFileName"]))
         if n.endswith(".png"): shutil.copy(os.path.join(d, a["exportedFileName"]), os.path.join(out, name + "-" + re.sub(r"[^A-Za-z0-9.-]+", "-", n)))
 P
+}
+# The phone's Home Screen, with whatever widgets are on it, while Yield plays behind it.   behind <name> "list:0;seek:91"
+behind() {
+  echo "== $1"
+  xcrun simctl uninstall "$UDID" com.yesd3v.yield.touch.xctrunner >/dev/null 2>&1
+  xcrun simctl launch --terminate-running-process "$UDID" "$ID" -try "$2" >/dev/null 2>&1; sleep 9
+  # (Opening another app and closing it leads to the Home Screen.)
+  xcrun simctl launch "$UDID" com.apple.Preferences >/dev/null 2>&1; sleep 3; xcrun simctl terminate "$UDID" com.apple.Preferences >/dev/null 2>&1; sleep 7
+  limit 20 xcrun simctl io "$UDID" screenshot "$OUT/$1.png" >/dev/null 2>&1; echo "  ${1}"
 }
 # Why it closed: the reports that are newer than this file, in short.
 crashes() {

@@ -1,0 +1,7 @@
+glass|cut:clock;set:Look=glass;set:LightMode=dark;list:0;seek:86;wait:7;shot:home-glass;player:0;wait:4;shot:player-glass;player:2;wait:4;shot:queue-glass;close;wait:1;player:1;wait:9;shot:lyrics-glass;close;wait:2;tab:library;wait:3;shot:library-glass;mine:Late nights;wait:5;shot:playlist-glass;tab:explore;wait:6;shot:explore-glass;kept:weeknd;wait:7;shot:artist-glass
+more|cut:clock;set:Look=glass;set:LightMode=dark;list:0;seek:86;wait:7;page:you;wait:5;shot:you-glass;tab:home;page:equalizer;wait:4;shot:equalizer-glass;player:0;wait:3;sheet:sound;wait:4;shot:sound-glass;close;set:LightMode=light;tab:library;wait:4;shot:library-glass-light;set:LightMode=dark
+halftone|cut:clock;set:Look=halftone;set:LightMode=dark;list:1;seek:91;wait:7;shot:home-halftone;scroll:560;wait:3;shot:home-halftone-2;player:0;wait:4;shot:player-halftone;player:2;wait:4;shot:queue-halftone;close;wait:2;tab:library;wait:4;shot:library-halftone;mine:Late nights;wait:5;shot:playlist-halftone;tab:explore;wait:6;shot:explore-halftone;kept:jay-z;wait:7;shot:artist-halftone;tab:search;wait:6;shot:search-halftone;tab:home;page:appearance;wait:4;shot:settings-looks
+half2|cut:clock;set:Look=halftone;set:LightMode=dark;list:0;seek:86;wait:7;player:1;wait:9;shot:lyrics-halftone;close;set:Look=glass
+touch-menu|TouchTests/testTheMenu
+touch-widget|TouchTests/testTheWidget
+behind-widget|list:0;seek:86

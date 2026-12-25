@@ -226,7 +226,7 @@ struct PlayRing: View {
 
 private struct Said: View {
     var body: some View {
-        let mode = app.set.lightMode, bar = app.player ? app.bare ? 2 : 1 : app.top?.dark == true ? 1 : 0
+        let mode = app.set.lightMode, bar = without("clock") ? 2 : app.player ? app.bare ? 2 : 1 : app.top?.dark == true ? 1 : 0
         VStack {
             if let n = app.notice { NoticePill(n: n).id(n.sign == .busy && n.part != nil ? -1 : n.id).transition(.asymmetric(insertion: .move(edge: .top).combined(with: .scale(scale: 0.6)).combined(with: .opacity), removal: .scale(scale: 0.7).combined(with: .opacity))) }
             Spacer()

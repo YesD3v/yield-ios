@@ -1,0 +1,1128 @@
+[
+ {
+  "from": "Made up",
+  "kind": 0,
+  "lines": [
+   {
+    "time": 40.0,
+    "end": 44.2,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 40.0,
+      "end": 41.1
+     },
+     {
+      "text": "lights",
+      "start": 41.1,
+      "end": 43.6
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 42.4,
+      "end": 43.1
+     },
+     {
+      "text": "lights",
+      "start": 43.1,
+      "end": 44.2
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 44.6,
+    "end": 48.8,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 44.6,
+      "end": 45.7
+     },
+     {
+      "text": "lights",
+      "start": 45.7,
+      "end": 48.2
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 47.0,
+      "end": 47.7
+     },
+     {
+      "text": "lights",
+      "start": 47.7,
+      "end": 48.8
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 49.2,
+    "end": 53.4,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 49.2,
+      "end": 50.3
+     },
+     {
+      "text": "lights",
+      "start": 50.3,
+      "end": 52.8
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 51.6,
+      "end": 52.3
+     },
+     {
+      "text": "lights",
+      "start": 52.3,
+      "end": 53.4
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 53.8,
+    "end": 58.0,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 53.8,
+      "end": 54.9
+     },
+     {
+      "text": "lights",
+      "start": 54.9,
+      "end": 57.4
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 56.2,
+      "end": 56.9
+     },
+     {
+      "text": "lights",
+      "start": 56.9,
+      "end": 58.0
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 58.4,
+    "end": 62.6,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 58.4,
+      "end": 59.5
+     },
+     {
+      "text": "lights",
+      "start": 59.5,
+      "end": 62.0
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 60.8,
+      "end": 61.5
+     },
+     {
+      "text": "lights",
+      "start": 61.5,
+      "end": 62.6
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 63.0,
+    "end": 67.2,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 63.0,
+      "end": 64.1
+     },
+     {
+      "text": "lights",
+      "start": 64.1,
+      "end": 66.6
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 65.4,
+      "end": 66.1
+     },
+     {
+      "text": "lights",
+      "start": 66.1,
+      "end": 67.2
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 67.6,
+    "end": 71.8,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 67.6,
+      "end": 68.7
+     },
+     {
+      "text": "lights",
+      "start": 68.7,
+      "end": 71.2
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 70.0,
+      "end": 70.7
+     },
+     {
+      "text": "lights",
+      "start": 70.7,
+      "end": 71.8
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 72.2,
+    "end": 76.4,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 72.2,
+      "end": 73.3
+     },
+     {
+      "text": "lights",
+      "start": 73.3,
+      "end": 75.8
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 74.6,
+      "end": 75.3
+     },
+     {
+      "text": "lights",
+      "start": 75.3,
+      "end": 76.4
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 76.8,
+    "end": 81.0,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 76.8,
+      "end": 77.9
+     },
+     {
+      "text": "lights",
+      "start": 77.9,
+      "end": 80.4
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 79.2,
+      "end": 79.9
+     },
+     {
+      "text": "lights",
+      "start": 79.9,
+      "end": 81.0
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 81.4,
+    "end": 85.6,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 81.4,
+      "end": 82.5
+     },
+     {
+      "text": "lights",
+      "start": 82.5,
+      "end": 85.0
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 83.8,
+      "end": 84.5
+     },
+     {
+      "text": "lights",
+      "start": 84.5,
+      "end": 85.6
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 86.0,
+    "end": 90.2,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 86.0,
+      "end": 87.1
+     },
+     {
+      "text": "lights",
+      "start": 87.1,
+      "end": 89.6
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 88.4,
+      "end": 89.1
+     },
+     {
+      "text": "lights",
+      "start": 89.1,
+      "end": 90.2
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 90.6,
+    "end": 94.8,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 90.6,
+      "end": 91.7
+     },
+     {
+      "text": "lights",
+      "start": 91.7,
+      "end": 94.2
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 93.0,
+      "end": 93.7
+     },
+     {
+      "text": "lights",
+      "start": 93.7,
+      "end": 94.8
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 95.2,
+    "end": 99.4,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 95.2,
+      "end": 96.3
+     },
+     {
+      "text": "lights",
+      "start": 96.3,
+      "end": 98.8
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 97.6,
+      "end": 98.3
+     },
+     {
+      "text": "lights",
+      "start": 98.3,
+      "end": 99.4
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 99.8,
+    "end": 104.0,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 99.8,
+      "end": 100.9
+     },
+     {
+      "text": "lights",
+      "start": 100.9,
+      "end": 103.4
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 102.2,
+      "end": 102.9
+     },
+     {
+      "text": "lights",
+      "start": 102.9,
+      "end": 104.0
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 104.4,
+    "end": 108.6,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 104.4,
+      "end": 105.5
+     },
+     {
+      "text": "lights",
+      "start": 105.5,
+      "end": 108.0
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 106.8,
+      "end": 107.5
+     },
+     {
+      "text": "lights",
+      "start": 107.5,
+      "end": 108.6
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 109.0,
+    "end": 113.2,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 109.0,
+      "end": 110.1
+     },
+     {
+      "text": "lights",
+      "start": 110.1,
+      "end": 112.6
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 111.4,
+      "end": 112.1
+     },
+     {
+      "text": "lights",
+      "start": 112.1,
+      "end": 113.2
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 113.6,
+    "end": 117.8,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 113.6,
+      "end": 114.7
+     },
+     {
+      "text": "lights",
+      "start": 114.7,
+      "end": 117.2
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 116.0,
+      "end": 116.7
+     },
+     {
+      "text": "lights",
+      "start": 116.7,
+      "end": 117.8
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 118.2,
+    "end": 122.4,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 118.2,
+      "end": 119.3
+     },
+     {
+      "text": "lights",
+      "start": 119.3,
+      "end": 121.8
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 120.6,
+      "end": 121.3
+     },
+     {
+      "text": "lights",
+      "start": 121.3,
+      "end": 122.4
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 122.8,
+    "end": 127.0,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 122.8,
+      "end": 123.9
+     },
+     {
+      "text": "lights",
+      "start": 123.9,
+      "end": 126.4
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 125.2,
+      "end": 125.9
+     },
+     {
+      "text": "lights",
+      "start": 125.9,
+      "end": 127.0
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 127.4,
+    "end": 131.6,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 127.4,
+      "end": 128.5
+     },
+     {
+      "text": "lights",
+      "start": 128.5,
+      "end": 131.0
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 129.8,
+      "end": 130.5
+     },
+     {
+      "text": "lights",
+      "start": 130.5,
+      "end": 131.6
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 132.0,
+    "end": 136.2,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 132.0,
+      "end": 133.1
+     },
+     {
+      "text": "lights",
+      "start": 133.1,
+      "end": 135.6
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 134.4,
+      "end": 135.1
+     },
+     {
+      "text": "lights",
+      "start": 135.1,
+      "end": 136.2
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 136.6,
+    "end": 140.8,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 136.6,
+      "end": 137.7
+     },
+     {
+      "text": "lights",
+      "start": 137.7,
+      "end": 140.2
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 139.0,
+      "end": 139.7
+     },
+     {
+      "text": "lights",
+      "start": 139.7,
+      "end": 140.8
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 141.2,
+    "end": 145.4,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 141.2,
+      "end": 142.3
+     },
+     {
+      "text": "lights",
+      "start": 142.3,
+      "end": 144.8
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 143.6,
+      "end": 144.3
+     },
+     {
+      "text": "lights",
+      "start": 144.3,
+      "end": 145.4
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 145.8,
+    "end": 150.0,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 145.8,
+      "end": 146.9
+     },
+     {
+      "text": "lights",
+      "start": 146.9,
+      "end": 149.4
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 148.2,
+      "end": 148.9
+     },
+     {
+      "text": "lights",
+      "start": 148.9,
+      "end": 150.0
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 150.4,
+    "end": 154.6,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 150.4,
+      "end": 151.5
+     },
+     {
+      "text": "lights",
+      "start": 151.5,
+      "end": 154.0
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 152.8,
+      "end": 153.5
+     },
+     {
+      "text": "lights",
+      "start": 153.5,
+      "end": 154.6
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 155.0,
+    "end": 159.2,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 155.0,
+      "end": 156.1
+     },
+     {
+      "text": "lights",
+      "start": 156.1,
+      "end": 158.6
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 157.4,
+      "end": 158.1
+     },
+     {
+      "text": "lights",
+      "start": 158.1,
+      "end": 159.2
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 159.6,
+    "end": 163.8,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 159.6,
+      "end": 160.7
+     },
+     {
+      "text": "lights",
+      "start": 160.7,
+      "end": 163.2
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 162.0,
+      "end": 162.7
+     },
+     {
+      "text": "lights",
+      "start": 162.7,
+      "end": 163.8
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 164.2,
+    "end": 168.4,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 164.2,
+      "end": 165.3
+     },
+     {
+      "text": "lights",
+      "start": 165.3,
+      "end": 167.8
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 166.6,
+      "end": 167.3
+     },
+     {
+      "text": "lights",
+      "start": 167.3,
+      "end": 168.4
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 168.8,
+    "end": 173.0,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 168.8,
+      "end": 169.9
+     },
+     {
+      "text": "lights",
+      "start": 169.9,
+      "end": 172.4
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 171.2,
+      "end": 171.9
+     },
+     {
+      "text": "lights",
+      "start": 171.9,
+      "end": 173.0
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 173.4,
+    "end": 177.6,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 173.4,
+      "end": 174.5
+     },
+     {
+      "text": "lights",
+      "start": 174.5,
+      "end": 177.0
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 175.8,
+      "end": 176.5
+     },
+     {
+      "text": "lights",
+      "start": 176.5,
+      "end": 177.6
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 178.0,
+    "end": 182.2,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 178.0,
+      "end": 179.1
+     },
+     {
+      "text": "lights",
+      "start": 179.1,
+      "end": 181.6
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 180.4,
+      "end": 181.1
+     },
+     {
+      "text": "lights",
+      "start": 181.1,
+      "end": 182.2
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 182.6,
+    "end": 186.8,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 182.6,
+      "end": 183.7
+     },
+     {
+      "text": "lights",
+      "start": 183.7,
+      "end": 186.2
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 185.0,
+      "end": 185.7
+     },
+     {
+      "text": "lights",
+      "start": 185.7,
+      "end": 186.8
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 187.2,
+    "end": 191.4,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 187.2,
+      "end": 188.3
+     },
+     {
+      "text": "lights",
+      "start": 188.3,
+      "end": 190.8
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 189.6,
+      "end": 190.3
+     },
+     {
+      "text": "lights",
+      "start": 190.3,
+      "end": 191.4
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 191.8,
+    "end": 196.0,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 191.8,
+      "end": 192.9
+     },
+     {
+      "text": "lights",
+      "start": 192.9,
+      "end": 195.4
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 194.2,
+      "end": 194.9
+     },
+     {
+      "text": "lights",
+      "start": 194.9,
+      "end": 196.0
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   },
+   {
+    "time": 196.4,
+    "end": 200.6,
+    "text": "Flashing lights",
+    "words": [
+     {
+      "text": "Flashing ",
+      "start": 196.4,
+      "end": 197.5
+     },
+     {
+      "text": "lights",
+      "start": 197.5,
+      "end": 200.0
+     }
+    ],
+    "back": [
+     {
+      "text": "lights, ",
+      "start": 198.8,
+      "end": 199.5
+     },
+     {
+      "text": "lights",
+      "start": 199.5,
+      "end": 200.6
+     }
+    ],
+    "back_first": false,
+    "is_break": false,
+    "word_timed": true
+   }
+  ]
+ }
+]

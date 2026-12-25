@@ -46,6 +46,18 @@ import SwiftUI
         case "cut": cuts.all = Set(v.cut(","))
         case "page": app.go(.setting(v), name: v)
         case "shelf": app.go(.shelf(v, here: false))
+        // An artist's page from a file next to the library ("pages/jay-z.json"): the computers this runs on don't get any from YouTube.
+        case "kept":
+            guard let d = try? Data(contentsOf: Store.data.appendingPathComponent("pages/\(v).json")), let j = try? Json.parse(d) else { return print("yield: no page \(v)") }
+            let songs = j["songs"].list.map { s in Track(title: s["Title"].str ?? "", artist: s["Artist"].str ?? "", album: s["Album"].str ?? "", explicit: s["IsExplicit"].bool, image: s["ImageUrl"].str, plays: s["Plays"].str ?? "") }
+            let page = Page(title: j["title"].str ?? "", subtitle: j["subtitle"].str ?? "", image: j["image"].str, banner: j["banner"].str, songs: songs, songsTitle: "Top songs", allSongsId: "all", shelves: j["shelves"].list.map { Shelf($0) }, kept: Kept(id: v), isArtist: true, radio: RadioSeed(video: nil, list: "mix"))
+            app.go(.namedArtist(page.title), image: page.image, name: page.title)
+            app.top?.page = page
+        // Moves what's scrolled on the screen to this place.
+        case "scroll":
+            func all(_ x: UIView) -> [UIScrollView] { ((x as? UIScrollView).map { [$0] } ?? []) + x.subviews.flatMap(all) }
+            let top: UIView? = Yield.front?.view.window ?? Yield.front?.view, shown = top.map(all) ?? []
+            if let s = shown.filter({ $0.window != nil && $0.bounds.width > 300 && $0.contentSize.height > $0.bounds.height && $0.convert($0.bounds, to: nil).minX == 0 }).max(by: { $0.contentSize.height < $1.contentSize.height }) { s.setContentOffset(CGPoint(x: 0, y: (Double(v) ?? 0) - s.adjustedContentInset.top), animated: false) }
         case "liked": app.go(.liked)
         case "down": app.go(.downloads)
         case "mine": if let p = app.playlists.first(where: { $0.name == v }) ?? app.playlists.first { app.go(.mine(p.id), image: p.cover, name: p.name) }

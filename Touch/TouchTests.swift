@@ -179,6 +179,16 @@ private enum Hurry {
         XCTAssertTrue(look.waitForExistence(timeout: 8), "swiped from the side, it goes back")
     }
 
+    /// Everything that can be done with a song, for its picture.
+    func testTheMenu() {
+        start("cut:clock;list:0;seek:87;mine:Late nights;wait:1")
+        XCTAssertTrue(thing("page").waitForExistence(timeout: 60))
+        sleep(5)
+        y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.62)).press(forDuration: 1.3)
+        sleep(3)
+        shot("menu")
+    }
+
     /// The widget, put on the Home Screen by hand: it shows the playing song, and its keys work.
     func testTheWidget() {
         start("list:0;wait:3")
