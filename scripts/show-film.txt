@@ -1,5 +1,4 @@
-touch-sung|TouchTests/testTheLyricsAreSung
-touch-lists|TouchTests/testListsScroll
+touch-tools|TouchTests/testThePlayerComesDownFromTheTools
 touch-settings|TouchTests/testSettingsOpenAndClose
 touch-deck|TouchTests/testTheDeckIsSwiped
 touch-rows|TouchTests/testRowsRoll

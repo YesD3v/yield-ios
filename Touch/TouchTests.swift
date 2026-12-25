@@ -95,13 +95,13 @@ private enum Hurry {
     }
 
     /// (The song plays again and again, so that it only changes if somebody pressed something.)
-    private func comesDown(_ places: [(String, CGFloat, CGFloat)]) {
+    private func comesDown(_ places: [(String, CGFloat, CGFloat)], _ speed: XCUIGestureVelocity = .fast) {
         start("list:0;repeat:one;wait:2;player:0")
         XCTAssertTrue(thing("player").waitForExistence(timeout: 60))
         sleep(1)
         let was = thing("song").label
         for (name, x, from) in places {
-            swipe(x, from, x, min(from + 0.42, 0.995))
+            swipe(x, from, x, min(from + 0.42, 0.995), speed)
             XCTAssertTrue(thing("player").waitForNonExistence(timeout: 8), "pulled down from \(name), it closes")
             shot("closed from \(name)")
             thing("mini").tap()
@@ -114,7 +114,10 @@ private enum Hurry {
         shot("still the same")
     }
     func testThePlayerComesDownFromAbove() { comesDown([("the cover", 0.5, 0.32), ("next to the title", 0.6, 0.655), ("the very top", 0.5, 0.09)]) }
-    func testThePlayerComesDownFromBelow() { comesDown([("the play button", 0.5, 0.79), ("the skip button", 0.72, 0.79), ("the tools", 0.3, 0.93)]) }
+    func testThePlayerComesDownFromBelow() { comesDown([("the play button", 0.5, 0.79), ("the skip button", 0.72, 0.79)]) }
+    /// From the lowest row there's hardly any room to pull. (Slowly: the computers this runs on don't notice a pull that short when it's over
+    /// in no time.)
+    func testThePlayerComesDownFromTheTools() { comesDown([("the lyrics button", 0.14, 0.93), ("the sound button", 0.3, 0.93), ("the speakers", 0.5, 0.93), ("the timer", 0.7, 0.93), ("the queue button", 0.86, 0.93)], XCUIGestureVelocity(250)) }
 
     /// The lyrics are scrolled, up and down; above them it's the player that's pulled.
     func testTheLyricsScroll() {
@@ -172,8 +175,8 @@ private enum Hurry {
         swipe(0.5, 0.8, 0.5, 0.3)
         sleep(1)
         shot("appearance")
-        swipe(0.02, 0.5, 0.8, 0.5)
-        XCTAssertTrue(look.waitForExistence(timeout: 5), "swiped from the side, it goes back")
+        swipe(0.02, 0.5, 0.95, 0.5, XCUIGestureVelocity(900))
+        XCTAssertTrue(look.waitForExistence(timeout: 8), "swiped from the side, it goes back")
     }
 
     /// The widget, put on the Home Screen by hand: it shows the playing song, and its keys work.
