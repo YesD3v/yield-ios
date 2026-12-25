@@ -40,7 +40,7 @@ struct VersesView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(lines.indices, id: \.self) { i in
-                            VerseRow(line: lines[i], note: notes[safe: i] ?? "", on: active == i, away: focus < 0 ? min(i, 5) : min(abs(i - focus), 9), focused: focus >= 0, synced: synced, held: held, look: look)
+                            VerseRow(line: lines[i], note: notes[safe: i] ?? "", on: active == i, next: focus >= 0 && i == focus + 1, away: focus < 0 ? min(i, 5) : min(abs(i - focus), 9), focused: focus >= 0, synced: synced, held: held, look: look)
                                 .equatable()
                                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall.all[i] = $0 }
                                 // Each line sets off a little later than the one before it.
@@ -191,27 +191,46 @@ private struct Sweep: @unchecked Sendable {
     }
 }
 
+/// Out of focus. What's behind the lines moves all the time, and the phone would work the blur out again for every picture; so it's drawn into a
+/// picture of its own once, together with its blur, and that's only laid over the rest.
+private struct Soft: ViewModifier {
+    let radius: Double
+    func body(content: Content) -> some View {
+        if radius < 0.01 { content } else if without("bake") { content.blur(radius: radius) } else { content.blur(radius: radius).padding(14).drawingGroup().padding(-14) }
+    }
+}
+
+/// A line. While it's sung, right before that and a moment after, its words are drawn one by one; at all other times it's plain text, which costs
+/// the phone nothing. The two take turns while the line is blurred and on its way, so it isn't seen.
 private struct VerseRow: View, Equatable {
-    let line: Line, note: String, on: Bool, away: Int, focused: Bool, synced: Bool, held: Bool, look: LyricsLook
-    /// Nothing moves in it any more: it was sung a while ago, or it's still to come.
-    @State private var rests = true
+    let line: Line, note: String, on: Bool, next: Bool, away: Int, focused: Bool, synced: Bool, held: Bool, look: LyricsLook
+    /// It was sung a moment ago, and the light on it is still going.
+    @State private var glows = false
     @Environment(\.look) private var p
-    nonisolated static func == (a: VerseRow, b: VerseRow) -> Bool { a.on == b.on && a.away == b.away && a.focused == b.focused && a.held == b.held && a.synced == b.synced && a.note == b.note && a.look == b.look && a.line == b.line }
+    nonisolated static func == (a: VerseRow, b: VerseRow) -> Bool { a.on == b.on && a.next == b.next && a.away == b.away && a.focused == b.focused && a.held == b.held && a.synced == b.synced && a.note == b.note && a.look == b.look && a.line == b.line }
 
     var body: some View {
-        let k = CGFloat(look.size / 100), (blur, seen) = sharpness
+        let k = CGFloat(look.size / 100), (blur, seen) = sharpness, soft = blur * look.blur / 100, live = synced && (on || next || glows) || line.isBreak || without("rest")
+        ZStack(alignment: .topLeading) {
+            words(k, live: false).modifier(Soft(radius: live ? 0 : soft)).opacity(live ? 0 : 1).animation(.linear(duration: 0.14), value: live)
+            if live { words(k, live: true).blur(radius: soft).transition(.opacity.animation(.linear(duration: 0.14))) }
+        }
+        .padding(.vertical, 11 * CGFloat(look.gap / 100))
+        .scaleEffect(on || !synced ? 1 : 0.96, anchor: .leading).opacity(seen).animation(.smooth(duration: 0.42), value: on).animation(.smooth(duration: 0.42), value: away).animation(.smooth(duration: 0.35), value: held)
+        .task(id: on) { if on { glows = true } else if glows { try? await Task.sleep(for: .seconds(0.9)); if !Task.isCancelled { glows = false } } }
+        .accessibilityElement().accessibilityLabel(line.text)
+    }
+
+    private func words(_ k: CGFloat, live: Bool) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            if line.isBreak { Dots(line: line, on: on).frame(height: 44) } else {
-                if line.backFirst { back(k) }
-                if !line.words.isEmpty { sung(line.words, 31 * k, 800, 0.37) } else if line.text.isEmpty { Color.clear.frame(height: 20 * k) } else { sung([Word(text: line.text)], 31 * k, 800, 0.37) }
-                if !line.backFirst { back(k) }
+            if line.isBreak { if live { Dots(line: line, on: on).frame(height: 44) } else { Color.clear.frame(height: 44) } } else {
+                if line.backFirst { back(k, live) }
+                if !line.words.isEmpty { sung(line.words, 31 * k, 800, 0.37, live) } else if line.text.isEmpty { Color.clear.frame(height: 20 * k) } else { sung([Word(text: line.text)], 31 * k, 800, 0.37, live) }
+                if !line.backFirst { back(k, live) }
                 if !note.isEmpty { Text(note).font(type(16 * k, 600)).foregroundStyle(p.text.opacity(on || !synced ? 0.72 : 0.4)).padding(.top, 2) }
             }
         }
-        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true).padding(.vertical, 11 * CGFloat(look.gap / 100))
-        .scaleEffect(on || !synced ? 1 : 0.96, anchor: .leading).blur(radius: without("blur") ? 0 : blur * look.blur / 100).opacity(seen).animation(.smooth(duration: 0.42), value: on).animation(.smooth(duration: 0.42), value: away).animation(.smooth(duration: 0.35), value: held)
-        .task(id: on) { if on { rests = false } else if !rests { try? await Task.sleep(for: .seconds(0.9)); if !Task.isCancelled { rests = true } } }
-        .accessibilityElement().accessibilityLabel(line.text)
+        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
     }
 
     /// (how blurred it is, how much of it is seen): the further from what's sung, the less in focus.
@@ -220,20 +239,24 @@ private struct VerseRow: View, Equatable {
         if !synced || !held && focused && on { return (0, 1) }
         if held { return (0, on ? 1 : 0.9) }
         if !focused { return (min(d, 4) * 0.8, 1 - min(d, 5) * 0.08) }
-        return d == 0 ? (0.6, 0.85) : (min(1.5 + (d - 1) * 0.75, 4), max(0.92 - d * 0.11, 0.42))
+        // (The ones that far away aren't on the screen.)
+        return d == 0 ? (0.6, 0.85) : (away > 8 ? 0 : min(1.5 + (d - 1) * 0.75, 4), max(0.92 - d * 0.11, 0.42))
     }
 
-    @ViewBuilder private func back(_ k: CGFloat) -> some View { if !line.back.isEmpty { sung(line.back, 20 * k, 700, 0.27) } }
+    @ViewBuilder private func back(_ k: CGFloat, _ live: Bool) -> some View { if !line.back.isEmpty { sung(line.back, 20 * k, 700, 0.27, live) } }
 
-    private func sung(_ words: [Word], _ size: CGFloat, _ weight: Int, _ dim: Double) -> some View {
+    private func sung(_ words: [Word], _ size: CGFloat, _ weight: Int, _ dim: Double, _ live: Bool) -> some View {
         let text = words.enumerated().reduce(Text("")) { $0 + Text($1.element.row && $1.offset > 0 ? "\n" : "") + Text($1.element.text).customAttribute(Which(word: $1.offset)) }.font(type(size, weight)).foregroundStyle(p.glass || !synced ? Color.white : p.accent)
-        let timed = synced && line.wordTimed, light = on || !synced ? 1.0 : 0
-        // The text itself only says where everything goes. It's drawn from that, and the same words all along, before, while and after they're
-        // sung, so the light comes and goes without a cut.
-        return text.opacity(without("drawn") || without("resting") && rests ? dim : 0).overlayPreferenceValue(Text.LayoutKey.self) { all in
-            GeometryReader { g in
-                if let l = all.first, !without("drawn"), !(without("resting") && rests) { Sung.Drawn(layout: l.layout, at: g[l.origin], words: words, timed: timed, rests: !timed || rests, dim: dim, rise: size * 0.1, light: light).animation(.easeOut(duration: on ? 0.3 : 0.75), value: on) }
-            }
+        let timed = synced && line.wordTimed
+        return Group {
+            if live {
+                // The text itself only says where everything goes; it's drawn from that.
+                text.opacity(0).overlayPreferenceValue(Text.LayoutKey.self) { all in
+                    GeometryReader { g in
+                        if let l = all.first { Sung.Drawn(layout: l.layout, at: g[l.origin], words: words, timed: timed, moves: timed && (on || glows), dim: dim, rise: size * 0.1, light: on ? 1 : 0).animation(.easeOut(duration: on ? 0.3 : 0.75), value: on) }
+                    }
+                }
+            } else { text.opacity(synced ? dim : 0.95) }
         }
     }
 }
@@ -241,14 +264,14 @@ private extension Sung {
     /// The words of a line with the light on them, drawn beside the main thread: that one has other things to do, and would have to wait for the
     /// screen with every picture.
     struct Drawn: View, Animatable {
-        let layout: Text.Layout, at: CGPoint, words: [Word], timed: Bool, rests: Bool, dim: Double, rise: CGFloat
+        let layout: Text.Layout, at: CGPoint, words: [Word], timed: Bool, moves: Bool, dim: Double, rise: CGFloat
         var light: Double
         var animatableData: Double { get { light } set { light = newValue } }
         /// Room for what comes up and glows.
         private static var ROOM: CGFloat { 18 }
 
         var body: some View {
-            TimelineView(.animation(paused: rests || !deck.playing && app.scrub == nil || without("sweep"))) { frame in
+            TimelineView(.animation(paused: !moves || !deck.playing && app.scrub == nil || without("sweep"))) { frame in
                 let _ = deck.jumps, sweep = Sweep(now: timed ? verses.clock(frame.date) : nil, light: light, words: words, dim: dim, rise: rise), layout = layout, at = at
                 Canvas(rendersAsynchronously: true) { c, _ in
                     c.translateBy(x: at.x + Drawn.ROOM, y: at.y + Drawn.ROOM)
