@@ -1,2 +1,12 @@
+glass|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;shot:home-glass;player:0;wait:4;shot:player-glass;player:2;wait:4;shot:queue-glass
+glass|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;tab:explore;wait:7;shot:explore-glass;kept:weeknd;wait:8;shot:artist-glass
+glass|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;player:1;wait:9;shot:lyrics-glass;close;wait:2;tab:library;wait:4;shot:library-glass;mine:Late nights;wait:5;shot:playlist-glass
+more|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;page:you;wait:6;shot:you-glass;player:0;wait:3;sheet:sound;wait:5;shot:sound-glass;close;wait:1;eq:Electronic;page:equalizer;wait:5;shot:equalizer-glass;eq:
+more|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;set:LightMode=light;tab:library;wait:5;shot:library-glass-light;set:LightMode=dark
+halftone|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:1;seek:91;wait:7;shot:home-halftone;scroll:655;wait:4;shot:home-halftone-2;tab:library;wait:4;shot:library-halftone;mine:Late nights;wait:5;shot:playlist-halftone
+halftone|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:1;seek:91;wait:7;player:0;wait:4;shot:player-halftone;player:2;wait:4;shot:queue-halftone
+halftone|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:1;seek:91;wait:7;tab:explore;wait:7;shot:explore-halftone;kept:jay-z;wait:8;shot:artist-halftone;tab:search;wait:7;shot:search-halftone;tab:home;page:appearance;wait:5;shot:settings-looks
+half2|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:0;seek:86;wait:7;player:1;wait:9;shot:lyrics-halftone;close;set:Look=glass
+touch-menu|TouchTests/testTheMenu
+touch-widget|TouchTests/testTheWidget
 behind-widget|list:0;seek:86
-halftone|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:1;seek:91;wait:7;scroll:655;wait:4;shot:home-halftone-2;set:Look=glass
