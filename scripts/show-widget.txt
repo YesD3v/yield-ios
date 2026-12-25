@@ -1,4 +1,4 @@
 touch-below|TouchTests/testThePlayerComesDownFromBelow
 touch-above|TouchTests/testThePlayerComesDownFromAbove
 touch-cover|TouchTests/testTheCoverIsSwiped
-touch-lyrics|TouchTests/testTheLyricsScroll
+touch-widget|TouchTests/testTheWidget

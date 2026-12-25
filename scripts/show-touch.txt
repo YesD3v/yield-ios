@@ -1,3 +1,4 @@
 touch-settings|TouchTests/testSettingsOpenAndClose
+touch-lyrics|TouchTests/testTheLyricsScroll
 touch-deck|TouchTests/testTheDeckIsSwiped
 touch-rows|TouchTests/testRowsRoll
