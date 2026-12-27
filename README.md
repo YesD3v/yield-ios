@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/YesD3v/Yield">Yield for Windows and Linux</a> ·
   <a href="https://github.com/YesD3v/yield-android">Yield for Android</a> ·
-  <a href="https://yesd3v.github.io/yield/">Website</a> ·
+  <a href="https://yesdev.net/yield/">Website</a> ·
   <a href="https://discord.gg/P2DFbPX3Qh">Discord</a>
 </p>
 
