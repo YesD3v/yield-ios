@@ -212,7 +212,8 @@ struct MadeWithAi {
         #expect(k.song(song("v0", "UClisted"), "v0") == nil)
         // One or two songs with a label are only these songs. From three on it's the artist.
         for (n, v) in ["a", "b", "c"].enumerated() {
-            #expect(k.learn(song(v, "UCband"), v, true, 100))
+            let new = k.learn(song(v, "UCband"), v, true, 100)
+            #expect(new)
             #expect(k.song(song(v, "UCband"), v) == .youTube)
             #expect(k.song(song("z", "UCband", album: "another"), "z") == (n == 2 ? .others : nil))
             // On the same album two are enough, but not for somebody else's song on it.
@@ -222,7 +223,8 @@ struct MadeWithAi {
         #expect(k.named("name of ucband") && !k.named("Somebody"))
         #expect(k.album("album of UCband", single: false) && !k.album("album of UChuman", single: true))
         // YouTube has no label for this one: then it isn't, and nothing is concluded for the others any more.
-        #expect(!k.learn(song("z", "UCband"), "z", false, 100))
+        let nothing = !k.learn(song("z", "UCband"), "z", false, 100)
+        #expect(nothing)
         #expect(k.song(song("z", "UCband"), "z") == nil && k.song(song("y", "UCband"), "y") == nil && !k.album("album of UCband", single: false))
         #expect(k.song(song("a", "UCband"), "a") == .youTube)
         // A single has only one song.
@@ -261,21 +263,25 @@ struct MadeWithAi {
         func next() -> String? { line.next(k, 1000, 100)?.video }
         for (v, a, l) in [("own1", "UCa", false), ("own2", "UCa", false), ("own3", "UCb", false), ("found1", "UCc", true), ("found2", "UCc", true), ("found3", "UCd", true)] { put(v, a, l) }
         // One of each artist at a time, what was looked for before the rest.
-        #expect((0..<5).map { _ in next() } == ["found3", "found2", "own3", "own2", nil])
+        let first = (0..<5).map { _ in next() }
+        #expect(first == ["found3", "found2", "own3", "own2", nil])
         line.flying = []
         // An artist whose songs say enough isn't asked about any more.
         for v in ["c1", "c2", "c3"] { _ = k.learn(song(v, "UCc"), v, false, 100) }
-        #expect(next() == "own1" && line.waiting.isEmpty)
+        let left = next()
+        #expect(left == "own1" && line.waiting.isEmpty)
         // Your own songs never take all of it: there's room left for what's looked for.
         line.flying = []
         line.asked = (0..<Ai.OWN).map { _ in (1000, false) }
         put("own4", "UCe", false); put("found4", "UCf", true)
-        #expect(next() == "found4")
-        #expect(next() == nil && !line.seen.contains("own4"))
+        let (found, none) = (next(), next())
+        #expect(found == "found4" && none == nil && !line.seen.contains("own4"))
         line.asked = (0..<Ai.MOST).map { _ in (1000, true) }
         put("found5", "UCg", true)
-        #expect(next() == nil && !line.open(true, 1000) && line.wait(1060) == 30)
-        #expect(line.open(true, 1000 + 31 * 60) && line.wait(1000 + 31 * 60) == nil)
+        let (full, open, wait) = (next(), line.open(true, 1000), line.wait(1060))
+        #expect(full == nil && !open && wait == 30)
+        let (again, no) = (line.open(true, 1000 + 31 * 60), line.wait(1000 + 31 * 60))
+        #expect(again && no == nil)
     }
 
     /// The numbers are the desktop's, so a file from there is understood.
