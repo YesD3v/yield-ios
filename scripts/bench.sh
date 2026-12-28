@@ -38,7 +38,7 @@ while :; do
       seed; START="$(mktemp)"; newer=""
       while IFS='|' read -r name what <&3; do
         [ -n "$what" ] || continue
-        [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ] || { note "there's something newer"; newer=1; break; }
+        [ "$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME:-main}" | cut -f1)" = "$(git rev-parse HEAD)" ] || { note "there's something newer"; newer=1; break; }
         PATIENCE=150; [ "$AS" = -pics ] && PATIENCE=280
         if [[ "$name" = touch* ]]; then touch_it "$name" $what 2>&1 | tee -a "$OUT/says.txt"; elif [[ "$name" = behind* ]]; then behind "$name" "$what" 2>&1 | tee -a "$OUT/says.txt"; else run "$name" "$what" "$PATIENCE" 2>&1 | tee -a "$OUT/says.txt"; fi
         crashes "$START" >> "$OUT/says.txt" 2>&1; START="$(mktemp)"
@@ -51,7 +51,7 @@ while :; do
     else note "it can't be installed"; fi
   else note "not built"; grep -E "error:|fatal" build-sim.log | sort -u | head -60 >> "$OUT/says.txt"; tail -25 build-sim.log > "$OUT/build.txt"; fi
   send
-  while [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ]; do [ $SECONDS -ge $END ] && exit 0; sleep 3; done
-  git pull -q origin main; grep -q "^stop" "scripts/show$AS.txt" && exit 0
+  while [ "$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME:-main}" | cut -f1)" = "$(git rev-parse HEAD)" ]; do [ $SECONDS -ge $END ] && exit 0; sleep 3; done
+  git pull -q origin "${GITHUB_REF_NAME:-main}"; grep -q "^stop" "scripts/show$AS.txt" && exit 0
   exec bash scripts/bench.sh $(((END - SECONDS) / 60)) "${AS#-}" # (this may be new too)
 done

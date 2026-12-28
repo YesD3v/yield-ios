@@ -22,7 +22,7 @@ while :; do
   T=$SECONDS; look; OK=$?; echo "looked for $((SECONDS - T)) s"
   if [ $OK = 0 ]; then say fine; echo "fine"; sed -n 1,40p check.warnings; exit 0; fi
   say "$(wc -l < check.log) mistakes"; head -120 check.log
-  while [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ]; do [ $SECONDS -ge $END ] && exit 1; sleep 3; done
-  git pull -q origin main
+  while [ "$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME:-main}" | cut -f1)" = "$(git rev-parse HEAD)" ]; do [ $SECONDS -ge $END ] && exit 1; sleep 3; done
+  git pull -q origin "${GITHUB_REF_NAME:-main}"
   exec bash scripts/check.sh $(((END - SECONDS) / 60)) # (this may be new too)
 done

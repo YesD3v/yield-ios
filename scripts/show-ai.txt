@@ -1,0 +1,2 @@
+list|cut:clock;set:Look=glass;set:LightMode=dark;list:0;wait:4;liked;wait:4;ai:1,3;wait:3;shot:liked-ai;player:0;wait:4;shot:player-ai;close;wait:1;tab:library;wait:4;shot:library-ai
+list2|cut:clock;set:Look=halftone;set:LightMode=light;list:0;wait:4;liked;wait:4;ai:1,3;wait:3;shot:liked-ai-light;page:taste;wait:3;scroll:560;wait:3;shot:taste-ai;query:Church Bells & Bad Decisions Big Poppa C;wait:12;shot:search-ai
