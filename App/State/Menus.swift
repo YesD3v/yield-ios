@@ -18,6 +18,7 @@ extension Yield {
         else if let a = who.first { out.append(.act("music.microphone", t("Go to artist"), about: a.name) { [self] in open(a) }) }
         out += [.act("info.circle", t("View credits")) { [self] in sheet = .credits(s) }, .act("quote.bubble", t("Share lyrics")) { [self] in shareLyrics(s) }, .line]
         if s.localPath == nil { out += loads.items([s], nil) + [.act("questionmark.circle", t("Wrong song?")) { [self] in findOthers(s) }] }
+        if let by = Ai.says(s) { out.append(.act("tag.slash", t("Remove the AI tag"), about: t(by.why)) { [self] in notAi(s) }) }
         out += not(Not.about(s))
         if let inPlaylist { out += [.line, .act("minus.circle", t("Remove from this playlist"), red: true) { [self] in remove(from: inPlaylist, s) }] }
         return out

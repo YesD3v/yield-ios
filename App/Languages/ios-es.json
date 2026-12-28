@@ -24,5 +24,22 @@
  "From another Yield": "De otro Yield",
  "Order in the Library": "Orden en la Biblioteca",
  "Yield's folder": "La carpeta de Yield",
- "System": "Sistema"
+ "System": "Sistema",
+ "The AI tag is gone": "La etiqueta de IA ya no está",
+ "Made with AI, says YouTube": "Hecha con IA, dice YouTube",
+ "1 result made with AI is hidden": "1 resultado hecho con IA está oculto",
+ "{0} results made with AI are hidden": "{0} resultados hechos con IA están ocultos",
+ "AI music": "Música con IA",
+ "Hide AI music": "Ocultar música con IA",
+ "Show the AI tag": "Mostrar la etiqueta de IA",
+ "Songs made with AI are gray in your playlists, albums and library": "Las canciones hechas con IA salen en gris en tus playlists, álbumes y biblioteca",
+ "Remove the AI tag": "Quitar la etiqueta de IA",
+ "YouTube labels this artist's other songs as AI": "YouTube etiqueta otras canciones de este artista como IA",
+ "On a list of artists who use AI": "En una lista de artistas que usan IA",
+ "Artists from a list too": "También artistas de una lista",
+ "People keep it by hand. It can be wrong": "La mantienen personas a mano. Puede equivocarse",
+ "Keeps it out of Search, Explore, Home, mixes and radio": "No aparece en Buscar, Explorar, Inicio, mixes ni radio",
+ "Yield doesn't guess: it asks YouTube whether a song has its AI label. YouTube hasn't come to every song yet, so some are missing.": "Yield no adivina: pregunta a YouTube si una canción tiene su etiqueta de IA. YouTube aún no ha llegado a todas, así que faltan algunas.",
+ "{0} songs asked about so far, {1} have the label.": "{0} canciones consultadas hasta ahora, {1} tienen la etiqueta.",
+ "Yield asks slowly: it goes on in {0} min.": "Yield pregunta despacio: sigue en {0} min."
 }

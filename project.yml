@@ -34,6 +34,8 @@ targets:
       - path: Support/AppIcon.icon
         type: file
         buildPhase: resources
+      - path: Support/ai-artists.json
+        buildPhase: resources
       - path: LICENSE
         buildPhase: resources
       - path: THIRD-PARTY-NOTICES.txt

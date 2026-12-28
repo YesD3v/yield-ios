@@ -81,12 +81,12 @@ struct LibTile: View {
     @Environment(\.flight) private var flight
 
     var body: some View {
-        let i = item, round = i.group == 3, middle = small || round
+        let i = item, round = i.group == 3, middle = small || round, ai = app.ai(i)
         Button { if let tap { tap() } else if let s = i.song { deck.list([s], 0, picked: true) } else if let to = i.place { app.go(to, image: round ? app.face(i.title) : i.image, name: i.title, from: key) } } label: {
             VStack(alignment: middle ? .center : .leading, spacing: 0) {
-                LibCover(item: i, px: small ? 360 : 540).aspectRatio(1, contentMode: .fit).overlay { if let s = i.song, s.key == deck.current?.key { Playing() } }.clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 18, style: .continuous))).flies(key, flight, round: round)
-                HStack(spacing: 5) { Text(i.title).font(type(small ? 13 : 14.5, 700)).foregroundStyle(p.text); if i.song?.explicit == true { Explicit() } }.padding(.top, 8)
-                if !small { Text(i.subtitle).font(type(12.5)).foregroundStyle(p.subtle).padding(.top, 1) }
+                LibCover(item: i, px: small ? 360 : 540).aspectRatio(1, contentMode: .fit).overlay { if let s = i.song, s.key == deck.current?.key { Playing() } }.clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 18, style: .continuous))).gray(ai != nil).flies(key, flight, round: round).overlay(alignment: round ? .top : .topLeading) { if let ai, i.song == nil { AiChip(says: ai) } }
+                HStack(spacing: 5) { Text(i.title).font(type(small ? 13 : 14.5, 700)).foregroundStyle(p.text).gray(ai != nil); if let s = i.song { Marks(song: s, gray: ai != nil) } }.padding(.top, 8)
+                if !small { Text(i.subtitle).font(type(12.5)).foregroundStyle(p.subtle).padding(.top, 1).gray(ai != nil) }
             }
             .lineLimit(1)
         }
@@ -163,9 +163,10 @@ struct ShelfPage: View {
     private func artist(_ i: LibItem) -> some View {
         Button { if let to = i.place { app.go(to, image: app.face(i.title), name: i.title, from: "artists/\(i.key)") } } label: {
             HStack(spacing: 14) {
-                LibCover(item: i, px: 160).frame(width: 54, height: 54).clipShape(.circle).flies("artists/\(i.key)", flight, round: true)
-                VStack(alignment: .leading, spacing: 1) { Text(i.title).font(type(16, 600)).foregroundStyle(p.text); Text(i.subtitle).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1)
+                LibCover(item: i, px: 160).frame(width: 54, height: 54).clipShape(.circle).gray(app.ai(i) != nil).flies("artists/\(i.key)", flight, round: true)
+                VStack(alignment: .leading, spacing: 1) { Text(i.title).font(type(16, 600)).foregroundStyle(p.text); Text(i.subtitle).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1).gray(app.ai(i) != nil)
                 Spacer()
+                if let ai = app.ai(i) { AiMark(says: ai) }
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.faint)
             }
             .padding(.horizontal, SIDE).frame(height: 70)
@@ -267,7 +268,7 @@ private struct Results: View {
     }
 
     @ViewBuilder private func found(_ q: String, _ kind: Int) -> some View {
-        let songs = app.foundSongs, tiles = app.foundTiles, here = kind == 0 ? Array(app.mine(q).prefix(3)) : [], own = Set(here.map { squash($0.title + $0.primaryArtist) })
+        let songs = app.shownSongs, tiles = app.shownTiles, here = kind == 0 ? Array(app.mine(q).prefix(3)) : [], own = Set(here.map { squash($0.title + $0.primaryArtist) })
         // The artist first, when that's plainly who is meant.
         let sure = kind == 0 ? tiles.first { $0.isRound && squash($0.title) == squash(q) } : nil
         if songs.isEmpty, tiles.isEmpty, app.searchBusy { GhostRows(8).bare() }
@@ -277,10 +278,21 @@ private struct Results: View {
             ForEach(Array(songs.filter { kind == 1 || !own.contains(squash($0.title + $0.primaryArtist)) }.prefix(kind == 0 ? 12 : 40).enumerated()), id: \.offset) { _, s in SongRow(s, note: kind == 0 ? "\(t("Song")) · \(s.artist)" : nil) { picked(s); deck.list([s], 0, picked: true) }.bare().wipes(s) }
         }
         if kind != 1 {
-            ForEach(Array(tiles.filter { $0 != sure && (kind == 0 || kind == 2 && $0.isRound || kind == 3 && $0.kind == .album || kind == 4 && $0.kind == .playlist) }.enumerated()), id: \.offset) { i, x in Found(x: x, key: "found/\(i)").bare() }
+            ForEach(Array(tiles.filter { $0 != sure && Results.of($0, kind) }.enumerated()), id: \.offset) { i, x in Found(x: x, key: "found/\(i)").bare() }
         }
         if songs.isEmpty, tiles.isEmpty, !app.searchBusy { Nothing(app.cutOff ? "wifi.slash" : "magnifyingglass", t(app.cutOff ? "No internet" : "Nothing found")).bare() }
+        // What's made with AI isn't shown, but it's said that it's there.
+        let hidden = (kind <= 1 ? app.foundSongs.count - songs.count : 0) + (kind != 1 ? app.foundTiles.filter { Results.of($0, kind) }.count - tiles.filter { Results.of($0, kind) }.count : 0)
+        if hidden > 0 {
+            HStack(spacing: 10) {
+                Text(hidden == 1 ? t("1 result made with AI is hidden") : tf("{0} results made with AI are hidden", hidden)).font(type(13.5)).foregroundStyle(p.subtle)
+                Button(t("Show")) { withAnimation(.smooth(duration: 0.25)) { app.searchAi = true } }.font(type(13.5, 700)).foregroundStyle(p.accent).buttonStyle(.press)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, SIDE).padding(.vertical, 14).bare()
+        }
     }
+    /// Whether it belongs under All, Artists, Albums or Playlists.
+    private static func of(_ i: Tile, _ kind: Int) -> Bool { kind == 0 || kind == 2 && i.isRound || kind == 3 && i.kind == .album || kind == 4 && i.kind == .playlist }
 }
 
 /// Takes a link that was copied in another app. (The phone's own button for it: it doesn't ask first whether that's all right.)
@@ -302,12 +314,14 @@ private struct Found: View {
         let kind = t(x.kind == .track ? "Song" : [.album, .spotAlbum, .named].contains(x.kind) ? "Album" : x.isRound ? "Artist" : "Playlist")
         let line = x.subtitle.isEmpty ? kind : [kind, "Album", "Single", "EP"].contains { x.subtitle.hasPrefix($0) } ? x.subtitle : "\(kind) · \(inWords(x.subtitle))"
         if x.kind == .track, let s = x.song { SongRow(s, note: "\(kind) · \(s.artist)") { app.remember(x); deck.list([s], 0, picked: true) } } else {
+            let ai = app.ai(x)
             HStack(spacing: 0) {
                 Button { app.remember(x); app.open(x, from: key) } label: {
                     HStack(spacing: 13) {
-                        Cover(url: x.image, px: 160, words: false).frame(width: 48, height: 48).clipShape(x.isRound ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 11, style: .continuous))).flies(key, flight, round: x.isRound, radius: 11)
-                        VStack(alignment: .leading, spacing: 1) { Text(x.title).font(type(15.5, 600)).foregroundStyle(p.text); Text(line).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1)
+                        Cover(url: x.image, px: 160, words: false).frame(width: 48, height: 48).clipShape(x.isRound ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 11, style: .continuous))).gray(ai != nil).flies(key, flight, round: x.isRound, radius: 11)
+                        VStack(alignment: .leading, spacing: 1) { Text(x.title).font(type(15.5, 600)).foregroundStyle(p.text); Text(line).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1).gray(ai != nil)
                         Spacer(minLength: 0)
+                        if let ai { AiMark(says: ai) }
                     }
                     .padding(.leading, SIDE).frame(minHeight: 62)
                 }
@@ -323,12 +337,13 @@ private struct Shelfed: View {
     @Environment(\.look) private var p
     @Environment(\.flight) private var flight
     var body: some View {
-        let i = item, key = "mine/\(i.key)", round = i.group == 3
+        let i = item, key = "mine/\(i.key)", round = i.group == 3, ai = app.ai(i)
         Button { if let to = i.place { app.go(to, image: round ? app.face(i.title) : i.image, name: i.title, from: key) } } label: {
             HStack(spacing: 13) {
-                LibCover(item: i, px: 160).frame(width: 48, height: 48).clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 11, style: .continuous))).flies(key, flight, round: round, radius: 11)
-                VStack(alignment: .leading, spacing: 1) { Text(i.title).font(type(15.5, 600)).foregroundStyle(p.text); Text(i.subtitle).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1)
+                LibCover(item: i, px: 160).frame(width: 48, height: 48).clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 11, style: .continuous))).gray(ai != nil).flies(key, flight, round: round, radius: 11)
+                VStack(alignment: .leading, spacing: 1) { Text(i.title).font(type(15.5, 600)).foregroundStyle(p.text); Text(i.subtitle).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1).gray(ai != nil)
                 Spacer()
+                if let ai { AiMark(says: ai) }
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.faint)
             }
             .padding(.horizontal, SIDE).frame(height: 64)

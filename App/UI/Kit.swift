@@ -134,6 +134,40 @@ struct Explicit: View {
     var body: some View { Image(systemName: "e.square.fill").font(.system(size: 13 * Letters.scale)).foregroundStyle(p.faint).accessibilityLabel("Explicit") }
 }
 
+/// The same with "AI" in it, for what's made with it. (The phone has no such sign: it's drawn, as large as the E.)
+struct AiMark: View {
+    let says: Ai.Says
+    var size: CGFloat = 13
+    @Environment(\.look) private var p
+    var body: some View {
+        Text(verbatim: "AI").font(.system(size: size * 0.72 * Letters.scale, weight: .heavy, design: .rounded)).foregroundStyle(.black).blendMode(.destinationOut)
+            .padding(.horizontal, size * 0.26 * Letters.scale).frame(height: size * 0.98 * Letters.scale)
+            .background(p.faint, in: .rect(cornerRadius: size * 0.23 * Letters.scale, style: .continuous)).compositingGroup().fixedSize().accessibilityLabel(t(says.why))
+    }
+}
+/// The mark on a cover.
+struct AiChip: View {
+    let says: Ai.Says
+    @Environment(\.look) private var p
+    var body: some View { AiMark(says: says).padding(.horizontal, 6).padding(.vertical, 5).background(p.floor.opacity(0.82), in: .rect(cornerRadius: 9, style: .continuous)).padding(7) }
+}
+/// What stands behind a song's title: that it's explicit, and that it's made with AI. YouTube is asked for its label here, once the song has been in sight for a moment.
+struct Marks: View {
+    let song: Track
+    var gray = false
+    var body: some View {
+        HStack(spacing: 5) {
+            if song.explicit == true { Explicit().gray(gray) }
+            if let says = app.ai(song) { AiMark(says: says) }
+        }
+        .task(id: song.key) { try? await Task.sleep(for: .milliseconds(400)); if !Task.isCancelled { Ai.look(song, app.lookedFor) } }
+    }
+}
+extension View {
+    /// What's made with AI is gray; its mark isn't.
+    func gray(_ on: Bool) -> some View { opacity(on ? 0.42 : 1) }
+}
+
 /// "2 hr 14 min"
 func longOf(_ songs: [Track]) -> String {
     let s = songs.reduce(0) { $0 + $1.duration }

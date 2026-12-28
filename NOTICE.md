@@ -28,6 +28,10 @@ your copyright in it, and you permanently allow YesD3v to use, change and licens
 Yield includes open-source components that stay under their own licenses, listed in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
+The list of artists who are said to make music with AI (`Support/ai-artists.json`) comes from [Soul Over AI](https://souloverai.com)
+and is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Only their channels on YouTube Music were taken from it.
+Yield uses it only if you switch it on.
+
 Yield is an independent project. It is not affiliated with, endorsed by or sponsored by Spotify, YouTube, Google, Apple,
 Amazon, SoundCloud, Deezer, NetEase, LRCLIB or any other company. Their names and trademarks belong to them and are used only
 to say what Yield works with.

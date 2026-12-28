@@ -24,5 +24,22 @@
  "From another Yield": "Von einem anderen Yield",
  "Order in the Library": "Reihenfolge in der Bibliothek",
  "Yield's folder": "Yields Ordner",
- "System": "System"
+ "System": "System",
+ "The AI tag is gone": "Das KI-Zeichen ist weg",
+ "Made with AI, says YouTube": "Mit KI gemacht, sagt YouTube",
+ "1 result made with AI is hidden": "1 Ergebnis, das mit KI gemacht ist, ist ausgeblendet",
+ "{0} results made with AI are hidden": "{0} Ergebnisse, die mit KI gemacht sind, sind ausgeblendet",
+ "AI music": "KI-Musik",
+ "Hide AI music": "KI-Musik ausblenden",
+ "Show the AI tag": "KI-Zeichen zeigen",
+ "Songs made with AI are gray in your playlists, albums and library": "Mit KI gemachte Songs sind in deinen Playlists, Alben und der Bibliothek grau",
+ "Remove the AI tag": "KI-Zeichen entfernen",
+ "YouTube labels this artist's other songs as AI": "YouTube kennzeichnet andere Songs von hier als KI",
+ "On a list of artists who use AI": "Auf einer Liste von Künstlern, die KI nutzen",
+ "Artists from a list too": "Auch Künstler von einer Liste",
+ "People keep it by hand. It can be wrong": "Leute pflegen sie von Hand. Sie kann falsch liegen",
+ "Keeps it out of Search, Explore, Home, mixes and radio": "Hält sie aus Suche, Entdecken, Start, Mixen und Radio heraus",
+ "Yield doesn't guess: it asks YouTube whether a song has its AI label. YouTube hasn't come to every song yet, so some are missing.": "Yield rät nicht: Es fragt YouTube, ob ein Song dessen KI-Zeichen hat. YouTube war noch nicht bei jedem Song, also fehlen manche.",
+ "{0} songs asked about so far, {1} have the label.": "Bisher nach {0} Songs gefragt, {1} haben das Zeichen.",
+ "Yield asks slowly: it goes on in {0} min.": "Yield fragt langsam: weiter geht es in {0} Min."
 }

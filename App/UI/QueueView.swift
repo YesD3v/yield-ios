@@ -55,12 +55,13 @@ private struct QueueRow: View {
     let tap: () -> Void
     @Environment(\.look) private var p
     var body: some View {
+        let gray = app.ai(song) != nil
         Button(action: tap) {
             HStack(spacing: 13) {
-                SongCover(song: song).frame(width: 46, height: 46).clipShape(.rect(cornerRadius: 11, style: .continuous))
+                SongCover(song: song).frame(width: 46, height: 46).clipShape(.rect(cornerRadius: 11, style: .continuous)).gray(gray)
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 6) { Text(song.title).font(type(15.5, 600)).foregroundStyle(p.text); if song.explicit == true { Explicit() } }
-                    HStack(spacing: 4) { if found { Image(systemName: "sparkles").font(.system(size: 10, weight: .bold)).foregroundStyle(p.accent) }; Text(song.artist).font(type(13)).foregroundStyle(p.subtle) }
+                    HStack(spacing: 6) { Text(song.title).font(type(15.5, 600)).foregroundStyle(p.text).gray(gray); Marks(song: song, gray: gray) }
+                    HStack(spacing: 4) { if found { Image(systemName: "sparkles").font(.system(size: 10, weight: .bold)).foregroundStyle(p.accent) }; Text(song.artist).font(type(13)).foregroundStyle(p.subtle).gray(gray) }
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)

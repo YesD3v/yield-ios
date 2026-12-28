@@ -164,7 +164,7 @@ enum Not {
         /// Whether anything about the song was turned down: itself, anyone on it, its album or its type of music.
         func song(_ s: Track) -> Bool { !songs.isEmpty && (songs.contains(s.key) || songs.contains(titleKey(s.title, s.artist))) || album(s.album, s.artist) || anyone(s.artist) || hasStyles && style(Styles.of(s.artist)) }
         func tile(_ i: Tile) -> Bool {
-            if tiles.contains(tileKey(i)) { return true }
+            if tiles.contains(tileKey(i)) || Ai.hides(i) { return true }
             switch i.kind {
             case .track: return i.song.map(song) ?? false
             case .artist, .spotArtist: return artist(i.title)
@@ -226,6 +226,8 @@ struct Taste: Hashable, Sendable {
     var newPicks = "daily", charts = ""
     var keepPlaying = true, freshShuffle = true, smartShuffle = true
     var smartEvery = 2
+    /// What's made with AI: kept out of what Yield finds, marked in the library, and the ones of artists on a list as well.
+    var aiHide = true, aiTag = true, aiList = false
 
     /// The part of a mix that's new to you: 40% as it comes.
     var share: Double { fresh <= 50 ? fresh / 50 * 0.4 : 0.4 + (fresh - 50) / 50 * 0.6 }
@@ -235,7 +237,7 @@ struct Taste: Hashable, Sendable {
     /// How much a song counts for its place in an artist's most played ones (0 is the top one).
     func popularity(_ rank: Int) -> Double { pow(1 / (1 + 0.35 * Double(rank)), depth <= 50 ? 1 + (50 - depth) / 50 * 1.3 : 1 - (depth - 50) / 50 * 1.7) }
     func fame(_ listeners: Int64) -> Double { depth == 50 || listeners <= 0 ? 1 : pow(Double(listeners) / 2e6, (50 - depth) / 50 * 0.35).clamped(0.15, 6) }
-    func allows(_ s: Track) -> Bool { (explicit || s.explicit != true) && !Not.rules.song(s) }
+    func allows(_ s: Track) -> Bool { (explicit || s.explicit != true) && !Not.rules.song(s) && !Ai.hides(s) }
     /// More, less or as usual of an artist, by the type of music they make; 0 if that or the artist was turned down.
     func weight(_ artist: String) -> Double {
         if Not.rules.artist(artist) { return 0 }
@@ -246,7 +248,7 @@ struct Taste: Hashable, Sendable {
 
     var json: Json {
         obj(["Fresh": fresh, "Depth": depth, "Reach": reach, "Repeats": repeats, "Pace": pace, "Explicit": explicit, "MixLength": mixLength, "UsePlays": usePlays, "UseSkips": useSkips, "UseLiked": useLiked, "UsePlaylists": usePlaylists,
-             "Styles": styles, "HiddenRows": hiddenRows, "NewPicks": newPicks, "Charts": charts, "KeepPlaying": keepPlaying, "FreshShuffle": freshShuffle, "SmartShuffle": smartShuffle, "SmartEvery": smartEvery])
+             "Styles": styles, "HiddenRows": hiddenRows, "NewPicks": newPicks, "Charts": charts, "KeepPlaying": keepPlaying, "FreshShuffle": freshShuffle, "SmartShuffle": smartShuffle, "SmartEvery": smartEvery, "AiHide": aiHide, "AiTag": aiTag, "AiList": aiList])
     }
 }
 extension Taste {
@@ -255,6 +257,6 @@ extension Taste {
         self.init(fresh: j["Fresh"].num ?? d.fresh, depth: j["Depth"].num ?? d.depth, reach: j["Reach"].str ?? d.reach, repeats: j["Repeats"].str ?? d.repeats, pace: j["Pace"].str ?? d.pace, explicit: j["Explicit"].bool ?? true,
             mixLength: j["MixLength"].int ?? d.mixLength, usePlays: j["UsePlays"].bool ?? true, useSkips: j["UseSkips"].bool ?? true, useLiked: j["UseLiked"].bool ?? true, usePlaylists: j["UsePlaylists"].bool ?? true,
             styles: Dictionary(j["Styles"].map.compactMap { k, v in v.str.map { (k, $0) } }, uniquingKeysWith: { $1 }), hiddenRows: j["HiddenRows"].strings, newPicks: j["NewPicks"].str ?? d.newPicks, charts: j["Charts"].str ?? "",
-            keepPlaying: j["KeepPlaying"].bool ?? true, freshShuffle: j["FreshShuffle"].bool ?? true, smartShuffle: j["SmartShuffle"].bool ?? true, smartEvery: j["SmartEvery"].int ?? 2)
+            keepPlaying: j["KeepPlaying"].bool ?? true, freshShuffle: j["FreshShuffle"].bool ?? true, smartShuffle: j["SmartShuffle"].bool ?? true, smartEvery: j["SmartEvery"].int ?? 2, aiHide: j["AiHide"].bool ?? true, aiTag: j["AiTag"].bool ?? true, aiList: j["AiList"].bool ?? false)
     }
 }

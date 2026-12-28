@@ -25,7 +25,7 @@ private let FINDS: [(String, String, String)] = [
     ("appearance", "Dark or light", "mode night day white black"), ("appearance", "Background", "tint brightness motion blur"), ("appearance", "Visualizer on Home", "waves bars dots"), ("appearance", "Next to the playing song", "waveform bars speaker mark"),
     ("appearance", "Language", "english deutsch français español italiano português translate"), ("appearance", "Cover in the player", "size bigger smaller"), ("covers", "Covers", "dotted dynamic color name mix playlists genres own picture"), ("covers", "Logo of the service on covers", "corner icon badge where it came from"),
     ("taste", "Familiar or new", "discover fresh known"), ("taste", "Hits or deep cuts", "popular famous"), ("taste", "Types of music", "genre style more less never"), ("taste", "Not interested", "block hide artist song dislike"), ("taste", "New music", "release follow artists bell"),
-    ("taste", "Explicit songs", "swearing clean"), ("taste", "Smart shuffle", "mix in similar"), ("taste", "Keep playing", "autoplay queue radio endless"), ("taste", "Charts", "country explore"), ("taste", "On Home", "rows hide sections new picks"), ("local", "Your files", "mp3 flac own music phone device"),
+    ("taste", "Explicit songs", "swearing clean"), ("taste", "AI music", "artificial intelligence generated suno udio label tag gray hide filter block"), ("taste", "Smart shuffle", "mix in similar"), ("taste", "Keep playing", "autoplay queue radio endless"), ("taste", "Charts", "country explore"), ("taste", "On Home", "rows hide sections new picks"), ("local", "Your files", "mp3 flac own music phone device"),
     ("import", "Import", "spotify apple youtube soundcloud deezer amazon link playlist transfer"), ("import", "Check the songs after an import", "wrong missing"), ("import", "From another Yield", "library transfer move desktop android backup"), ("storage", "Offline mode", "no internet flight"), ("storage", "Downloads", "offline remove lyrics"),
     ("storage", "Song cache", "disk space limit clear"), ("about", "Updates", "update newer version check"), ("about", "Stats for nerds", "codec bitrate info"), ("about", "License", "third party notices website version"),
 ]
@@ -209,6 +209,12 @@ private struct TastePage: View {
             ChoiceRow("clock.arrow.circlepath", "Follows your taste", "Quickly: this week counts most. Slowly: the last few months do", s.pace, [("slow", "Slowly"), ("normal", "Normal"), ("quick", "Quickly")]) { v in taste { $0.pace = v } }
             SlideRow("music.note.list", "Songs in a mix", "", Double(s.mixLength), 15...100, 5) { tf("{0} songs", Int($0)) } set: { v in taste { $0.mixLength = Int(v) } }
             SwitchRow("e.square", "Explicit songs", "Off keeps them out of mixes, radio and Explore", s.explicit) { v in taste { $0.explicit = v } }
+        }
+        Board("AI music") {
+            SwitchRow("eye.slash", "Hide AI music", "Keeps it out of Search, Explore, Home, mixes and radio", s.aiHide) { v in taste { $0.aiHide = v } }
+            SwitchRow("tag", "Show the AI tag", "Songs made with AI are gray in your playlists, albums and library", s.aiTag) { v in app.change { $0.taste.aiTag = v } }
+            SwitchRow("list.bullet.rectangle", "Artists from a list too", "People keep it by hand. It can be wrong", s.aiList) { v in taste { $0.aiList = v } }
+            Words(t("Yield doesn't guess: it asks YouTube whether a song has its AI label. YouTube hasn't come to every song yet, so some are missing.") + (s.aiHide || s.aiTag ? app.aiSoFar.some.map { " " + $0 } ?? "" : ""))
         }
         styles(s)
         refused

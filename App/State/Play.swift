@@ -162,6 +162,7 @@ struct SongPref {
         nextJob = app.later(1.2) { [self] in
             engine.next(repeats == .one ? c : peek)
             Yt.nowPlaying([c, n].compactMap { $0.flatMap(Yt.known) })
+            for s in coming(4).map(\.song).reversed() + [c].compactMap({ $0 }) { Ai.look(s, false) }
             if let c, c.localPath == nil, let id = Yt.known(c) { Cache.remember(id, c) }
         }
     }
@@ -227,7 +228,7 @@ struct SongPref {
     func dropTurnedDown(_ r: Not.Rules) {
         let ahead = at + 1
         if ahead >= order.count { return }
-        let stay = order[ahead...].filter { $0 < pickedFrom && !isPick(list[$0]) || !r.song(list[$0]) }
+        let stay = order[ahead...].filter { $0 < pickedFrom && !isPick(list[$0]) || !r.song(list[$0]) && !Ai.hides(list[$0]) }
         if stay.count == order.count - ahead { return }
         order = Array(order[..<ahead]) + stay
         changed()

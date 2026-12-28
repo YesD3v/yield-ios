@@ -21,14 +21,14 @@ struct TileView: View {
     @Environment(\.flight) private var flight
 
     var body: some View {
-        let card = tile.kind == .category, round = tile.isRound, song = tile.kind == .track ? tile.song : nil
+        let card = tile.kind == .category, round = tile.isRound, song = tile.kind == .track ? tile.song : nil, ai = app.ai(tile)
         Button { app.open(tile, from: key) } label: {
             VStack(alignment: round ? .center : .leading, spacing: 0) {
                 TileCover(tile: tile, px: 440).aspectRatio(card ? 1.6 : 1, contentMode: .fit).overlay { if let song, song.key == deck.current?.key { Playing() } }
-                    .clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 18, style: .continuous))).flies(key, flight, round: round)
+                    .clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 18, style: .continuous))).gray(ai != nil).flies(key, flight, round: round).overlay(alignment: round ? .top : .topLeading) { if let ai { AiChip(says: ai) } }
                 if !card {
-                    Text(tile.title).font(type(14.5, 700)).foregroundStyle(p.text).padding(.top, 9)
-                    if !tile.subtitle.isEmpty { Text(inWords(tile.subtitle)).font(type(12.5)).foregroundStyle(p.subtle).padding(.top, 1) }
+                    Text(tile.title).font(type(14.5, 700)).foregroundStyle(p.text).padding(.top, 9).gray(ai != nil)
+                    if !tile.subtitle.isEmpty { Text(inWords(tile.subtitle)).font(type(12.5)).foregroundStyle(p.subtle).padding(.top, 1).gray(ai != nil) }
                 }
             }
             .lineLimit(1).frame(width: wide)
@@ -112,20 +112,20 @@ struct SongRow<T: View>: View {
     init(_ s: Track, number: Int? = nil, playlist: String? = nil, note: String? = nil, high: CGFloat = 62, tap: @escaping () -> Void, @ViewBuilder tail: () -> T) { song = s; self.number = number; self.playlist = playlist; self.note = note; self.high = high; self.tap = tap; self.tail = tail() }
 
     var body: some View {
-        let now = deck.current?.key == song.key
+        let now = deck.current?.key == song.key, away = app.isAway(song), gray = !away && app.ai(song) != nil
         HStack(spacing: 0) {
             Button(action: tap) {
                 HStack(spacing: 0) {
                     // Liked songs have a small heart at the very side.
                     Image(systemName: "heart.fill").font(.system(size: 8)).foregroundStyle(p.accent.opacity(0.85)).opacity(app.isLiked(song) ? 1 : 0).frame(width: SIDE)
-                    if let number { Group { if now { PlayingMark(size: 18) } else { Text("\(number)").font(type(15)).monospacedDigit().foregroundStyle(p.subtle) } }.frame(width: 30, alignment: .leading).padding(.trailing, 4) }
-                    else { SongCover(song: song).overlay { if now { Playing(size: 20) } }.frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 11, style: .continuous)).padding(.trailing, 13) }
+                    if let number { Group { if now { PlayingMark(size: 18) } else { Text("\(number)").font(type(15)).monospacedDigit().foregroundStyle(p.subtle) } }.frame(width: 30, alignment: .leading).padding(.trailing, 4).gray(gray) }
+                    else { SongCover(song: song).overlay { if now { Playing(size: 20) } }.frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 11, style: .continuous)).padding(.trailing, 13).gray(gray) }
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 6) {
-                            if now { Moving(song.title, type(15.5, 600), p.accent, on: deck.playing) } else { Text(song.title).font(type(15.5, 600)).foregroundStyle(p.text).lineLimit(1) }
-                            if song.explicit == true { Explicit() }
+                            Group { if now { Moving(song.title, type(15.5, 600), p.accent, on: deck.playing) } else { Text(song.title).font(type(15.5, 600)).foregroundStyle(p.text).lineLimit(1) } }.gray(gray)
+                            Marks(song: song, gray: gray)
                         }
-                        Text(note ?? song.artist).font(type(13)).foregroundStyle(p.subtle).lineLimit(1)
+                        Text(note ?? song.artist).font(type(13)).foregroundStyle(p.subtle).lineLimit(1).gray(gray)
                     }
                     Spacer(minLength: 8)
                     GotMark(song: song)
@@ -135,7 +135,7 @@ struct SongRow<T: View>: View {
             .buttonStyle(.press(0.985) { Yt.warm(song) })
             tail
         }
-        .padding(.trailing, 7).opacity(app.isAway(song) ? 0.4 : 1).menu(song, inPlaylist: playlist).accessibilityElement(children: .combine).accessibilityLabel("\(song.title), \(song.artist)")
+        .padding(.trailing, 7).opacity(away ? 0.4 : 1).menu(song, inPlaylist: playlist).accessibilityElement(children: .combine).accessibilityLabel("\(song.title), \(song.artist)")
     }
 }
 extension SongRow where T == More {
@@ -169,15 +169,15 @@ private struct ShelfRow: View {
     let song: Track, n: Int, note: String, tap: () -> Void
     @Environment(\.look) private var p
     var body: some View {
-        let now = deck.current?.key == song.key
+        let now = deck.current?.key == song.key, gray = app.ai(song) != nil
         HStack(spacing: 0) {
             Button(action: tap) {
                 HStack(spacing: 0) {
-                    Group { if now { PlayingMark(size: 18) } else { Text("\(n)").font(type(14)).monospacedDigit().foregroundStyle(p.subtle) } }.frame(width: 26, alignment: .leading)
-                    SongCover(song: song).frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 11, style: .continuous))
+                    Group { if now { PlayingMark(size: 18) } else { Text("\(n)").font(type(14)).monospacedDigit().foregroundStyle(p.subtle) } }.frame(width: 26, alignment: .leading).gray(gray)
+                    SongCover(song: song).frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 11, style: .continuous)).gray(gray)
                     VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 6) { if now { Moving(song.title, type(15, 700), p.accent, on: deck.playing) } else { Text(song.title).font(type(15, 700)).foregroundStyle(p.text).lineLimit(1) }; if song.explicit == true { Explicit() } }
-                        Text(note).font(type(12.8)).foregroundStyle(p.subtle).lineLimit(1)
+                        HStack(spacing: 6) { Group { if now { Moving(song.title, type(15, 700), p.accent, on: deck.playing) } else { Text(song.title).font(type(15, 700)).foregroundStyle(p.text).lineLimit(1) } }.gray(gray); Marks(song: song, gray: gray) }
+                        Text(note).font(type(12.8)).foregroundStyle(p.subtle).lineLimit(1).gray(gray)
                     }
                     .padding(.leading, 12)
                     Spacer(minLength: 6)

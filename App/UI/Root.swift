@@ -145,7 +145,7 @@ private struct Mini: View {
                 HStack(spacing: 10) {
                     SongCover(song: s).frame(width: small ? 28 : 34, height: small ? 28 : 34).clipShape(.rect(cornerRadius: 8, style: .continuous))
                     VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 5) { Moving(s.title, type(14, 700), p.text, on: on); if s.explicit == true, !small { Explicit() } }
+                        HStack(spacing: 5) { Moving(s.title, type(14, 700), p.text, on: on); if !small { Marks(song: s) } }
                         if !small { Moving(s.artist, type(12), p.subtle, on: on) }
                     }
                     Spacer(minLength: 0)

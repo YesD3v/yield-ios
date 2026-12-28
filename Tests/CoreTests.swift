@@ -186,3 +186,110 @@ struct Looks {
         #expect([210.0, 212, nil].map { Covers.pickHue($0, &used) } == [210, 52, 342])
     }
 }
+
+/// What counts as made with AI: only what YouTube says, and never what it didn't answer.
+struct MadeWithAi {
+    private func song(_ video: String, _ artist: String, album: String? = nil) -> Track { Track(title: "A song", artist: "Name of \(artist)", youtubeId: video, artistId: artist, albumId: album ?? "album of \(artist)") }
+
+    @Test func whatYouTubeSays() throws {
+        func of(_ badges: String) throws -> Json { try Json.parse(#"{"currentVideoEndpoint": {"watchEndpoint": {"videoId": "RyVRsPHyXfw"}}, "playerOverlays": {"playerOverlayRenderer": \#(badges)}}"#) }
+        let ai = try of(#"{"subtitleBadges": [{"musicInlineBadgeRenderer": {"label": {"runs": [{"text": "AI"}]}}}]}"#)
+        #expect(Ai.read(ai, "RyVRsPHyXfw") == true)
+        #expect(Ai.read(try of(#"{"subtitleBadges": [{"musicInlineBadgeRenderer": {"onTap": {"elementsCommand": {"showActionSheetCommand": {"sheetId": "ai_label"}}}, "label": {"runs": [{"text": "KI"}]}}}]}"#), "RyVRsPHyXfw") == true)
+        #expect(Ai.read(try of("{}"), "RyVRsPHyXfw") == false)
+        #expect(Ai.read(try of(#"{"subtitleBadges": [{"musicInlineBadgeRenderer": {"label": {"runs": [{"text": "E"}]}}}]}"#), "RyVRsPHyXfw") == false)
+        // Another song, or nothing: that's no answer, and never "not AI".
+        #expect(Ai.read(ai, "J7p4bzqLvCw") == nil && Ai.read(obj([:]), "RyVRsPHyXfw") == nil)
+    }
+
+    @Test func whoCounts() throws {
+        var k = Ai.Known(own: { ["UClisted"] })
+        // The list only counts when it's wanted.
+        #expect(k.song(song("v0", "UClisted"), "v0") == nil)
+        k.want(true)
+        #expect(k.song(song("v0", "UClisted"), "v0") == .list && k.song(song("v0", "UChuman"), "v0") == nil)
+        k.want(false)
+        #expect(k.song(song("v0", "UClisted"), "v0") == nil)
+        // One or two songs with a label are only these songs. From three on it's the artist.
+        for (n, v) in ["a", "b", "c"].enumerated() {
+            #expect(k.learn(song(v, "UCband"), v, true, 100))
+            #expect(k.song(song(v, "UCband"), v) == .youTube)
+            #expect(k.song(song("z", "UCband", album: "another"), "z") == (n == 2 ? .others : nil))
+            // On the same album two are enough, but not for somebody else's song on it.
+            #expect(k.song(song("z", "UCband"), "z") == (n >= 1 ? .others : nil))
+            #expect(k.song(song("z", "UChuman", album: "album of UCband"), "z") == nil)
+        }
+        #expect(k.named("name of ucband") && !k.named("Somebody"))
+        #expect(k.album("album of UCband", single: false) && !k.album("album of UChuman", single: true))
+        // YouTube has no label for this one: then it isn't, and nothing is concluded for the others any more.
+        #expect(!k.learn(song("z", "UCband"), "z", false, 100))
+        #expect(k.song(song("z", "UCband"), "z") == nil && k.song(song("y", "UCband"), "y") == nil && !k.album("album of UCband", single: false))
+        #expect(k.song(song("a", "UCband"), "a") == .youTube)
+        // A single has only one song.
+        _ = k.learn(song("s", "UCone"), "s", true, 100)
+        #expect(!k.album("album of UCone", single: false) && k.album("album of UCone", single: true))
+        // All of it is still known after a restart.
+        var again = Ai.Known(try Json.parse(k.json.written))
+        #expect(again.songs("UCband") == (3, 1) && again.song(song("a", "UCband"), "a") == .youTube && !again.asks("z", song("z", "UCband"), 100))
+        // What somebody said isn't, isn't.
+        again.fine.insert("UCband")
+        #expect(again.song(song("a", "UCband"), "a") == nil)
+        #expect(Ai.Known(try Json.parse(again.json.written)).song(song("a", "UCband"), "a") == nil)
+    }
+
+    @Test func whatIsAsked() {
+        var k = Ai.Known()
+        func asks(_ v: String, _ artist: String, _ today: Int) -> Bool { k.asks(v, song(v, artist), today) }
+        #expect(asks("v", "UCa", 100))
+        _ = k.learn(song("v", "UCa"), "v", false, 100)
+        #expect(!asks("v", "UCa", 100) && asks("v", "UCa", 100 + Ai.AGAIN))
+        // Asked again, it isn't counted twice. Three songs without a label: the others of that artist needn't be asked for.
+        _ = k.learn(song("v", "UCa"), "v", false, 130)
+        #expect(k.songs("UCa") == (0, 1))
+        for v in ["w", "x"] { _ = k.learn(song(v, "UCa"), v, false, 130) }
+        #expect(!asks("y", "UCa", 130) && asks("y", "UCb", 130))
+        // A song that doesn't know the artist's channel goes by the name.
+        #expect(!k.asks("y", Track(title: "Y", artist: "Name of UCa", youtubeId: "y"), 130) && k.asks("y", Track(title: "Y", artist: "Name of UCb", youtubeId: "y"), 130))
+        // Nor after five that all have it.
+        for n in 1...5 { #expect(asks("y", "UCb", 130)); _ = k.learn(song("b\(n)", "UCb"), "b\(n)", true, 130) }
+        #expect(!asks("y", "UCb", 130))
+    }
+
+    @Test func whatWasLookedForComesFirst() {
+        var k = Ai.Known(), line = Ai.Line()
+        func put(_ v: String, _ artist: String, _ lookedFor: Bool) { line.seen.insert(v); line.waiting.insert(Ai.Wait(video: v, song: song(v, artist), lookedFor: lookedFor), at: 0) }
+        func next() -> String? { line.next(k, 1000, 100)?.video }
+        for (v, a, l) in [("own1", "UCa", false), ("own2", "UCa", false), ("own3", "UCb", false), ("found1", "UCc", true), ("found2", "UCc", true), ("found3", "UCd", true)] { put(v, a, l) }
+        // One of each artist at a time, what was looked for before the rest.
+        #expect((0..<5).map { _ in next() } == ["found3", "found2", "own3", "own2", nil])
+        line.flying = []
+        // An artist whose songs say enough isn't asked about any more.
+        for v in ["c1", "c2", "c3"] { _ = k.learn(song(v, "UCc"), v, false, 100) }
+        #expect(next() == "own1" && line.waiting.isEmpty)
+        // Your own songs never take all of it: there's room left for what's looked for.
+        line.flying = []
+        line.asked = (0..<Ai.OWN).map { _ in (1000, false) }
+        put("own4", "UCe", false); put("found4", "UCf", true)
+        #expect(next() == "found4")
+        #expect(next() == nil && !line.seen.contains("own4"))
+        line.asked = (0..<Ai.MOST).map { _ in (1000, true) }
+        put("found5", "UCg", true)
+        #expect(next() == nil && !line.open(true, 1000) && line.wait(1060) == 30)
+        #expect(line.open(true, 1000 + 31 * 60) && line.wait(1000 + 31 * 60) == nil)
+    }
+
+    /// The numbers are the desktop's, so a file from there is understood.
+    @Test func theSameFileAsOnTheDesktop() throws {
+        #expect(Ai.hash("") == 14_695_981_039_346_656_037 && Ai.hash("a") == 12_638_187_200_555_641_996)
+        let k = Ai.Known(try Json.parse(#"{"made":{"RyVRsPHyXfw":{"artist":"UCx","name":"X","album":null}},"not":{"12638187200555641996":20814},"none":{},"fine":[],"artists":[],"listed":0}"#))
+        #expect(k.song(song("RyVRsPHyXfw", "UCx"), "RyVRsPHyXfw") == .youTube && !k.asks("a", song("a", "UCz"), 20815))
+    }
+
+    @Test func settingsStay() throws {
+        let d = Taste(.none)
+        #expect(d.aiHide && d.aiTag && !d.aiList)
+        var t = Taste()
+        t.aiHide = false; t.aiTag = false; t.aiList = true
+        #expect(Taste(try Json.parse(t.json.written)) == t)
+    }
+}

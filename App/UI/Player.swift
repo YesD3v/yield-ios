@@ -44,7 +44,7 @@ struct Player: View {
     private func small(_ s: Track) -> some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 6) { Moving(s.title, type(17, 700), p.text); if s.explicit == true { Explicit() } }
+                HStack(spacing: 6) { Moving(s.title, type(17, 700), p.text); Marks(song: s) }
                 Button { if let a = s.everyone.first { app.open(a) } } label: { Moving(s.artist, type(14.5), p.subtle) }.buttonStyle(.press)
             }
             Spacer(minLength: 6)
@@ -90,7 +90,7 @@ private struct Controls: View {
             if mode == 0 {
                 HStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 8) { Moving(song.title, type(23, 700, wide: 1.08), p.text); if song.explicit == true { Explicit() } }
+                        HStack(spacing: 8) { Moving(song.title, type(23, 700, wide: 1.08), p.text); Marks(song: song) }
                         Button { if let a = song.everyone.first { app.open(a) } } label: { Moving(song.artist, type(17), p.subtle) }.buttonStyle(.press)
                     }
                     Spacer(minLength: 10)

@@ -98,6 +98,8 @@ struct LibItem: Identifiable, Hashable {
     /// 0 playlists, 1 albums, 2 on this phone, 3 artists, 4 songs.
     let group: Int
     var added = "", from: Service?, song: Track?, icon: String?
+    /// Made with AI, says who.
+    var ai: Ai.Says?
     var id: String { key }
 }
 
@@ -206,6 +208,7 @@ enum Sheet: Identifiable {
         set = new
         Store.save("settings.json") { new.json }
         if new.language != old.language { Lang.shared.set(new.language) }
+        if new.taste.aiHide != old.taste.aiHide || new.taste.aiTag != old.taste.aiTag || new.taste.aiList != old.taste.aiList { aiChanged() }
         if new.sound != old.sound || new.sameLoudness != old.sameLoudness || new.loudnessLevel != old.loudnessLevel || new.pauseOnUnplug != old.pauseOnUnplug { deck.sound() }
         if new.audioQuality != old.audioQuality { Yt.quality = Quality(rawValue: new.audioQuality) ?? .high }
         if new.cacheLimitMb != old.cacheLimitMb { Cache.limit = Int64(new.cacheLimitMb) << 20 }
@@ -224,12 +227,15 @@ enum Sheet: Identifiable {
         set = Settings(Store.load("settings.json"))
         Lang.shared.set(set.language)
         Net.offline = set.offlineMode
+        Ai.file = { Bundle.main.url(forResource: "ai-artists", withExtension: "json").flatMap { try? Data(contentsOf: $0) } }
+        Ai.found = { DispatchQueue.main.async { MainActor.assumeIsolated { app.aiFound() } } }
+        Ai.wants(set.taste)
         Yt.quality = Quality(rawValue: set.audioQuality) ?? .high
         watchNetwork()
         Yt.wake()
         Task {
             let limit = Int64(set.cacheLimitMb) << 20
-            let (session, l) = await Task.detached { () -> (Json, [Track]) in Offline.open(); Not.open(); Cache.limit = limit; return (Store.load("session.json"), Track.list(Store.load("liked.json"))) }.value
+            let (session, l) = await Task.detached { () -> (Json, [Track]) in Offline.open(); Not.open(); Ai.open(); Cache.limit = limit; return (Store.load("session.json"), Track.list(Store.load("liked.json"))) }.value
             liked = l
             deck.restore(session)
             let (h, p, i) = await Task.detached { (Home(Store.load("home-yield.json")), Store.load("playlists.json").list.map { Playlist($0) }, Dictionary(Store.load("library-tracks.json").map.map { ($0.key, Track.list($0.value)) }, uniquingKeysWith: { $1 })) }.value
@@ -468,7 +474,7 @@ enum Sheet: Identifiable {
     private func shelfItem(_ c: Kept) -> LibItem {
         let n = imported[c.id]?.count ?? 0
         let sub = c.kind.isAlbum ? c.owner.isEmpty ? t("Album") : "\(t("Album")) · \(c.owner)" : c.owner.isEmpty ? many(n) : n > 0 ? "\(c.owner) · \(many(n))" : c.owner
-        return LibItem(key: "saved:\(c.id)", title: c.name, subtitle: sub, image: c.image ?? Presets.forId(c.id, c.name), place: .kept(c.id), group: c.kind.isAlbum ? 1 : 0, added: c.added ?? "", from: Service.of(c.kind))
+        return LibItem(key: "saved:\(c.id)", title: c.name, subtitle: sub, image: c.image ?? Presets.forId(c.id, c.name), place: .kept(c.id), group: c.kind.isAlbum ? 1 : 0, added: c.added ?? "", from: Service.of(c.kind), ai: c.kind.isAlbum ? Ai.says(imported[c.id] ?? [], album: c.id) : nil)
     }
 
     /// Every album your songs come from: "VULTURES 1" by "¥$, Kanye West" and by "Kanye West" is one album, and two that only share a name stay apart.
@@ -494,7 +500,7 @@ enum Sheet: Identifiable {
                 let title = g.songs.map(\.album).min { $0.count < $1.count }!
                 let artist = Dictionary(grouping: g.songs, by: \.primaryArtist).max { ($0.value.count, $1.key) < ($1.value.count, $0.key) }!.key
                 let place: Place = best.albumId != nil && !cutOff ? .album(best.albumId!) : .named(title, artist: artist)
-                return (g.songs.count, LibItem(key: "album:\(key(title))|\(key(artist))", title: title, subtitle: artist, image: g.songs.lazy.compactMap(Links.cover).first, place: place, group: 1))
+                return (g.songs.count, LibItem(key: "album:\(key(title))|\(key(artist))", title: title, subtitle: artist, image: g.songs.lazy.compactMap(Links.cover).first, place: place, group: 1, ai: Ai.says(g.songs, album: best.albumId)))
             }
             return sorted(own.filter { whole(imported[$0.id]) }.map(shelfItem) + found.sorted { ($1.0, $0.1.title.lowercased()) < ($0.0, $1.1.title.lowercased()) }.map(\.1))
         }
@@ -510,7 +516,7 @@ enum Sheet: Identifiable {
                 let was = groups[k]
                 groups[k] = (was.map { $0.0.id?.hasPrefix("UC") == true ? $0.0 : c.id?.hasPrefix("UC") == true ? c : $0.0 } ?? c, (was?.1 ?? 0) + 1)
             }
-            return groups.map { k, g in LibItem(key: "artist:\(k)", title: g.0.name, subtitle: many(g.1), image: nil, place: g.0.id?.hasPrefix("UC") == true ? .artist(g.0.id!) : .namedArtist(g.0.name), group: 3) }.sorted { $0.title.lowercased() < $1.title.lowercased() }
+            return groups.map { k, g in LibItem(key: "artist:\(k)", title: g.0.name, subtitle: many(g.1), image: nil, place: g.0.id?.hasPrefix("UC") == true ? .artist(g.0.id!) : .namedArtist(g.0.name), group: 3, ai: Ai.artist(g.0.id)) }.sorted { $0.title.lowercased() < $1.title.lowercased() }
         }
     }
 
@@ -777,12 +783,12 @@ enum Sheet: Identifiable {
         }
     }
     func arrange() {
-        hot = hot.filter { !Not.rules.song($0) }
+        hot = hot.filter { !Not.rules.song($0) && !Ai.hides($0) }
         guard let d = charts else { return }
         let h = heard, m = home
         work({ Explore.arrange(d, h, m) }) { [self] r in if let e = try? r.get() { explore = e; exploreAsked.all = [] } }
     }
-    func putRow(_ at: Int, _ new: Shelf) { if explore.rows.indices.contains(at), explore.rows[at].title == new.title { explore.rows[at] = new } }
+    func putRow(_ at: Int, _ new: Shelf) { if explore.rows.indices.contains(at), explore.rows[at].title == new.title { var n = new; n.items = new.items.filter { !Not.rules.tile($0) }; explore.rows[at] = n } }
 
     func loadHot(_ id: String? = nil) {
         if let id { change { $0.hotList = id } }
@@ -843,11 +849,38 @@ enum Sheet: Identifiable {
         home.shelves = home.shelves.map { s in
             if s.title == "Recently played" { return s }
             var n = s
-            n.items = s.items.filter { !r.tile($0) }.map { i in if i.kind != .mix { return i }; var m = i; m.tracks = i.tracks.filter { !r.song($0) }; return m }
+            n.items = s.items.filter { !r.tile($0) }.map { i in if i.kind != .mix { return i }; var m = i; m.tracks = i.tracks.filter { !r.song($0) && !Ai.hides($0) }; return m }
             return n
         }.filter { !$0.items.isEmpty }
         arrange()
         deck.dropTurnedDown(r)
+    }
+
+    // MARK: - what's made with AI
+
+    /// Goes up as soon as something is known about it that wasn't.
+    private var aiRound = 0
+    @ObservationIgnored private var aiJob: Task<Void, Never>?
+    /// YouTube says that something on the screen is made with AI: it's marked, and leaves what's picked for you. (Several at a time: they come one after the other.)
+    private func aiFound() {
+        if aiJob != nil { return }
+        aiJob = later(0.3) { [self] in aiJob = nil; aiRound += 1; shelves += 1; if Ai.hidesAny { dropTurnedDown() } }
+    }
+    private func aiChanged() { Ai.wants(set.taste); aiRound += 1; shelves += 1; had = [:]; if !hot.isEmpty { loadHot() }; dropTurnedDown() }
+    /// Who says that it's made with AI, if that's to be shown.
+    func ai(_ s: Track) -> Ai.Says? { aiRound >= 0 && set.taste.aiTag ? Ai.says(s) : nil }
+    func ai(_ i: Tile) -> Ai.Says? { aiRound >= 0 && set.taste.aiTag ? Ai.says(i) : nil }
+    func ai(_ i: LibItem) -> Ai.Says? { set.taste.aiTag ? i.ai ?? i.song.flatMap { ai($0) } : nil }
+    func notAi(_ s: Track) { let what = Ai.fine(s); offer("\(t("The AI tag is gone"))  ·  \(t("Undo"))") { Ai.fine(what, false) } }
+    /// What's on the screen was searched for or opened, and isn't only there because it's yours: YouTube is asked about that first.
+    var lookedFor: Bool {
+        guard let p = top?.place else { return tab == .explore || tab == .search && !searchMine }
+        switch p { case .liked, .local, .downloads, .mine, .kept, .shelf: return false; default: return true }
+    }
+    /// How far the asking is, in words.
+    var aiSoFar: String {
+        let n = Ai.soFar()
+        return aiRound < 0 || n.asked == 0 ? "" : tf("{0} songs asked about so far, {1} have the label.", n.asked, n.made) + (n.wait.map { " " + tf("Yield asks slowly: it goes on in {0} min.", $0) } ?? "")
     }
 
     // MARK: - search
@@ -859,6 +892,11 @@ enum Sheet: Identifiable {
     var searchKind = 0
     private(set) var foundSongs: [Track] = []
     private(set) var foundTiles: [Tile] = []
+    /// What's made with AI is shown all the same, for this search.
+    var searchAi = false
+    /// What was found, without what's made with AI if that's to stay out.
+    var shownSongs: [Track] { aiRound < 0 || searchAi || !set.taste.aiHide ? foundSongs : foundSongs.filter { !Ai.hides($0) } }
+    var shownTiles: [Tile] { aiRound < 0 || searchAi || !set.taste.aiHide ? foundTiles : foundTiles.filter { !Ai.hides($0) } }
     private(set) var searchBusy = false
     /// The words that were looked for last, and the ones whose songs are here.
     @ObservationIgnored private var asked = ""
@@ -878,13 +916,14 @@ enum Sheet: Identifiable {
         searchJob = Task {
             if !now { try? await Task.sleep(for: .milliseconds(170)); if Task.isCancelled { return } }
             asked = want
+            searchAi = false
             async let songs = Task.detached { (try? await Ytm.searchSongs(want)) ?? [] }.value
             async let tiles = Task.detached { () -> [Tile] in
                 async let a = Ytm.searchArtists(want), b = Ytm.searchAlbums(want), c = Ytm.searchPlaylists(want)
                 return await Array(a.prefix(6)) + Array(b.prefix(12)) + Array(c.prefix(12))
             }.value
             let s = await songs
-            if asked == want { foundSongs = s; answered = want; if query.trimmed == want { searchBusy = false }; for x in s.prefix(2) { Yt.warm(x) } }
+            if asked == want { foundSongs = s; answered = want; if query.trimmed == want { searchBusy = false }; for x in s.prefix(2) { Yt.warm(x) }; for x in s.prefix(12).reversed() { Ai.look(x, true) } }
             let i = await tiles
             if asked == want { foundTiles = i }
         }
