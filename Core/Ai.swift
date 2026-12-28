@@ -18,9 +18,9 @@ enum Ai {
     private static let AGENT = "com.google.android.apps.youtube.music/9.50.51 (Linux; U; Android 16) gzip"
     private static let ONLY = "currentVideoEndpoint.watchEndpoint.videoId,playerOverlays.playerOverlayRenderer.subtitleBadges.musicInlineBadgeRenderer(label,onTap.elementsCommand.showActionSheetCommand.sheetId)"
     /// This many questions in this time (seconds) at most: whoever asks YouTube too much is turned away, and then songs don't play.
-    static let MOST = 120
+    static let MOST = 90
     /// Of those, for songs that are only in sight because they're yours: the rest is for what's looked for.
-    static let OWN = 60
+    static let OWN = 30
     private static let IN = 1800.0
     /// Looked at again after so many days: YouTube still puts its labels on older songs.
     static let AGAIN = 30
