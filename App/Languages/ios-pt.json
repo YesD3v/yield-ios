@@ -32,14 +32,15 @@
  "AI music": "Música com IA",
  "Hide AI music": "Ocultar música com IA",
  "Show the AI tag": "Mostrar a etiqueta de IA",
- "Songs made with AI are gray in your playlists, albums and library": "Músicas feitas com IA ficam cinza nas suas playlists, álbuns e biblioteca",
  "Remove the AI tag": "Remover a etiqueta de IA",
  "YouTube labels this artist's other songs as AI": "O YouTube marca outras músicas deste artista como IA",
  "On a list of artists who use AI": "Em uma lista de artistas que usam IA",
  "Artists from a list too": "Artistas de uma lista também",
  "People keep it by hand. It can be wrong": "É mantida à mão. Pode estar errada",
- "Keeps it out of Search, Explore, Home, mixes and radio": "Fica fora da busca, do Explorar, do Início, dos mixes e do rádio",
  "Yield doesn't guess: it asks YouTube whether a song has its AI label. YouTube hasn't come to every song yet, so some are missing.": "O Yield não adivinha: ele pergunta ao YouTube se uma música tem a etiqueta de IA. O YouTube ainda não chegou a todas, então faltam algumas.",
  "{0} songs asked about so far, {1} have the label.": "{0} músicas verificadas até agora, {1} têm a etiqueta.",
- "Yield asks slowly: it goes on in {0} min.": "O Yield pergunta devagar: continua em {0} min."
+ "Yield asks slowly: it goes on in {0} min.": "O Yield pergunta devagar: continua em {0} min.",
+ "Out of Search, Explore, Home, mixes and radio. In your playlists, albums and library it's gray and doesn't play": "Fora da busca, do Explorar, do Início, dos mixes e do rádio. Nas suas playlists, álbuns e biblioteca fica cinza e não toca",
+ "A small AI next to the title, like the E for explicit songs": "Um pequeno AI ao lado do título, como o E das músicas explícitas",
+ "Made with AI, so it doesn't play": "Feita com IA, por isso não toca"
 }

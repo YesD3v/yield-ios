@@ -693,7 +693,7 @@ enum Sheet: Identifiable {
     func open(_ tile: Tile, from: String? = nil) {
         func at(_ p: Place) { go(p, image: tile.image, name: tile.title, from: from) }
         switch tile.kind {
-        case .track: deck.list(tile.tracks, tile.index, picked: true)
+        case .track: if tile.song.map({ deck.staysSilent($0) }) != true { deck.list(tile.tracks, tile.index, picked: true) }
         case .mix: at(.mix(tile.title))
         case .album: if let id = tile.id { at(.album(id)) }
         case .artist: if let id = tile.id { at(.artist(id)) }
@@ -864,13 +864,17 @@ enum Sheet: Identifiable {
     /// YouTube says that something on the screen is made with AI: it's marked, and leaves what's picked for you. (Several at a time: they come one after the other.)
     private func aiFound() {
         if aiJob != nil { return }
-        aiJob = later(0.3) { [self] in aiJob = nil; aiRound += 1; shelves += 1; if Ai.hidesAny { dropTurnedDown() } }
+        aiJob = later(0.3) { [self] in aiJob = nil; aiRound += 1; shelves += 1; if Ai.hidesAny { dropTurnedDown(); deck.passOver() } }
     }
     private func aiChanged() { Ai.wants(set.taste); aiRound += 1; shelves += 1; had = [:]; if !hot.isEmpty { loadHot() }; dropTurnedDown() }
     /// Who says that it's made with AI, if that's to be shown.
     func ai(_ s: Track) -> Ai.Says? { aiRound >= 0 && set.taste.aiTag ? Ai.says(s) : nil }
     func ai(_ i: Tile) -> Ai.Says? { aiRound >= 0 && set.taste.aiTag ? Ai.says(i) : nil }
     func ai(_ i: LibItem) -> Ai.Says? { set.taste.aiTag ? i.ai ?? i.song.flatMap { ai($0) } : nil }
+    /// It's made with AI, and that's to be hidden: it's gray, and doesn't play.
+    func silent(_ s: Track) -> Bool { aiRound >= 0 && set.taste.aiHide && Ai.says(s) != nil }
+    func silent(_ i: Tile) -> Bool { aiRound >= 0 && set.taste.aiHide && Ai.says(i) != nil }
+    func silent(_ i: LibItem) -> Bool { aiRound >= 0 && set.taste.aiHide && (i.ai != nil || i.song.map { Ai.says($0) != nil } == true) }
     func notAi(_ s: Track) { let what = Ai.fine(s); offer("\(t("The AI tag is gone"))  ·  \(t("Undo"))") { Ai.fine(what, false) } }
     /// What's on the screen was searched for or opened, and isn't only there because it's yours: YouTube is asked about that first.
     var lookedFor: Bool {

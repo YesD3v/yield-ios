@@ -55,8 +55,8 @@ private struct QueueRow: View {
     let tap: () -> Void
     @Environment(\.look) private var p
     var body: some View {
-        let gray = app.ai(song) != nil
-        Button(action: tap) {
+        let gray = app.silent(song)
+        Button { if !deck.staysSilent(song) { tap() } } label: {
             HStack(spacing: 13) {
                 SongCover(song: song).frame(width: 46, height: 46).clipShape(.rect(cornerRadius: 11, style: .continuous)).gray(gray)
                 VStack(alignment: .leading, spacing: 1) {

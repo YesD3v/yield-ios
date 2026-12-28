@@ -81,12 +81,12 @@ struct LibTile: View {
     @Environment(\.flight) private var flight
 
     var body: some View {
-        let i = item, round = i.group == 3, middle = small || round, ai = app.ai(i)
+        let i = item, round = i.group == 3, middle = small || round, ai = app.ai(i), gray = app.silent(i)
         Button { if let tap { tap() } else if let s = i.song { deck.list([s], 0, picked: true) } else if let to = i.place { app.go(to, image: round ? app.face(i.title) : i.image, name: i.title, from: key) } } label: {
             VStack(alignment: middle ? .center : .leading, spacing: 0) {
-                LibCover(item: i, px: small ? 360 : 540).aspectRatio(1, contentMode: .fit).overlay { if let s = i.song, s.key == deck.current?.key { Playing() } }.clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 18, style: .continuous))).gray(ai != nil).flies(key, flight, round: round).overlay(alignment: round ? .top : .topLeading) { if let ai, i.song == nil { AiChip(says: ai) } }
-                HStack(spacing: 5) { Text(i.title).font(type(small ? 13 : 14.5, 700)).foregroundStyle(p.text).gray(ai != nil); if let s = i.song { Marks(song: s, gray: ai != nil) } }.padding(.top, 8)
-                if !small { Text(i.subtitle).font(type(12.5)).foregroundStyle(p.subtle).padding(.top, 1).gray(ai != nil) }
+                LibCover(item: i, px: small ? 360 : 540).aspectRatio(1, contentMode: .fit).overlay { if let s = i.song, s.key == deck.current?.key { Playing() } }.clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 18, style: .continuous))).gray(gray).flies(key, flight, round: round).overlay(alignment: round ? .top : .topLeading) { if let ai, i.song == nil { AiChip(says: ai) } }
+                HStack(spacing: 5) { Text(i.title).font(type(small ? 13 : 14.5, 700)).foregroundStyle(p.text).gray(gray); if let s = i.song { Marks(song: s, gray: gray) } }.padding(.top, 8)
+                if !small { Text(i.subtitle).font(type(12.5)).foregroundStyle(p.subtle).padding(.top, 1).gray(gray) }
             }
             .lineLimit(1)
         }
@@ -163,8 +163,8 @@ struct ShelfPage: View {
     private func artist(_ i: LibItem) -> some View {
         Button { if let to = i.place { app.go(to, image: app.face(i.title), name: i.title, from: "artists/\(i.key)") } } label: {
             HStack(spacing: 14) {
-                LibCover(item: i, px: 160).frame(width: 54, height: 54).clipShape(.circle).gray(app.ai(i) != nil).flies("artists/\(i.key)", flight, round: true)
-                VStack(alignment: .leading, spacing: 1) { Text(i.title).font(type(16, 600)).foregroundStyle(p.text); Text(i.subtitle).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1).gray(app.ai(i) != nil)
+                LibCover(item: i, px: 160).frame(width: 54, height: 54).clipShape(.circle).gray(app.silent(i)).flies("artists/\(i.key)", flight, round: true)
+                VStack(alignment: .leading, spacing: 1) { Text(i.title).font(type(16, 600)).foregroundStyle(p.text); Text(i.subtitle).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1).gray(app.silent(i))
                 Spacer()
                 if let ai = app.ai(i) { AiMark(says: ai) }
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.faint)
@@ -314,12 +314,12 @@ private struct Found: View {
         let kind = t(x.kind == .track ? "Song" : [.album, .spotAlbum, .named].contains(x.kind) ? "Album" : x.isRound ? "Artist" : "Playlist")
         let line = x.subtitle.isEmpty ? kind : [kind, "Album", "Single", "EP"].contains { x.subtitle.hasPrefix($0) } ? x.subtitle : "\(kind) · \(inWords(x.subtitle))"
         if x.kind == .track, let s = x.song { SongRow(s, note: "\(kind) · \(s.artist)") { app.remember(x); deck.list([s], 0, picked: true) } } else {
-            let ai = app.ai(x)
+            let ai = app.ai(x), gray = app.silent(x)
             HStack(spacing: 0) {
                 Button { app.remember(x); app.open(x, from: key) } label: {
                     HStack(spacing: 13) {
-                        Cover(url: x.image, px: 160, words: false).frame(width: 48, height: 48).clipShape(x.isRound ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 11, style: .continuous))).gray(ai != nil).flies(key, flight, round: x.isRound, radius: 11)
-                        VStack(alignment: .leading, spacing: 1) { Text(x.title).font(type(15.5, 600)).foregroundStyle(p.text); Text(line).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1).gray(ai != nil)
+                        Cover(url: x.image, px: 160, words: false).frame(width: 48, height: 48).clipShape(x.isRound ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 11, style: .continuous))).gray(gray).flies(key, flight, round: x.isRound, radius: 11)
+                        VStack(alignment: .leading, spacing: 1) { Text(x.title).font(type(15.5, 600)).foregroundStyle(p.text); Text(line).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1).gray(gray)
                         Spacer(minLength: 0)
                         if let ai { AiMark(says: ai) }
                     }
@@ -337,11 +337,11 @@ private struct Shelfed: View {
     @Environment(\.look) private var p
     @Environment(\.flight) private var flight
     var body: some View {
-        let i = item, key = "mine/\(i.key)", round = i.group == 3, ai = app.ai(i)
+        let i = item, key = "mine/\(i.key)", round = i.group == 3, ai = app.ai(i), gray = app.silent(i)
         Button { if let to = i.place { app.go(to, image: round ? app.face(i.title) : i.image, name: i.title, from: key) } } label: {
             HStack(spacing: 13) {
-                LibCover(item: i, px: 160).frame(width: 48, height: 48).clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 11, style: .continuous))).gray(ai != nil).flies(key, flight, round: round, radius: 11)
-                VStack(alignment: .leading, spacing: 1) { Text(i.title).font(type(15.5, 600)).foregroundStyle(p.text); Text(i.subtitle).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1).gray(ai != nil)
+                LibCover(item: i, px: 160).frame(width: 48, height: 48).clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 11, style: .continuous))).gray(gray).flies(key, flight, round: round, radius: 11)
+                VStack(alignment: .leading, spacing: 1) { Text(i.title).font(type(15.5, 600)).foregroundStyle(p.text); Text(i.subtitle).font(type(13)).foregroundStyle(p.subtle) }.lineLimit(1).gray(gray)
                 Spacer()
                 if let ai { AiMark(says: ai) }
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.faint)

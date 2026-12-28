@@ -163,7 +163,7 @@ enum Ai {
 
     /// Who says that this song is made with AI, if anybody does.
     static func says(_ t: Track) -> Says? { if t.localPath != nil { return nil }; let v = video(t); return known.with { $0.song(t, v) } }
-    /// Whether it stays out of Search, Explore, Home, mixes and radio.
+    /// Whether it stays out of Search, Explore, Home, mixes and radio; where it's shown all the same it's gray, and it doesn't play.
     static func hides(_ t: Track) -> Bool { hidesAny && says(t) != nil }
 
     /// Nearly all of these songs are, or all that's known of the album is.

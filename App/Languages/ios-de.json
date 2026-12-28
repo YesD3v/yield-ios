@@ -32,14 +32,15 @@
  "AI music": "KI-Musik",
  "Hide AI music": "KI-Musik ausblenden",
  "Show the AI tag": "KI-Zeichen zeigen",
- "Songs made with AI are gray in your playlists, albums and library": "Mit KI gemachte Songs sind in deinen Playlists, Alben und der Bibliothek grau",
  "Remove the AI tag": "KI-Zeichen entfernen",
  "YouTube labels this artist's other songs as AI": "YouTube kennzeichnet andere Songs von hier als KI",
  "On a list of artists who use AI": "Auf einer Liste von Künstlern, die KI nutzen",
  "Artists from a list too": "Auch Künstler von einer Liste",
  "People keep it by hand. It can be wrong": "Leute pflegen sie von Hand. Sie kann falsch liegen",
- "Keeps it out of Search, Explore, Home, mixes and radio": "Hält sie aus Suche, Entdecken, Start, Mixen und Radio heraus",
  "Yield doesn't guess: it asks YouTube whether a song has its AI label. YouTube hasn't come to every song yet, so some are missing.": "Yield rät nicht: Es fragt YouTube, ob ein Song dessen KI-Zeichen hat. YouTube war noch nicht bei jedem Song, also fehlen manche.",
  "{0} songs asked about so far, {1} have the label.": "Bisher nach {0} Songs gefragt, {1} haben das Zeichen.",
- "Yield asks slowly: it goes on in {0} min.": "Yield fragt langsam: weiter geht es in {0} Min."
+ "Yield asks slowly: it goes on in {0} min.": "Yield fragt langsam: weiter geht es in {0} Min.",
+ "Out of Search, Explore, Home, mixes and radio. In your playlists, albums and library it's gray and doesn't play": "Nicht in Suche, Entdecken, Start, Mixen und Radio. In deinen Playlists, Alben und der Bibliothek ist sie grau und spielt nicht",
+ "A small AI next to the title, like the E for explicit songs": "Ein kleines AI neben dem Titel, wie das E bei expliziten Songs",
+ "Made with AI, so it doesn't play": "Mit KI gemacht, deshalb spielt er nicht"
 }

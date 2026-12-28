@@ -84,9 +84,26 @@ struct SongPref {
 
     // MARK: - starting something
 
+    /// Why a song doesn't play, and where that can be changed.
+    private func sayAi() { app.offer("\(t("Made with AI, so it doesn't play"))  ·  \(t("Settings"))") { app.go(.setting("taste"), name: t("Recommendations")) } }
+    /// Whether a song that was tapped doesn't play, and then it's said why.
+    func staysSilent(_ s: Track) -> Bool { let no = Ai.hides(s); if no { sayAi() }; return no }
+    /// The songs that play: made with AI, they're passed over.
+    private func withoutAi(_ songs: [Track]) -> [Track] {
+        if !Ai.hidesAny { return songs }
+        let left = songs.filter { !Ai.hides($0) }
+        if left.isEmpty, !songs.isEmpty { sayAi() }
+        return left
+    }
+    /// The song that has only just started turns out to be made with AI: on to the next one, or it's quiet. (One that's been on for a while may end.)
+    func passOver() { if let c = current, playing, position < 15, Ai.hides(c) { giveWay() } }
+    private func giveWay() { sayAi(); if let n = peek, !Ai.hides(n) { skip(byHand: true) } else { stopHere() } }
+
     /// Starts a list of songs; nil lets shuffle pick the first. `picked`: it was found for you.
-    func list(_ songs: [Track], _ from: Int?, picked: Bool = false) {
+    func list(_ all: [Track], _ start: Int?, picked: Bool = false) {
+        let songs = withoutAi(all)
         if songs.isEmpty { return }
+        let from = start.map { i in songs.count == all.count ? i : { $0 < songs.count ? $0 : 0 }(all.prefix(max(i, 0)).filter { !Ai.hides($0) }.count) }
         list = songs
         listNumber += 1
         queued = []
@@ -95,13 +112,13 @@ struct SongPref {
         exhausted = false
         let first = from.map { min(max($0, 0), songs.count - 1) } ?? (shuffle ? fresh(Array(songs.indices))[0] : 0)
         arrange(first)
-        start(list[first], 0, false)
+        self.start(list[first], 0, false)
         if smart, shuffle, !picked { mixIn() }
     }
 
     /// A song in a list was tapped: what that does is up to Settings.
     func tapped(_ songs: [Track], _ at: Int) {
-        guard let s = songs[safe: at] else { return }
+        guard let s = songs[safe: at], !staysSilent(s) else { return }
         switch app.set.tapSong { case "only": list([s], 0, picked: true); case "next": queue([s], next: true); case "queue": queue([s], next: false); default: list(songs, at) }
     }
 
@@ -186,7 +203,8 @@ struct SongPref {
     private var comingCount: Int { queued.count + max(order.count - at - 1, 0) }
     private var peek: Track? { queued.first ?? (order[safe: at + 1] ?? (repeats == .all ? order.first : nil)).map { list[$0] } }
 
-    func queue(_ songs: [Track], next: Bool) {
+    func queue(_ all: [Track], next: Bool) {
+        let songs = withoutAi(all)
         if songs.isEmpty { return }
         let what = songs.count == 1 ? "“\(songs[0].title)”" : tf("{0} songs", songs.count)
         if next { queued.insert(contentsOf: songs, at: 0) } else { queued += songs }
@@ -224,14 +242,17 @@ struct SongPref {
         changed()
     }
 
-    /// Songs turned down leave the queue too, if they were picked and not chosen by you.
+    /// Songs turned down leave the queue too, if they were picked and not chosen by you. What's made with AI and hidden leaves it in any case: it doesn't play.
     func dropTurnedDown(_ r: Not.Rules) {
-        let ahead = at + 1
-        if ahead >= order.count { return }
-        let stay = order[ahead...].filter { $0 < pickedFrom && !isPick(list[$0]) || !r.song(list[$0]) && !Ai.hides(list[$0]) }
-        if stay.count == order.count - ahead { return }
-        order = Array(order[..<ahead]) + stay
-        changed()
+        let now = at, n = order.count + queued.count
+        queued.removeAll { Ai.hides($0) }
+        var stay: [Int] = []
+        for (p, i) in order.enumerated() {
+            let s = list[i], ok = p < now || i < pickedFrom && !isPick(s) || !r.song(s)
+            if p == now || ok && !Ai.hides(s) { stay.append(i) } else if p < now { at -= 1 }
+        }
+        order = stay
+        if order.count + queued.count != n { changed() }
     }
 
     func clear() {
@@ -303,7 +324,9 @@ struct SongPref {
         else if app.set.taste.keepPlaying, !exhausted, !app.cutOff { wanted = true; busy = true; if finding == nil { findMore() }; return }
         else if byHand { at = 0 }
         else { return stopHere() }
-        start(list[order[at]], 0, false)
+        let s = list[order[at]]
+        if staysSilent(s) { return stopHere() } // (only the one that just played was left)
+        start(s, 0, false)
     }
 
     private func stopHere() { resumeAt = 0; loaded = false; engine.stop(); busy = false; playing = false; shown() }
@@ -332,6 +355,7 @@ struct SongPref {
 
     func toggle() {
         guard let c = current else { return }
+        if !loaded, Ai.hides(c) { return giveWay() }
         if !loaded || !engine.isLoaded || broken { return start(c, broken ? position : resumeAt, false) }
         if engine.wants { engine.pause() } else { engine.resume() }
         saveSoon()
@@ -522,6 +546,7 @@ struct SongPref {
         resumeAt = j["PositionSeconds"].num ?? 0
         length = c.duration
         current = c
+        dropTurnedDown(Not.rules)
         version += 1
         verses.load(c, c.duration)
         Yt.warm(c, whole: true) // so pressing play starts at once

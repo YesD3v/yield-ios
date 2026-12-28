@@ -211,8 +211,8 @@ private struct TastePage: View {
             SwitchRow("e.square", "Explicit songs", "Off keeps them out of mixes, radio and Explore", s.explicit) { v in taste { $0.explicit = v } }
         }
         Board("AI music") {
-            SwitchRow("eye.slash", "Hide AI music", "Keeps it out of Search, Explore, Home, mixes and radio", s.aiHide) { v in taste { $0.aiHide = v } }
-            SwitchRow("tag", "Show the AI tag", "Songs made with AI are gray in your playlists, albums and library", s.aiTag) { v in app.change { $0.taste.aiTag = v } }
+            SwitchRow("eye.slash", "Hide AI music", "Out of Search, Explore, Home, mixes and radio. In your playlists, albums and library it's gray and doesn't play", s.aiHide) { v in taste { $0.aiHide = v } }
+            SwitchRow("tag", "Show the AI tag", "A small AI next to the title, like the E for explicit songs", s.aiTag) { v in app.change { $0.taste.aiTag = v } }
             SwitchRow("list.bullet.rectangle", "Artists from a list too", "People keep it by hand. It can be wrong", s.aiList) { v in taste { $0.aiList = v } }
             Words(t("Yield doesn't guess: it asks YouTube whether a song has its AI label. YouTube hasn't come to every song yet, so some are missing.") + (s.aiHide || s.aiTag ? app.aiSoFar.some.map { " " + $0 } ?? "" : ""))
         }
