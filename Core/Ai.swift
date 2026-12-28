@@ -35,7 +35,7 @@ enum Ai {
     }
 
     /// A song YouTube has labeled, and whose it is.
-    struct Made { var artist: String?, name: String, album: String? }
+    struct Made { let artist: String?; let name: String; let album: String? }
 
     /// (The same in every version of Yield: these are kept.)
     static func hash(_ s: String) -> UInt64 { s.utf8.reduce(0xcbf29ce484222325) { ($0 ^ UInt64($1)) &* 0x100000001b3 } }
