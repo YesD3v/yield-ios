@@ -30,6 +30,8 @@ enum Trouble: Error, CustomStringConvertible, LocalizedError {
     }
     var errorDescription: String? { description }
     var isDown: Bool { if case .down = self { return true }; return false }
+    /// YouTube has had enough of this connection for now. (Otherwise: nobody answered.)
+    var limited: Bool { switch self { case .refused, .status(403), .status(429): return true; default: return false } }
 
     /// The reason in a few plain words, when there's one worth saying.
     var plain: String? {
@@ -37,6 +39,7 @@ enum Trouble: Error, CustomStringConvertible, LocalizedError {
         case .refused: return "YouTube is refusing right now, try again in a minute"
         case .status(429): return "too many requests, try again in a minute"
         case .status(404), .status(410): return "it isn't there any more"
+        case .down where Net.proxied: return "nothing came back through the proxy"
         case .status, .down: return "the server didn't answer"
         case .noRoom: return "there's no room left on this phone"
         case .other(let why): return why.contains("isn't there any more") ? "the file is gone" : nil
@@ -62,9 +65,30 @@ enum Net {
         c.urlCache = nil
         c.timeoutIntervalForRequest = 20
         c.httpMaximumConnectionsPerHost = 12
+        ways.value.set(c)
         return c
     }
-    private static let session = URLSession(configuration: plain())
+    private static let ways = Guarded(Ways())
+    private static let sessions = Guarded<URLSession?>(nil)
+    private static var session: URLSession { sessions.with { s in if let s { return s }; let new = URLSession(configuration: plain()); s = new; return new } }
+    static var proxied: Bool { ways.value.proxied }
+
+    /// Which way everything goes from now on (see Way.swift). What's under way finishes on the old one.
+    static func use(_ mode: String, _ address: String, onlyYoutube: Bool) {
+        let w = Ways(mode: mode, own: Way.parse(address), onlyYoutube: onlyYoutube)
+        guard ways.with({ let new = $0 != w; $0 = w; return new }) else { return }
+        sessions.with { let old = $0; $0 = nil; return old }?.finishTasksAndInvalidate()
+        Pour.shared.renew()
+    }
+
+    /// Asks YouTube for a sign of life, the way everything goes now. Returns how many milliseconds it took.
+    static func alive() async throws -> Int {
+        var r = try request("https://www.youtube.com/generate_204")
+        r.timeoutInterval = 12
+        let since = Date()
+        _ = try await send(r)
+        return Int(Date().timeIntervalSince(since) * 1000)
+    }
 
     /// Offline mode: nothing is asked of the internet.
     static var offline = false
@@ -144,18 +168,32 @@ enum Net {
 /// A big answer, taken as it comes.
 final class Pour: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     static let shared = Pour()
+    /// (Two sessions can be there at once, and each counts its own tasks: every one gets a name of its own.)
     private struct Job { let accept: (Int) -> Bool; let take: (Data) -> Bool; let done: CheckedContinuation<Void, Error>; var why: Trouble? }
-    private let jobs = Guarded<[Int: Job]>([:])
+    private let jobs = Guarded<[String: Job]>([:]), number = Guarded(0)
     // (One at a time: on more lanes, two pieces of a file can change places.)
-    private lazy var session: URLSession = { let q = OperationQueue(); q.maxConcurrentOperationCount = 1; return URLSession(configuration: Net.plain(), delegate: self, delegateQueue: q) }()
+    private let sessions = Guarded<URLSession?>(nil)
+    private var session: URLSession {
+        sessions.with { s in
+            if let s { return s }
+            let q = OperationQueue()
+            q.maxConcurrentOperationCount = 1
+            let new = URLSession(configuration: Net.plain(), delegate: self, delegateQueue: q)
+            s = new
+            return new
+        }
+    }
+    /// Another way to go: what comes next takes it.
+    func renew() { sessions.with { let old = $0; $0 = nil; return old }?.finishTasksAndInvalidate() }
 
     /// `accept` is asked about the answer's number, `take` gets each piece and says whether it wants more.
     func run(_ r: URLRequest, accept: @escaping (Int) -> Bool, take: @escaping (Data) -> Bool) async throws {
         try Net.allowed()
-        let task = session.dataTask(with: r)
+        let task = session.dataTask(with: r), name = String(number.with { $0 += 1; return $0 } as Int)
+        task.taskDescription = name
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { c in
-                jobs.with { $0[task.taskIdentifier] = Job(accept: accept, take: take, done: c) }
+                jobs.with { $0[name] = Job(accept: accept, take: take, done: c) }
                 task.resume()
             }
         } onCancel: { task.cancel() }
@@ -164,19 +202,19 @@ final class Pour: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     func urlSession(_ s: URLSession, dataTask t: URLSessionDataTask, didReceive a: URLResponse, completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
         let code = (a as? HTTPURLResponse)?.statusCode ?? 0
         let ok = jobs.with { j -> Bool in
-            guard let job = j[t.taskIdentifier] else { return false }
+            guard let job = j[t.taskDescription ?? ""] else { return false }
             if job.accept(code) { return true }
-            j[t.taskIdentifier]?.why = .status(code)
+            j[t.taskDescription ?? ""]?.why = .status(code)
             return false
         }
         completionHandler(ok ? .allow : .cancel)
     }
     func urlSession(_ s: URLSession, dataTask t: URLSessionDataTask, didReceive d: Data) {
-        guard let take = jobs.with({ $0[t.taskIdentifier]?.take }) else { return }
+        guard let take = jobs.with({ $0[t.taskDescription ?? ""]?.take }) else { return }
         if !take(d) { t.cancel() }
     }
     func urlSession(_ s: URLSession, task t: URLSessionTask, didCompleteWithError e: Error?) {
-        guard let job = jobs.with({ $0.removeValue(forKey: t.taskIdentifier) }) else { return }
+        guard let job = jobs.with({ $0.removeValue(forKey: t.taskDescription ?? "") }) else { return }
         if let why = job.why { job.done.resume(throwing: why) }
         else if let e, (e as? URLError)?.code != .cancelled { job.done.resume(throwing: Trouble.down(e.localizedDescription)) }
         else { job.done.resume() }

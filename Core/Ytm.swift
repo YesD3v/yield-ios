@@ -196,9 +196,18 @@ enum Ytm {
     static func searchSongs(_ query: String) async throws -> [Track] {
         Array(try await searchRaw(query, SONGS).findAll("musicResponsiveListItemRenderer").compactMap { toTrack("musicResponsiveListItemRenderer", $0) }.prefix(30))
     }
-    private static func searchTiles(_ query: String, _ filter: String, _ kind: TileKind, _ most: Int) async -> [Tile] {
-        guard let v = try? await searchRaw(query, filter) else { return [] }
+    private static func askTiles(_ query: String, _ filter: String, _ kind: TileKind, _ most: Int) async throws -> [Tile] {
+        let v = try await searchRaw(query, filter)
         return Array(v.findAll("musicResponsiveListItemRenderer").compactMap { toTile("musicResponsiveListItemRenderer", $0) }.filter { $0.kind == kind }.unique(\.id).prefix(most))
+    }
+    private static func searchTiles(_ query: String, _ filter: String, _ kind: TileKind, _ most: Int) async -> [Tile] { (try? await askTiles(query, filter, kind, most)) ?? [] }
+    /// Everything but songs, for the search page: and what kept a part of it from coming, if something did.
+    static func search(_ query: String) async -> (tiles: [Tile], trouble: Error?) {
+        func ask(_ f: String, _ k: TileKind, _ n: Int) async -> Result<[Tile], Error> { do { return .success(try await askTiles(query, f, k, n)) } catch { return .failure(error) } }
+        async let a = ask(ARTISTS, .artist, 6), b = ask(ALBUMS, .album, 12), c = ask(FEATURED, .playlist, 10), d = ask(COMMUNITY, .playlist, 16)
+        let all = await [a, b, c, d], got = all.map { (try? $0.get()) ?? [] }
+        let why = all.compactMap { r -> Error? in if case .failure(let e) = r { return e }; return nil }
+        return (got[0] + got[1] + (got[2] + got[3]).unique(\.id).prefix(12), why.first { ($0 as? Trouble)?.limited == true } ?? why.first)
     }
     static func searchArtists(_ query: String) async -> [Tile] { await searchTiles(query, ARTISTS, .artist, 12) }
     static func searchAlbums(_ query: String) async -> [Tile] { await searchTiles(query, ALBUMS, .album, 16) }
@@ -211,7 +220,10 @@ enum Ytm {
     static func community(_ query: String) async -> [Tile] { await searchTiles(query, COMMUNITY, .playlist, 16) }
 
     /// The artist with this name.
-    static func findArtist(_ name: String) async -> Tile? { let found = await searchArtists(name); return found.first { squash($0.title) == squash(name) } ?? found.first }
+    static func findArtist(_ name: String) async -> Tile? { best(await searchArtists(name), name) }
+    /// The same, for their page: when nothing answers, that's said, and not that there's no such artist.
+    static func theArtist(_ name: String) async throws -> Tile? { best(try await askTiles(name, ARTISTS, .artist, 12), name) }
+    private static func best(_ found: [Tile], _ name: String) -> Tile? { found.first { squash($0.title) == squash(name) } ?? found.first }
 
     /// An album title without edition tags: "(Deluxe Edition)", "[Explicit]", " - Remastered".
     private static func albumBase(_ title: String) -> String {
@@ -244,7 +256,7 @@ enum Ytm {
         let shelf = v.find("musicShelfRenderer")
         let rest = shelves(v)
         let shown = Set(rest.flatMap(\.items).compactMap(\.id))
-        let made = await community(title).filter { $0.id.map { !shown.contains($0) } ?? false }
+        let made = title.isEmpty ? [] : await community(title).filter { $0.id.map { !shown.contains($0) } ?? false }
         return Page(title: title, subtitle: !listeners.isEmpty ? "\(listeners) monthly listeners" : !subscribers.isEmpty ? "\(subscribers) subscribers" : "Artist",
             image: image(v["microformat"], 544) ?? image(header["thumbnail"], 544), banner: wide(header["thumbnail"]),
             songs: shelf.map { rows($0["contents"], Around(artist: title, artistId: channel)) } ?? [], songsTitle: shelf.map { text($0["title"]) } ?? "",

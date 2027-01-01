@@ -77,8 +77,8 @@ private let ONE = [
     "macklemore & ryan lewis", "now, now", "belle & sebastian", "she & him", "sam & dave", "coheed & cambria", "brooks & dunn",
 ]
 
-/// "A, B & C feat. D" as its names.
-func names(_ line: String) -> [String] {
+/// "A, B & C feat. D" as its names. `marks`: what may be between them.
+func names(_ line: String, _ marks: [String] = [", ", " & ", " feat. ", " ft. "]) -> [String] {
     var out: [String] = []
     var rest = Array(line.trimmed)
     func find(_ m: [Character], in low: [Character], from: Int) -> Int? {
@@ -93,7 +93,7 @@ func names(_ line: String) -> [String] {
             if let act = ONE.first(where: { text.hasPrefix($0) && !(low.count > $0.count && (low[$0.count].isLetter || low[$0.count].isNumber)) }) { from = act.count }
         }
         var cut: (at: Int, long: Int)?
-        for m in [", ", " & ", " feat. ", " ft. "] {
+        for m in marks {
             let chars = Array(m)
             var at = find(chars, in: low, from: from)
             while m == " & ", let a = at {

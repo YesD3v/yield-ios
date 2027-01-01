@@ -87,13 +87,15 @@ enum LyricsFinder {
 
     static func parseLrc(_ lrc: String) -> [Line] {
         struct Raw { let time: Double, text: String, words: [(Double, String)] }
-        let raw = lrc.components(separatedBy: .newlines).compactMap { l -> Raw? in
-            guard let m = LRC.first(l.trimmed) else { return nil }
-            let body = m[3] as NSString
-            let marks = STAMP.all(body)
+        let raw = lrc.components(separatedBy: .newlines).flatMap { l -> [Raw] in
+            // A line that's sung more than once can have all of its times in front: "[00:12.00][01:30.00]Hum it back to me".
+            var times: [Double] = [], rest = l.trimmed
+            while let m = LRC.first(rest) { times.append(stamp(m[1], m[2])); rest = m[3].trimmed }
+            let body = rest as NSString, marks = STAMP.all(body)
             let said = zip(marks, pieces(body, marks)).map { (stamp($0.groups[1], $0.groups[2]), $1) }.filter { !$0.1.isBlank }
-            return Raw(time: stamp(m[1], m[2]), text: STAMP.replace(m[3], "").trimmed, words: said)
-        }
+            // (Times of single words are only those of the first one.)
+            return times.enumerated().map { n, at in Raw(time: at, text: STAMP.replace(rest, "").trimmed, words: n == 0 ? said : []) }
+        }.enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
         var out: [Line] = []
         if let first = raw.first, first.time > 4 { out.append(.pause(0, first.time)) }
         for (i, r) in raw.enumerated() {

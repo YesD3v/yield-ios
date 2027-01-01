@@ -16,7 +16,7 @@ struct Fx: Hashable, Sendable {
     var level = false, levelTarget = -14.0
     var pitch: Double { pow(2, semitones / 12) * (pitchFollows ? speed : 1) }
     var eqWorks: Bool { eqOn && eq.contains { abs($0) > 0.01 } }
-    var mayPeak: Bool { level || reverb > 0 || orbit || eqWorks }
+    func mayPeak(_ leveled: Bool) -> Bool { level && leveled || reverb > 0 || orbit || eqWorks }
 }
 
 let BANDS: [Double] = [60, 230, 910, 3600, 14000]
@@ -77,8 +77,8 @@ final class Stretch {
     /// Frames of the song that were read but not handed on yet, so positions stay exact.
     func held(_ speed: Double, _ pitch: Double) -> Double { active ? Double(input.frames) + Double(mid.frames) * speed / pitch : 0 }
 
-    /// Fills `out` from `from`; how many samples there were.
-    func read(_ out: UnsafeMutablePointer<Float>, _ want: Int, _ speed: Double, _ pitch: Double, _ from: FrameLine) -> Int {
+    /// Fills `out` from `from`; how many samples there were. `over`: nothing comes after what's in there, so what's too short for another piece goes out as it is.
+    func read(_ out: UnsafeMutablePointer<Float>, _ want: Int, _ speed: Double, _ pitch: Double, _ from: FrameLine, over: Bool = false) -> Int {
         let wanted = abs(speed - 1) > 0.001 || abs(pitch - 1) > 0.001
         if wanted { active = true } else if !active || input.frames == 0 && mid.frames <= 1 { reset(); return from.take(out, want) }
         var done = 0
@@ -91,7 +91,12 @@ final class Stretch {
                 done += from.take(out + done, want - done)
                 break
             }
-            if !piece(speed / pitch, from) { break }
+            if !piece(speed / pitch, from) {
+                if !over || input.frames == 0 && from.frames == 0 { break }
+                let n = from.frames * 2
+                if n > 0 { let d = input.grow(n); _ = from.take(d, n); input.grown(n) }
+                drain()
+            }
         }
         return done
     }
@@ -395,7 +400,7 @@ final class Chain {
             if fx.reverb <= 0, room!.wet < 0.0005 { room = nil }
         }
         if fx.orbit || orbit.amount > 0 { orbit.run(f, n, fx.orbit, fx.orbitSeconds) }
-        limiter.run(f, n, fx.mayPeak)
+        limiter.run(f, n, fx.mayPeak(lufs != nil))
     }
 }
 

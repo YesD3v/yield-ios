@@ -169,9 +169,10 @@ struct Dice: RandomNumberGenerator {
     mutating func jitter() -> Double { 0.85 + roll() * 0.3 }
 }
 
-private func people(_ artists: String) -> [String] { artists.split(separator: ",").map { String($0).trimmed }.filter { !$0.isEmpty } }
+/// Who's on a song, one by one. (Spotify only has commas between them: an "&" there is part of a name.)
+func people(_ s: Track) -> [String] { s.spotifyId != nil ? names(s.artist, [", "]) : s.everyone.map(\.name) }
 /// A song whatever its edition: "artist|title" without what's in brackets.
-private func titleKey(_ title: String, _ artist: String) -> String { "\(artist.before(",").trimmed)|\(cleanTitle(title))".lowercased() }
+private func titleKey(_ title: String, _ artist: String) -> String { "\(names(artist).first ?? "")|\(cleanTitle(title))".lowercased() }
 private extension Track { var nameKey: String { titleKey(title, artist) } }
 
 func songOf(_ l: Listen) -> Track {
@@ -231,28 +232,28 @@ private final class Known {
             let signal = l.fraction >= 0.8 ? 1.0 : l.fraction >= 0.4 ? 0.5 : l.seconds < 30 ? -0.4 : 0.1
             if signal > 0 ? rules.usePlays : rules.useSkips {
                 let w = signal * pow(0.5, Store.daysSince(l.at) / life)
-                credit(l.artist, w)
+                credit(people(songOf(l)), w)
                 tracks[l.key, default: 0] += w
             }
             know(songOf(l))
         }
         for s in liked {
-            if rules.useLiked { credit(s.artist, 1.5); tracks[s.key, default: 0] += 1.5 }
+            if rules.useLiked { credit(people(s), 1.5); tracks[s.key, default: 0] += 1.5 }
             byKey[s.key] = nil // (the liked copy knows more about the song than a play does)
             know(s)
         }
         for s in library {
-            if rules.usePlaylists { credit(s.artist, 0.1) }
+            if rules.usePlaylists { credit(people(s), 0.1) }
             know(s)
         }
         // Each song you turned down counts a little against its artist.
-        for a in Not.rules.songArtists { credit(a, -0.6) }
+        for a in Not.rules.songArtists { credit([a], -0.6) }
         order = order.unique { $0 }
     }
 
-    private func credit(_ who: String, _ weight: Double) {
+    private func credit(_ who: [String], _ weight: Double) {
         // The main artist gets full credit, featured ones half; a skip only counts against the main one.
-        for (i, a) in people(who).enumerated() {
+        for (i, a) in who.enumerated() {
             let k = a.lowercased()
             let s = artists[k] ?? Scored(a)
             artists[k] = s
@@ -261,14 +262,14 @@ private final class Known {
     }
     private func know(_ s: Track) {
         titles.insert(s.nameKey)
-        for a in people(s.artist) { artistNames.insert(a.lowercased()) }
+        for a in people(s) { artistNames.insert(a.lowercased()) }
         if byKey[s.key] == nil { byKey[s.key] = s; order.append(s.key) }
     }
     func isNew(_ t: Track) -> Bool { byKey[t.key] == nil && !titles.contains(t.nameKey) }
     /// Songs you know by these artists, the ones you play and like most first.
     func by(_ who: Set<String>, _ rules: Taste, _ dice: inout Dice, _ most: Int) -> [Track] {
         var found: [(Double, Track)] = []
-        for s in info where people(s.artist).contains(where: { who.contains($0.lowercased()) }) && rules.allows(s) {
+        for s in info where people(s).contains(where: { who.contains($0.lowercased()) }) && rules.allows(s) {
             let p = (tracks[s.key] ?? 0) + 0.2
             if p > 0 { found.append((p * dice.jitter(), s)) }
         }
@@ -327,7 +328,7 @@ private final class Builder {
         var seeds: [ArtistRef] = []
         let favourites = Array(known.artists.filter { $0.value.points > 0 }.sorted { $0.value.points > $1.value.points }.prefix(24))
         let info = known.info
-        func place(_ s: Track, _ name: String) -> Int? { people(s.artist).firstIndex { $0.lowercased() == name } }
+        func place(_ s: Track, _ name: String) -> Int? { people(s).firstIndex { $0.lowercased() == name } }
         func onSpotify(_ name: String) -> String? { info.compactMap { s in s.spotifyId.flatMap { id in place(s, name).map { (min($0, 1), id) } } }.min { $0.0 < $1.0 }?.1 }
         // (All at once, so the ones below only have to be looked at.)
         _ = await each(favourites.prefix(16).compactMap { onSpotify($0.key) }.unique { $0 }, atOnce: 8) { await self.artists.credits($0).count }

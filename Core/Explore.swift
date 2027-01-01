@@ -31,7 +31,7 @@ enum Explore {
             // ".../100x100bb.jpg" says how big.
             let image = art.flatMap { $0.contains("/") ? "\($0.beforeLast("/"))/\(size)x\(size)bb.\($0.afterLast("."))" : nil }
             var line = artist
-            if date, let released { let d = Day.parts(released); line = "\(artist) · \(t(String(MONTHS[d.month - 1].prefix(3)))) \(d.day)" }
+            if date, let released { let d = Day.parts(released); line = "\(artist) · \(tf("{0} {1}", t(String(MONTHS[d.month - 1].prefix(3))), d.day))" }
             return Tile(kind: .named, title: title, subtitle: line, image: image, by: artist)
         }
         static func read(_ j: Json) -> ChartAlbum { ChartAlbum(title: j["title"].str ?? "", artist: j["artist"].str ?? "", kind: j["kind"].str ?? "Album", style: j["style"].str, released: j["released"].int, art: j["art"].str, place: j["place"].int ?? 0) }

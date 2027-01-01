@@ -12,8 +12,17 @@ enum Offline {
 
     static func open() {
         let all = Store.load("downloads.json").map.map { ($0.key, Entry(file: $0.value["file"].str ?? "", track: Track($0.value["track"]), also: $0.value["also"].bool ?? false)) }
-        list.value = Dictionary(all, uniquingKeysWith: { $1 })
+        // A phone's backup brings the list to a new one, but not the songs: what isn't here isn't downloaded.
+        let (here, gone) = (all.filter { isThere($0.1.file) }, all.filter { !isThere($0.1.file) })
+        list.value = Dictionary(here, uniquingKeysWith: { $1 })
+        if gone.isEmpty { return }
+        lost = gone.map(\.1).filter { !$0.also }.map(\.track)
+        Store.log("downloads: \(gone.count) aren't on this phone any more")
+        save()
     }
+    private static func isThere(_ file: String) -> Bool { !file.isEmpty && FileManager.default.fileExists(atPath: dir.appendingPathComponent(file).path) }
+    /// What the list had, but this phone doesn't.
+    static var lost: [Track] = []
 
     static func has(_ key: String) -> Bool { list.with { $0[key] != nil } }
     static var count: Int { list.with { $0.values.filter { !$0.also }.count } }
@@ -34,6 +43,9 @@ enum Offline {
     static func download(_ t: Track, stop: @escaping () -> Bool, part: @escaping (Double) -> Void) async throws {
         if t.localPath != nil || has(t.key) { return }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try await Yt.holding(t) { try await fetch(t, stop, part) }
+    }
+    private static func fetch(_ t: Track, _ stop: @escaping () -> Bool, _ part: @escaping (Double) -> Void) async throws {
         let name: String, copy: (URL) throws -> Void
         switch try await Yt.audio(t) {
         case .whole(let u): copy = { try FileManager.default.copyItem(at: u, to: $0) }; name = u.lastPathComponent // it's in the cache already: just a copy
@@ -176,6 +188,38 @@ enum Local {
         if path.hasPrefix("data/") { return Store.data.appendingPathComponent(String(path.dropFirst(5))) }
         return URL(fileURLWithPath: path.without(prefix: "file://"))
     }
+    // MARK: lossless
+
+    /// Your lossless files are played instead of the stream of the same song.
+    static var wanted = false
+    /// Each lossless file and what kind it is, and the songs they are by their name.
+    private static let whole = Guarded((kinds: [String: String](), songs: [String: [Track]]()))
+    static var losslessCount: Int { whole.value.kinds.count }
+    static func know(_ all: [Track], _ kinds: [String: String]) {
+        let songs = Dictionary(grouping: all.filter { $0.localPath.map { kinds[$0] != nil } ?? false }) { squash(cleanTitle($0.title)) }
+        whole.value = (kinds, songs)
+    }
+
+    /// The lossless file of a song that would be streamed otherwise, if that's wanted and you have one.
+    static func better(_ t: Track) -> String? {
+        guard wanted, t.localPath == nil else { return nil }
+        return whole.with { w in w.songs.isEmpty ? nil : w.songs[squash(cleanTitle(t.title))]?.first { same($0, t) }?.localPath }
+    }
+    /// What this song really plays from, if that's lossless (and wanted).
+    static func lossless(_ t: Track) -> String? { wanted ? (t.localPath ?? better(t)).flatMap { p in whole.with { $0.kinds[p] } } : nil }
+
+    private static let OTHERS = ["live", "remix", "acoustic", "instrumental", "karaoke", "spedup", "slowed", "nightcore", "demo", "cover", "edit", "mix", "version"]
+    /// The very same recording: by the same artist, as long, and neither of them a live one or a remix when the other isn't.
+    static func same(_ a: Track, _ b: Track) -> Bool {
+        func by(_ t: Track) -> [String] { Not.split(t.artist).map { squash($0) }.filter { !$0.isEmpty } }
+        func kind(_ t: Track) -> [Bool] {
+            let extra = squash(String(t.title.dropFirst(cleanTitle(t.title).count))).replacingOccurrences(of: "edition", with: "").replacingOccurrences(of: "remasteredversion", with: "")
+            return OTHERS.map { extra.contains($0) }
+        }
+        let who = Set(by(b))
+        return by(a).contains { who.contains($0) } && kind(a) == kind(b) && (a.duration < 1 || b.duration < 1 || abs(a.duration - b.duration) < 3.5)
+    }
+
     /// Every music file in there, the newest first.
     static func files() -> [URL] {
         guard let all = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles]) else { return [] }

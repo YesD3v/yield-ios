@@ -56,10 +56,15 @@ jobs:
         run: |
           swift --version 2>&1 | head -2
           sudo apt-get update -qq; sudo apt-get install -y libcurl4-openssl-dev > /dev/null
-          swiftc -O -swift-version 5 -static-stdlib -parse-as-library Core/*.swift Tools/Probe.swift -lcurl -o probe 2> probe.log || { grep -E "error" probe.log | sort -u | head -40; tail -5 probe.log; exit 1; }
-          strip probe; ls -la probe; ldd probe
+          for p in probe carry; do swift build --product $p --static-swift-stdlib > $p.log 2>&1 || { grep -E "error" $p.log | sort -u | head -40; tail -5 $p.log; exit 1; }; cp "$(swift build --show-bin-path)/$p" .; strip $p; done
+          ls -la probe carry; ldd carry
       - uses: actions/upload-artifact@v4
-        with: { name: probe, path: probe, retention-days: 3 }
+        with:
+          name: probe
+          retention-days: 3
+          path: |
+            probe
+            carry
 
   app:
     if: inputs.what != 'tests' && inputs.what != 'live' && inputs.what != 'probe'

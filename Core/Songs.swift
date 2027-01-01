@@ -18,6 +18,8 @@ final class SongFile: @unchecked Sendable {
     private var trouble: Trouble?
     private var closed = false
     var speed = 0.0
+    /// When it was asked for.
+    let since = Date()
 
     init(_ id: String, _ length: Int64, _ ext: String, _ seconds: Double) {
         self.id = id

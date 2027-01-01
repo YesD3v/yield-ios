@@ -271,7 +271,7 @@ final class Engine: @unchecked Sendable {
 
                 // Which song it is, and where in it, is worked out from how much of what went in has come out.
                 let place = max(Double(total - line.frames) - stretch.held(f.speed, f.pitch), 0)
-                let n = stretch.read(block.p, Engine.BLOCK * 2, f.speed, f.pitch, line)
+                let n = stretch.read(block.p, Engine.BLOCK * 2, f.speed, f.pitch, line, over: over)
                 if n > 0, let k = parts.lastIndex(where: { Double($0.from) <= place + 1 }) {
                     let part = parts[k], at = ring.end
                     if k > 0 { parts.removeFirst(k); crossing = (at, part.item); ring.watch(at) }

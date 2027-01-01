@@ -180,11 +180,17 @@ enum Not {
     private(set) static var rules = Rules([], [])
 
     static func open() {
-        let j = Store.load("not-interested.json")
-        entries = j["Entries"].list.map { Entry(kind: What(rawValue: ($0["Kind"].int ?? 0).clamped(0, 4))!, key: $0["Key"].str ?? "", name: $0["Name"].str ?? "", detail: $0["Detail"].str ?? "", id: $0["Id"].str, at: $0["AtUtc"].str ?? "") }
-        old = Set(j["Songs"].strings)
+        (entries, old) = read(Store.load("not-interested.json"))
         rules = Rules(entries, old)
     }
+    private static func read(_ j: Json) -> ([Entry], Set<String>) {
+        (j["Entries"].list.map { Entry(kind: What(rawValue: ($0["Kind"].int ?? 0).clamped(0, 4))!, key: $0["Key"].str ?? "", name: $0["Name"].str ?? "", detail: $0["Detail"].str ?? "", id: $0["Id"].str, at: $0["AtUtc"].str ?? "") }, Set(j["Songs"].strings))
+    }
+    static var json: Json { obj(["Entries": Json.array(entries.map(\.json)), "Songs": Array(old)]) }
+    /// What somebody turned down on another device of theirs is turned down here, too.
+    static func bring(_ j: Json) { let (e, s) = read(j); change(entries + e.filter { x in !x.key.isEmpty && !entries.contains { $0.same(x) } }, old.union(s)) }
+    /// Only that, and nothing else.
+    static func put(_ j: Json) { let (e, s) = read(j); change(e, s) }
     private static func change(_ to: [Entry], _ songs: Set<String>) {
         entries = to
         old = songs

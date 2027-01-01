@@ -26,10 +26,10 @@ enum Sounds {
             mChannelsPerFrame: UInt32(channels), mBitsPerChannel: 32, mReserved: 0)
     }
     /// Any number of channels as two.
-    fileprivate static func put(_ s: UnsafePointer<Float>, _ frames: Int, _ channels: Int, into line: FrameLine) {
+    fileprivate static func put(_ s: UnsafePointer<Float>, _ frames: Int, _ mix: [(l: Float, r: Float)], into line: FrameLine) {
         if frames <= 0 { return }
         let d = line.grow(frames * 2)
-        if channels == 2 { d.update(from: s, count: frames * 2) } else { for i in 0..<frames { d[i * 2] = s[i * channels]; d[i * 2 + 1] = s[i * channels + (channels > 1 ? 1 : 0)] } }
+        if mix.count == 2 { d.update(from: s, count: frames * 2) } else { Surround.put(s, frames, mix, d) }
         line.grown(frames * 2)
     }
     fileprivate static func words(_ name: String, _ rate: Double, _ channels: Int, _ bytes: Int64, _ seconds: Double) -> String {
@@ -40,7 +40,7 @@ enum Sounds {
 /// YouTube's audio: Yield takes the file apart, and the phone's own decoder makes sound of it.
 private final class Decoded: Sounding {
     private static let ROOM = 2048
-    private let from: Unpacker, channels: Int, perPacket: Double
+    private let from: Unpacker, channels: Int, perPacket: Double, mix: [(l: Float, r: Float)]
     private var converter: AudioConverterRef?
     private let out: Samples
     private var packet = UnsafeMutableRawPointer.allocate(byteCount: 8192, alignment: 16), room = 8192
@@ -58,6 +58,7 @@ private final class Decoded: Sounding {
         from = u
         let f = u.form
         channels = f.channels.clamped(1, 8)
+        mix = Surround.weights(channels, f.name == "Opus" ? .between : .middle)
         waiting = try u.next()
         let frames = f.name == "Opus" ? Unpack.opusFrames(waiting?.data ?? []) : f.perPacket
         perPacket = Double(frames) / f.rate
@@ -117,7 +118,7 @@ private final class Decoded: Sounding {
         let frames = Int(n), left = min(skip, frames), here = min(frames, max(last - made, 0))
         skip -= left
         made += frames
-        Sounds.put(out.p + left * channels, here - left, channels, into: line)
+        Sounds.put(out.p + left * channels, here - left, mix, into: line)
         if let t = trouble { trouble = nil; throw t }
         if r != noErr {
             // A broken packet costs a moment of silence, not the song.
@@ -134,7 +135,7 @@ private final class Decoded: Sounding {
 private final class OwnFile: Sounding {
     private static let ROOM = 4096
     private var file: ExtAudioFileRef?
-    private let channels: Int, rate: Double, out: Samples
+    private let channels: Int, rate: Double, out: Samples, mix: [(l: Float, r: Float)]
     let seconds: Double, about: String
 
     init(_ u: URL) throws {
@@ -148,6 +149,7 @@ private final class OwnFile: Sounding {
         ExtAudioFileGetProperty(f, kExtAudioFileProperty_FileLengthFrames, &n, &frames)
         channels = Int(a.mChannelsPerFrame).clamped(1, 8)
         rate = a.mSampleRate > 0 ? a.mSampleRate : 44100
+        mix = Surround.weights(channels, [kAudioFormatMPEG4AAC, kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2, kAudioFormatAppleLossless].contains(a.mFormatID) ? .middle : .left)
         seconds = Double(frames) / rate
         out = Samples(OwnFile.ROOM * channels)
         let kind = withUnsafeBytes(of: a.mFormatID.bigEndian) { String(decoding: $0, as: UTF8.self) }.trimmed.without(prefix: ".").uppercased()
@@ -165,7 +167,7 @@ private final class OwnFile: Sounding {
         var list = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(mNumberChannels: UInt32(channels), mDataByteSize: UInt32(OwnFile.ROOM * channels * 4), mData: out.p))
         let r = ExtAudioFileRead(file, &n, &list)
         if r != noErr { throw other("the file can't be read (\(r))") }
-        Sounds.put(out.p, Int(n), channels, into: line)
+        Sounds.put(out.p, Int(n), mix, into: line)
         return n > 0
     }
     func seek(_ to: Double) throws { if let file { ExtAudioFileSeek(file, Int64(max(to, 0) * rate)) } }

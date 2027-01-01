@@ -246,6 +246,13 @@ enum Links {
     /// A song's cover: its own, or the one found for it.
     static func cover(_ t: Track) -> String? { t.image ?? t.spotifyId.flatMap { id in covers.with { $0[id] } } }
 
+    /// The ones that were found, for another device; and what another one found already.
+    static var found: [String: String] { covers.value }
+    static func learn(_ j: Json) {
+        covers.with { for (k, v) in j.map where $0[k] == nil { if let u = v.str, u.hasPrefix("https://") { $0[k] = u } } }
+        Store.save("covers.json") { covers.value.json }
+    }
+
     static func findCover(_ id: String) async throws -> String? {
         if let u = covers.with({ $0[id] }) { return u }
         guard let u = try await Net.json("https://open.spotify.com/oembed?url=https://open.spotify.com/track/\(id)")["thumbnail_url"].str else { return nil }

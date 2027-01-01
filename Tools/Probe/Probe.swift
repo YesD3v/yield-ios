@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 YesD3v
 // SPDX-License-Identifier: LicenseRef-Yield-1.0
 
+@testable import Core
 import Foundation
 
 /// Fetches songs the way the app does and takes every one of them apart, for a computer at home: YouTube doesn't give its songs to GitHub's.

@@ -20,11 +20,21 @@ struct ColorTheme: Hashable, Sendable, Identifiable {
         ("lavender", "Lavender", "#CDB8FF", "#0E0B22"), ("sky", "Sky", "#9CCBFF", "#07142B"), ("aqua", "Aqua", "#8FEBDD", "#04201B"), ("snow", "Snow", "#F2F2F0", "#141418")].map { ColorTheme(id: $0.0, name: $0.1, main: $0.2, second: $0.3) }
 }
 
+/// The desktop has ten bands: what they'd be at the phone's five.
+func five(_ g: [Double]) -> [Double] {
+    if g.count == 5 { return g }
+    if g.count != 10 { return [0, 0, 0, 0, 0] }
+    return BANDS.map { hz in
+        let at = log2(hz / 31.25).clamped(0, 9), i = min(Int(at), 8) // (each of theirs is twice the one before)
+        return (((g[i] + (g[i + 1] - g[i]) * (at - Double(i))) * 2).rounded() / 2).clamped(-12, 12)
+    }
+}
+
 struct EqCurve: Hashable, Sendable {
     var name: String
     var gains: [Double]
     var json: Json { obj(["Name": name, "Gains": gains]) }
-    static func read(_ j: Json) -> EqCurve { EqCurve(name: j["Name"].str ?? "", gains: j["Gains"].list.map { $0.num ?? 0 }) }
+    static func read(_ j: Json) -> EqCurve { EqCurve(name: j["Name"].str ?? "", gains: five(j["Gains"].list.map { $0.num ?? 0 })) }
     static let all = [("Flat", [0.0, 0, 0, 0, 0]), ("Bass boost", [6, 4, 0, 0, 0]), ("Treble boost", [0, 0, 0, 3, 6]), ("Vocal", [-2, 0, 4, 3, 0]), ("Rock", [5, 2, -2, 2, 5]), ("Pop", [-1, 2, 4, 2, -1]), ("Electronic", [5, 3, 0, 2, 4]),
         ("Acoustic", [3, 1, 1, 2, 3]), ("Late night", [-3, 0, 2, 1, -3])].map { EqCurve(name: $0.0, gains: $0.1) }
 }
@@ -55,9 +65,9 @@ struct Sound: Hashable, Sendable {
     static let ROOMS = [("room", "A room"), ("hall", "A hall"), ("space", "Huge")]
     var json: Json { obj(["Speed": speed, "Semitones": semitones, "PitchFollows": pitchFollows, "Reverb": reverb, "Room": room, "Orbit": orbit, "OrbitSeconds": orbitSeconds, "EqEnabled": eqEnabled, "EqGains": eqGains]) }
     static func read(_ j: Json) -> Sound {
-        let d = Sound(), g = j["EqGains"].list.map { $0.num ?? 0 }
+        let d = Sound()
         return Sound(speed: j["Speed"].num ?? 1, semitones: j["Semitones"].num ?? 0, pitchFollows: j["PitchFollows"].bool ?? false, reverb: j["Reverb"].num ?? 0, room: j["Room"].str ?? d.room, orbit: j["Orbit"].bool ?? false,
-            orbitSeconds: j["OrbitSeconds"].num ?? d.orbitSeconds, eqEnabled: j["EqEnabled"].bool ?? false, eqGains: g.count == 5 ? g : d.eqGains)
+            orbitSeconds: j["OrbitSeconds"].num ?? d.orbitSeconds, eqEnabled: j["EqEnabled"].bool ?? false, eqGains: five(j["EqGains"].list.map { $0.num ?? 0 }))
     }
 }
 
@@ -92,6 +102,10 @@ struct Settings: Hashable, Sendable {
     var cacheLimitMb = 300
     var newMusic = true, newMusicFrom = "followed", showStats = false, showLocal = false
     var updatesAuto = false, skippedUpdate: String?
+    /// How the internet is reached: "system", "none" or "own"; that one's address; and whether only YouTube goes through it.
+    var proxyMode = "system", proxy = "", proxyOnlyYoutube = false
+    /// Your own lossless files are played instead of the stream of the same song, and left as they are.
+    var lossless = false
     /// What's in the file and isn't known here.
     var rest: Json { get { kept.j } set { kept.j = newValue } }
     private var kept = Rest()
@@ -130,6 +144,7 @@ struct Settings: Hashable, Sendable {
             "GenreIcons": genreIcons, "GenreNames": genreNames, "GenreDynamic": genreDynamic, "ServiceCorner": serviceCorner, "ThemeId": themeId, "OwnThemes": Json.array(ownThemes.map(\.json)), "BackdropMode": backdropMode,
             "BackdropColor1": backdropColor1, "BackdropColor2": backdropColor2, "BackdropMotion": backdropMotion, "DoubleClick": tapSong, "EqOwn": Json.array(eqOwn.map(\.json))])).with(obj(["OfflineMode": offlineMode, "DownloadLyrics": downloadLyrics,
             "ImportCheck": importCheck, "CacheLimitMb": cacheLimitMb, "NewMusic": newMusic, "NewMusicFrom": newMusicFrom, "ShowStats": showStats, "ShowLocal": showLocal, "UpdatesAuto": updatesAuto, "SkippedUpdate": skippedUpdate]))
+            .with(obj(["ProxyMode": proxyMode, "Proxy": proxy, "ProxyOnlyYoutube": proxyOnlyYoutube, "Lossless": lossless]))
     }
 
     init(_ j: Json) {
@@ -153,6 +168,7 @@ struct Settings: Hashable, Sendable {
         s("DoubleClick", &tapSong); eqOwn = j["EqOwn"].list.map(EqCurve.read); b("OfflineMode", &offlineMode); b("DownloadLyrics", &downloadLyrics); b("ImportCheck", &importCheck)
         if let v = j["CacheLimitMb"].int { cacheLimitMb = v }
         b("NewMusic", &newMusic); s("NewMusicFrom", &newMusicFrom); b("ShowStats", &showStats); b("ShowLocal", &showLocal); b("UpdatesAuto", &updatesAuto); skippedUpdate = j["SkippedUpdate"].str
+        s("ProxyMode", &proxyMode); s("Proxy", &proxy); b("ProxyOnlyYoutube", &proxyOnlyYoutube); b("Lossless", &lossless)
         rest = j
     }
 }

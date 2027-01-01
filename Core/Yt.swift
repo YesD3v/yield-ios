@@ -14,7 +14,9 @@ enum Yt {
     private static let visitorAgent = "com.google.android.youtube/20.10.38 (Linux; U; ANDROID 11) gzip"
     private static let lookupAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
     private static let quickAgent = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
-    private static let maxVisitors = 8
+    private static let maxVisitors = 5
+    /// How long YouTube isn't asked after it refused, in seconds: longer every time.
+    private static let RESTS = [30.0, 90, 240, 600, 1200]
 
     struct Stream: Sendable {
         let url: String, itag: Int, mp4: Bool
@@ -54,7 +56,8 @@ enum Yt {
         for u in ["https://www.youtube.com/generate_204", "https://music.youtube.com/generate_204", "https://redirector.googlevideo.com/generate_204"] { Net.greet(u) }
     }
 
-    static func loudness(of t: Track) -> Double? { known(t).flatMap { id in loudness.with { $0[id] } } }
+    /// (A lossless file of your own is left as it is.)
+    static func loudness(of t: Track) -> Double? { Local.lossless(t) != nil ? nil : known(t).flatMap { id in loudness.with { $0[id] } } }
 
     /// YouTube measures every song: kept, for playing them all at the same loudness.
     private static func learnLoudness(_ id: String, _ v: Json) {
@@ -102,14 +105,29 @@ enum Yt {
         return wanted ?? all.first { $0.itag == 140 } ?? all.filter(\.mp4).max { $0.bitrate < $1.bitrate }
     }
 
-    /// Everyone was turned away a moment ago: for a few seconds YouTube isn't asked again, that would only make it worse.
-    private static var rest = Date.distantPast
-    private static var resting: Bool { Date() < rest }
+    /// Everyone was turned away: for a while YouTube isn't asked again, that would only make it worse. (`times` in a row; `asked`: when it was asked last.)
+    private static let rest = Guarded((until: Date.distantPast, times: 0, asked: Date.distantPast))
+    private static var resting: Bool { Date() < rest.value.until }
+    private static func refused() -> Trouble {
+        let long = rest.with { r -> Double? in
+            if Date() < r.until { return nil }
+            let s = RESTS[min(r.times, RESTS.count - 1)]
+            r.times += 1
+            r.until = Date().addingTimeInterval(s)
+            return s
+        }
+        if let long { Store.log("youtube: not asked for songs for \(Int(long)) s") }
+        return .refused
+    }
+    /// Somebody tapped a song: that's worth a question, though not with every tap.
+    static func knock() { rest.with { if Date() < $0.until, Date().timeIntervalSince($0.asked) > 12 { $0.until = .distantPast } } }
 
     /// A video's audio files, at addresses that were just tried.
     private static func lookUp(_ id: String) async throws -> [Stream] {
         if resting { throw Trouble.refused }
+        rest.with { $0.asked = Date() }
         var odd: String?
+        var signs = 0
         var why: [String] = []
         for n in 1...maxVisitors {
             let visitor = try await visitors.get()
@@ -131,12 +149,17 @@ enum Yt {
                 guard let wanted = pick(audio) else { throw other("no audio for this video") }
                 guard let no = await refusal(wanted) else {
                     if n > 1 { Store.log("youtube: \(id): visitor \(n) was accepted (\(why))") }
+                    rest.with { $0.times = 0 }
                     return audio
                 }
                 why.append(no)
             } else if status == "LOGIN_REQUIRED", reason.lowercased().contains("age") {
                 throw other("YouTube only plays this for people who are signed in")
-            } else if status != "LOGIN_REQUIRED" {
+            } else if status == "LOGIN_REQUIRED" {
+                // It's about this connection, not about who asks: another visitor or two won't change it, and many of them only make it last.
+                signs += 1
+                if signs >= 2 { Store.log("youtube: \(id): wants a sign-in from this connection"); throw refused() }
+            } else {
                 // The same from a second visitor: it's the video.
                 if odd == status { throw other(reason.some ?? status) }
                 odd = status
@@ -145,8 +168,7 @@ enum Yt {
             await visitors.drop(visitor)
         }
         Store.log("youtube: \(id): \(maxVisitors) visitors in a row were refused (\(Set(why)))")
-        rest = Date().addingTimeInterval(3.5)
-        throw Trouble.refused
+        throw refused()
     }
 
     /// Whether an address really serves its file: nil, or why it doesn't. Its end is asked for: refused ones do give the start.
@@ -157,11 +179,11 @@ enum Yt {
         } catch { return "\(said(error).prefix(60))" }
     }
 
-    /// Asked as a visitor too: without one, YouTube wants a sign-in from addresses it has seen a lot of. A visitor it still doesn't like is swapped, once or twice.
+    /// Asked as a visitor too: without one, YouTube wants a sign-in from addresses it has seen a lot of. A visitor it still doesn't like is swapped once.
     private static func quickAnswer(_ id: String) async throws -> Json {
         var answer = Json.none
         if resting { return answer }
-        for n in 1...3 {
+        for n in 1...2 {
             let visitor = try await visitors.get()
             answer = try await Net.post(player, obj(["videoId": id, "contentCheckOk": true, "racyCheckOk": true, "context": obj(["client": obj([
                 "clientName": "IOS", "clientVersion": "20.10.4", "deviceMake": "Apple", "deviceModel": "iPhone16,2", "osName": "iPhone", "osVersion": "18.3.2.22D82", "visitorData": visitor, "hl": "en", "gl": "US"])])]),
@@ -200,8 +222,9 @@ enum Yt {
                 song.append(d)
                 song.speed = Double(song.available - from) / max(Date().timeIntervalSince(since), 0.02)
                 speed = song.speed
-                return song.available <= to && song.failed == nil
+                return song.available <= to && song.failed == nil && !unwanted(song)
             }
+            if unwanted(song) { throw skipped }
             if let e = song.failed { throw e }
             if song.available == from { throw Trouble.down("no data") }
         }
@@ -220,20 +243,36 @@ enum Yt {
             if let q {
                 // The quick address refuses anything past the song's first minute.
                 let serves = q.seconds > 0 ? Int64(Double(q.length) * 45 / q.seconds) : 256 * 1024
-                do { try await fetch(q.url, song, min(serves, 1 << 20, q.length), quickAgent) } catch {
+                do { try await fetch(q.url, song, min(serves, 1 << 20, q.length), quickAgent) } catch where !unwanted(song) {
                     Store.log("songs: \(id): the quick part stopped: \(said(error))")
                     quick.forget(id)
-                }
+                } catch {}
             }
             await finish(song)
         }
         return song
     }
 
+    /// Skipped: the rest would only use up data.
+    private static let skipped = other("skipped")
+    /// Neither playing nor next, and nobody downloads it. (It was asked for before that was last told: it may only be told about in a moment.)
+    private static func unwanted(_ s: SongFile) -> Bool { told.value > s.since && !playing.with { $0.contains(s.id) } && held.with { $0[s.id] == nil } }
+    private static let told = Guarded(Date.distantPast)
+    /// Being copied somewhere, by so many.
+    private static let held = Guarded<[String: Int]>([:])
+    /// Nobody lets go of the song while this is done with it.
+    static func holding(_ t: Track, _ work: () async throws -> Void) async throws {
+        let id = try await videoId(t)
+        held.with { $0[id, default: 0] += 1 }
+        defer { held.with { let n = ($0[id] ?? 1) - 1; $0[id] = n > 0 ? n : nil }; release() }
+        try await work()
+    }
+
     private static func finish(_ song: SongFile) async {
         let since = Date()
         var tries = 0
         while !song.complete {
+            if unwanted(song) { songs.forget(song.id); song.fail(skipped); return song.drop() }
             var why: Trouble
             do {
                 // The very same file at the usual address has the same size.
@@ -241,6 +280,7 @@ enum Yt {
                 try await fetch(same.url, song, song.length, lookupAgent)
                 break
             } catch { why = error as? Trouble ?? .other(said(error)) }
+            if unwanted(song) { continue }
             Store.log("songs: \(song.id): stopped at \(song.available / 1024) of \(song.length / 1024) KB: \(why)")
             streams.forget(song.id)
             if case .noRoom = why { songs.forget(song.id); return song.fail(why) }
@@ -262,14 +302,14 @@ enum Yt {
     private static func release() {
         let here = playing.value
         songs.keep { id, s in
-            guard !here.contains(id), let s, s.complete else { return true }
+            guard !here.contains(id), held.with({ $0[id] == nil }), let s, s.complete else { return true }
             s.drop()
             return false
         }
     }
 
     /// The playing song and the next one: what isn't let go of.
-    static func nowPlaying(_ ids: [String]) { playing.value = Set(ids); release() }
+    static func nowPlaying(_ ids: [String]) { playing.value = Set(ids); told.value = Date(); release() }
 
     static func videoId(_ t: Track) async throws -> String {
         if let id = known(t) { return id }
@@ -285,6 +325,19 @@ enum Yt {
     static func known(_ t: Track) -> String? { picked.with { $0[t.key] } ?? (t.spotifyId == nil ? t.youtubeId : nil) ?? matches.with { $0[t.key] } }
     static func isPicked(_ t: Track) -> Bool { picked.with { $0[t.key] != nil } }
 
+    /// What's known about songs here, for another device: which video each is, which one was picked by hand, and how loud they are.
+    static var all: (matches: [String: String], picked: [String: String], loudness: [String: Double]) { (matches.value, picked.value, loudness.value) }
+    /// What another device of the same person knows already. What's known here stays.
+    static func learn(_ m: Json, _ p: Json, _ l: Json) {
+        func videos(_ j: Json) -> [(String, String)] { j.map.compactMap { k, v in v.str.flatMap { id in (1...20).contains(id.utf8.count) && id.utf8.allSatisfy { (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 || $0 == 95 } ? (k, id) : nil } } }
+        matches.with { for (k, v) in videos(m) where $0[k] == nil { $0[k] = v } }
+        picked.with { for (k, v) in videos(p) where $0[k] == nil { $0[k] = v } }
+        loudness.with { for (k, v) in l.map where $0[k] == nil { if let n = v.num, n.isFinite { $0[k] = n } } }
+        Store.save("matches-v4.json") { matches.value.json }
+        Store.save("picked.json") { picked.value.json }
+        Store.save("loudness.json") { loudness.value.json }
+    }
+
     /// Another upload for a song, picked by hand.
     static func choose(_ key: String, _ video: String) { picked.with { $0[key] = video }; Store.save("picked.json") { picked.value.json } }
 
@@ -296,6 +349,8 @@ enum Yt {
             return .whole(u)
         }
         if t.title.trimmed.isEmpty { throw other("this song isn't available on Spotify any more") }
+        // Your own lossless file of it goes before everything else.
+        if let p = Local.better(t) { return .whole(Local.file(p)) }
         if let f = Offline.find(t.key) { return .whole(f) }
         let id = try await videoId(t)
         if let f = Cache.find(id) { return .whole(f) }
@@ -306,7 +361,7 @@ enum Yt {
 
     /// Gets a song ready to start fast. `whole`: its download starts too (the next one in the queue, one that's being touched).
     static func warm(_ t: Track, whole: Bool = false) {
-        if t.localPath != nil || t.title.isEmpty || Net.gone || Offline.has(t.key) || warming.value >= 3 && !whole { return }
+        if t.localPath != nil || t.title.isEmpty || Net.gone || Offline.has(t.key) || warming.value >= 3 && !whole || Local.better(t) != nil { return }
         warming.with { $0 += 1 }
         Task.detached {
             defer { warming.with { $0 -= 1 } }
