@@ -18,6 +18,8 @@ private func push(_ n: Int32, _ b: UnsafeRawPointer, _ many: Int, _ how: Int32) 
 /// such a call. So it knocks at every address of the network, one after the other. Whoever waits there answers it like any other call.
 enum Nearby {
     static let PORT: UInt16 = 48317
+    /// Where devices that are attached to each other meet, and where that's asked for (`Wire`).
+    static let SYNC: UInt16 = 48318
     /// The largest package that's taken, and the largest piece of one. What's said before anything is agreed on is short.
     static let MOST = 64 << 20
     private static let PIECE = 64 << 10, SHORT = 4 << 10
@@ -26,7 +28,7 @@ enum Nearby {
 
     /// `system`: "windows", "linux", "android" or "ios".
     struct Who: Hashable, Sendable { var name = "", system = "" }
-    struct Device: Hashable, Sendable, Identifiable { let who: Who, id: String; fileprivate let at: Place }
+    struct Device: Hashable, Sendable, Identifiable { let who: Who, id: String, at: Place }
 
     enum Event: Sendable {
         /// These wait for it.
@@ -57,7 +59,7 @@ enum Nearby {
     // MARK: - addresses
 
     /// An address in the network, and a port there.
-    fileprivate struct Place: Hashable, Sendable {
+    struct Place: Hashable, Sendable {
         var host: UInt32, port: UInt16
         init(_ host: UInt32, _ port: UInt16) { self.host = host; self.port = port }
         init(_ s: sockaddr_in) { host = UInt32(bigEndian: s.sin_addr.s_addr); port = UInt16(bigEndian: s.sin_port) }
@@ -75,8 +77,12 @@ enum Nearby {
 
     /// Where it calls and listens: this device's own addresses, each with where calls go from there. `any`: nobody else can get in, for tests on one computer.
     struct Around: Sendable {
-        fileprivate var homes: [(home: UInt32, all: [Place], each: [Place])], port: UInt16, any: UInt32
-        static func real() -> Around { Around(homes: networks().map { n in (n.home, [Place(0xFFFF_FFFF, PORT), Place(n.home | ~n.mask, PORT)], neighbours(n.home, n.mask).map { Place($0, PORT) }) }, port: PORT, any: 0) }
+        var homes: [(home: UInt32, all: [Place], each: [Place])], port: UInt16, any: UInt32
+        /// What it's about: "yield-data" hands something over, "yield-attach" makes two devices know each other. And who calls, so nobody finds
+        /// themself when they look and wait at once.
+        var word = "yield-data", from = ""
+        static func real(_ port: UInt16 = PORT) -> Around { Around(homes: networks().map { n in (n.home, [Place(0xFFFF_FFFF, port), Place(n.home | ~n.mask, port)], neighbours(n.home, n.mask).map { Place($0, port) }) }, port: port, any: 0) }
+        func attached(_ me: String) -> Around { var a = self; a.word = "yield-attach"; a.from = me; return a }
         /// There's a network to look in.
         var isSomewhere: Bool { !homes.isEmpty }
         static func here(_ port: UInt16, _ other: UInt16) -> Around { Around(homes: [(0x7F00_0001, [], [Place(0x7F00_0001, other)])], port: port, any: 0x7F00_0001) }
@@ -108,13 +114,15 @@ enum Nearby {
     // MARK: - sockets
 
     #if canImport(Darwin)
-    private static let STREAM = SOCK_STREAM, DGRAM = SOCK_DGRAM, QUIET: Int32 = 0
+    private static let STREAM = SOCK_STREAM, DGRAM = SOCK_DGRAM
+    static let QUIET: Int32 = 0
     #else
-    private static let STREAM = Int32(SOCK_STREAM.rawValue), DGRAM = Int32(SOCK_DGRAM.rawValue), QUIET = Int32(MSG_NOSIGNAL)
+    private static let STREAM = Int32(SOCK_STREAM.rawValue), DGRAM = Int32(SOCK_DGRAM.rawValue)
+    static let QUIET = Int32(MSG_NOSIGNAL)
     #endif
 
     /// Something that's open, and closes by itself.
-    private final class Socket {
+    final class Socket: @unchecked Sendable {
         let n: Int32
         init?(_ n: Int32) { if n < 0 { return nil }; self.n = n }
         deinit { close(n) }
@@ -137,16 +145,16 @@ enum Nearby {
             return Place(a).port
         }
     }
-    private static func take(_ n: Int32, _ a: UnsafePointer<sockaddr>, _ l: socklen_t) -> Bool { bind(n, a, l) == 0 }
+    fileprivate static func take(_ n: Int32, _ a: UnsafePointer<sockaddr>, _ l: socklen_t) -> Bool { bind(n, a, l) == 0 }
 
-    private static func calls(_ at: Place) -> Socket? {
+    static func calls(_ at: Place) -> Socket? {
         guard let s = Socket(socket(AF_INET, DGRAM, 0)) else { return nil }
         s.quick()
         s.set(SO_BROADCAST, 1)
         return s.bind(at) ? s : nil
     }
     /// Opens the door for the other one to connect. (If the usual port is taken, any will do: it's said where.)
-    private static func listen(_ a: Around) throws -> Socket {
+    static func listen(_ a: Around) throws -> Socket {
         func at(_ port: UInt16) -> Socket? {
             guard let s = Socket(socket(AF_INET, STREAM, 0)) else { return nil }
             s.set(SO_REUSEADDR, 1)
@@ -164,13 +172,13 @@ enum Nearby {
         #endif
     }
     /// Waits a moment for somebody to come in.
-    private static func next(_ door: Socket) -> (Socket, UInt32)? {
-        guard door.ready(0.04) else { return nil }
+    static func next(_ door: Socket, _ seconds: Double = 0.04) -> (Socket, UInt32)? {
+        guard door.ready(seconds) else { return nil }
         var a = sockaddr_in(), l = socklen_t(MemoryLayout<sockaddr_in>.size)
         let n = withUnsafeMutablePointer(to: &a) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { accept(door.n, $0, &l) } }
         return Socket(n).map { ($0, Place(a).host) }
     }
-    private static func connect(_ to: Place, _ seconds: Double) -> Socket? {
+    static func connect(_ to: Place, _ seconds: Double) -> Socket? {
         guard let s = Socket(socket(AF_INET, STREAM, 0)) else { return nil }
         s.quick()
         let r = s.with(to) { a, l -> Int32 in
@@ -198,7 +206,7 @@ enum Nearby {
     private static func who(_ j: Json) -> Who { Who(name: plain(j["name"].str ?? ""), system: String((j["system"].str ?? "").filter { ("a"..."z").contains($0) || ("0"..."9").contains($0) }.prefix(12))) }
 
     private final class Finder {
-        let id = Seal.text(Seal.random(9)), me: Who, sends: Bool, port: UInt16
+        let id = Seal.text(Seal.random(9)), me: Who, sends: Bool, port: UInt16, word: String, from: String
         /// Everybody's calls come in at the door. The answers to a call come back to where it was called from.
         private let door: Socket?, calls: [(Socket, all: [Place], each: [Place])]
         private var seen: [(id: String, device: Device, at: Date, from: Place, by: Int)] = [], last = Date.distantPast
@@ -206,14 +214,15 @@ enum Nearby {
         private var knocking = 0, round = Date.distantPast
 
         init(_ a: Around, _ me: Who, _ sends: Bool, _ port: UInt16) {
-            self.me = me; self.sends = sends; self.port = port
-            door = Nearby.calls(Place(a.any, a.port))
+            self.me = me; self.sends = sends; self.port = port; word = a.word; from = a.from
+            // (When this phone looks and waits at once, the one that waits needs the door. For the other one the answers are enough.)
+            door = sends && !a.from.isEmpty ? nil : Nearby.calls(Place(a.any, a.port))
             calls = a.homes.compactMap { h in Nearby.calls(Place(h.home, 0)).map { ($0, h.all, h.each) } }
         }
 
         /// `answer`: to somebody who called; that isn't answered again. `call`: that one should connect here itself.
         private func text(_ answer: Bool, _ call: String?) -> [UInt8] {
-            var j = obj(["yield-data": 1, "id": id, "name": me.name, "system": me.system, "role": sends ? "send" : "receive", "port": Int(port)])
+            var j = Json.object(.init([word], [.whole(1)])).with(obj(["from": from, "id": id, "name": me.name, "system": me.system, "role": sends ? "send" : "receive", "port": Int(port)]))
             if answer { j = j.with(obj(["answer": true])) }
             if let call { j = j.with(obj(["call": call])) }
             return [UInt8](j.data)
@@ -246,7 +255,7 @@ enum Nearby {
                     var a = sockaddr_in(), l = socklen_t(MemoryLayout<sockaddr_in>.size)
                     let got = withUnsafeMutablePointer(to: &a) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { recvfrom(s.n, &room, room.count, 0, $0, &l) } }
                     if got <= 0 { break }
-                    guard let j = try? Json.parse(Data(room[0..<got])), j["yield-data"].num != nil, let other = j["id"].str, !other.isEmpty, other.count <= 32, other != id,
+                    guard let j = try? Json.parse(Data(room[0..<got])), j[word].num != nil, from.isEmpty || j["from"].str != from, let other = j["id"].str, !other.isEmpty, other.count <= 32, other != id,
                           let p = j["port"].int, (1...65535).contains(p), let role = j["role"].str, (role == "send") != sends else { continue } // (or somebody who wants the same)
                     let from = Place(a), at = Place(from.host, UInt16(p))
                     if j["answer"].bool != true { send(s, text(true, wanted), from) }
@@ -340,7 +349,7 @@ enum Nearby {
     static func send(_ around: Around, _ me: Who, _ about: Json, _ pack: Data, _ tell: @escaping @Sendable (Event) -> Void) -> Talk {
         run(tell) { talk in
             let (s, to) = try reach(around, me, talk, tell)
-            try handOver(Line(s, talk), talk, me, to, about, pack, tell)
+            try handOver(Line(s, talk), around.word, talk, me, to, about, pack, tell)
             return .sent
         }
     }
@@ -371,11 +380,11 @@ enum Nearby {
         }
     }
 
-    private static func handOver(_ line: Line, _ talk: Talk, _ me: Who, _ to: Who, _ about: Json, _ pack: Data, _ tell: (Event) -> Void) throws {
+    private static func handOver(_ line: Line, _ word: String, _ talk: Talk, _ me: Who, _ to: Who, _ about: Json, _ pack: Data, _ tell: (Event) -> Void) throws {
         let mine = Seal.Key(), open = mine.open, nonce = Seal.random(16)
-        try line.say(obj(["yield-data": 1, "name": me.name, "system": me.system, "promise": Seal.text(Seal.promise(open, nonce))]))
+        try line.say(said(word).with(obj(["name": me.name, "system": me.system, "promise": Seal.text(Seal.promise(open, nonce))])))
         let j = try line.hear()
-        guard j["yield-data"].int == 1 else { throw Why.other }
+        guard j[word].int == 1 else { throw Why.other }
         let theirs = try key(j, "key"), their = try key(j, "nonce")
         try line.say(obj(["key": Seal.text(open), "nonce": Seal.text(nonce)]))
         guard let a = try? Seal.agree(mine, theirs, first: (open, nonce), second: (theirs, their)) else { throw Why.other }
@@ -406,18 +415,19 @@ enum Nearby {
                 let call = finder.look(nil).call
                 var s = next(door)?.0
                 if s == nil, let call, called.map({ $0.0 != call || Date().timeIntervalSince($0.1) > 10 }) ?? true { called = (call, Date()); s = connect(call, 3) }
-                if let s, let got = try take(Line(s, talk), talk, me, tell) { return .got(got) }
+                if let s, let got = try take(Line(s, talk), around.word, talk, me, tell) { return .got(got) }
             }
             return nil
         }
     }
 
+    private static func said(_ word: String) -> Json { .object(.init([word], [.whole(1)])) }
     /// nil: it came to nothing before anybody was asked, or the answer was no.
-    private static func take(_ line: Line, _ talk: Talk, _ me: Who, _ tell: (Event) -> Void) throws -> Data? {
+    private static func take(_ line: Line, _ word: String, _ talk: Talk, _ me: Who, _ tell: (Event) -> Void) throws -> Data? {
         func begin() throws -> (Who, Seal.Agreed, Int, Json)? {
             let j = try line.hear(), promise = try key(j, "promise"), mine = Seal.Key(), open = mine.open, nonce = Seal.random(16)
-            try line.say(obj(["yield-data": 1, "name": me.name, "system": me.system, "key": Seal.text(open), "nonce": Seal.text(nonce)]))
-            guard j["yield-data"].int == 1 else { return nil } // (a newer one: it's been told which one this is)
+            try line.say(said(word).with(obj(["name": me.name, "system": me.system, "key": Seal.text(open), "nonce": Seal.text(nonce)])))
+            guard j[word].int == 1 else { return nil } // (a newer one: it's been told which one this is)
             let k = try line.hear(), theirs = try key(k, "key"), their = try key(k, "nonce")
             guard Seal.same(Seal.promise(theirs, their), promise) else { return nil } // that's not the key it said it would be
             let a = try Seal.agree(mine, theirs, first: (theirs, their), second: (open, nonce)), what = try line.hear(a.first, SOON)

@@ -96,6 +96,8 @@ enum Not {
         var at = ""
         func same(_ o: Entry) -> Bool { kind == o.kind && key.lowercased() == o.key.lowercased() }
         var shown: String { kind == .style ? t(name) : name }
+        /// What it's called when devices tell each other.
+        var called: String { "\(kind.rawValue)|\(key.lowercased())" }
         var json: Json { obj(["Kind": kind.rawValue, "Key": key, "Name": name, "Detail": detail, "Id": id, "AtUtc": at]) }
     }
 
@@ -191,6 +193,11 @@ enum Not {
     static func bring(_ j: Json) { let (e, s) = read(j); change(entries + e.filter { x in !x.key.isEmpty && !entries.contains { $0.same(x) } }, old.union(s)) }
     /// Only that, and nothing else.
     static func put(_ j: Json) { let (e, s) = read(j); change(e, s) }
+    /// One thing that was turned down on another device, or allowed again.
+    static func one(_ called: String, _ j: Json?) {
+        let new = j.flatMap { read(obj(["Entries": Json.array([$0])])).0.first }.flatMap { $0.called == called ? $0 : nil }
+        change((new.map { [$0] } ?? []) + entries.filter { $0.called != called }, old)
+    }
     private static func change(_ to: [Entry], _ songs: Set<String>) {
         entries = to
         old = songs
@@ -234,6 +241,8 @@ struct Taste: Hashable, Sendable {
     var smartEvery = 2
     /// What's made with AI: kept out of what Yield finds, marked in the library, and the ones of artists on a list as well.
     var aiHide = true, aiTag = true, aiList = false
+    /// Songs and artists that were skipped too often and got another chance, and when.
+    var again: [String: String] = [:]
 
     /// The part of a mix that's new to you: 40% as it comes.
     var share: Double { fresh <= 50 ? fresh / 50 * 0.4 : 0.4 + (fresh - 50) / 50 * 0.6 }
@@ -243,18 +252,19 @@ struct Taste: Hashable, Sendable {
     /// How much a song counts for its place in an artist's most played ones (0 is the top one).
     func popularity(_ rank: Int) -> Double { pow(1 / (1 + 0.35 * Double(rank)), depth <= 50 ? 1 + (50 - depth) / 50 * 1.3 : 1 - (depth - 50) / 50 * 1.7) }
     func fame(_ listeners: Int64) -> Double { depth == 50 || listeners <= 0 ? 1 : pow(Double(listeners) / 2e6, (50 - depth) / 50 * 0.35).clamped(0.15, 6) }
-    func allows(_ s: Track) -> Bool { (explicit || s.explicit != true) && !Not.rules.song(s) && !Ai.hides(s) }
+    func allows(_ s: Track) -> Bool { (explicit || s.explicit != true) && !Not.rules.song(s) && !Ai.hides(s) && !(useSkips && Habits.now.out(s)) }
     /// More, less or as usual of an artist, by the type of music they make; 0 if that or the artist was turned down.
     func weight(_ artist: String) -> Double {
         if Not.rules.artist(artist) { return 0 }
-        switch Styles.of(artist).flatMap({ styles[$0] }) { case "more"?: return 3; case "less"?: return 0.3; default: return 1 }
+        let skipped = useSkips ? Habits.now.artist(artist) : 1
+        switch Styles.of(artist).flatMap({ styles[$0] }) { case "more"?: return 3 * skipped; case "less"?: return 0.3 * skipped; default: return skipped }
     }
     /// Only then do the artists' types of music have to be known.
     var byStyle: Bool { !styles.isEmpty || Not.rules.hasStyles }
 
     var json: Json {
         obj(["Fresh": fresh, "Depth": depth, "Reach": reach, "Repeats": repeats, "Pace": pace, "Explicit": explicit, "MixLength": mixLength, "UsePlays": usePlays, "UseSkips": useSkips, "UseLiked": useLiked, "UsePlaylists": usePlaylists,
-             "Styles": styles, "HiddenRows": hiddenRows, "NewPicks": newPicks, "Charts": charts, "KeepPlaying": keepPlaying, "FreshShuffle": freshShuffle, "SmartShuffle": smartShuffle, "SmartEvery": smartEvery, "AiHide": aiHide, "AiTag": aiTag, "AiList": aiList])
+             "Styles": styles, "HiddenRows": hiddenRows, "NewPicks": newPicks, "Charts": charts, "KeepPlaying": keepPlaying, "FreshShuffle": freshShuffle, "SmartShuffle": smartShuffle, "SmartEvery": smartEvery, "AiHide": aiHide, "AiTag": aiTag, "AiList": aiList, "Again": again])
     }
 }
 extension Taste {
@@ -263,6 +273,6 @@ extension Taste {
         self.init(fresh: j["Fresh"].num ?? d.fresh, depth: j["Depth"].num ?? d.depth, reach: j["Reach"].str ?? d.reach, repeats: j["Repeats"].str ?? d.repeats, pace: j["Pace"].str ?? d.pace, explicit: j["Explicit"].bool ?? true,
             mixLength: j["MixLength"].int ?? d.mixLength, usePlays: j["UsePlays"].bool ?? true, useSkips: j["UseSkips"].bool ?? true, useLiked: j["UseLiked"].bool ?? true, usePlaylists: j["UsePlaylists"].bool ?? true,
             styles: Dictionary(j["Styles"].map.compactMap { k, v in v.str.map { (k, $0) } }, uniquingKeysWith: { $1 }), hiddenRows: j["HiddenRows"].strings, newPicks: j["NewPicks"].str ?? d.newPicks, charts: j["Charts"].str ?? "",
-            keepPlaying: j["KeepPlaying"].bool ?? true, freshShuffle: j["FreshShuffle"].bool ?? true, smartShuffle: j["SmartShuffle"].bool ?? true, smartEvery: j["SmartEvery"].int ?? 2, aiHide: j["AiHide"].bool ?? true, aiTag: j["AiTag"].bool ?? true, aiList: j["AiList"].bool ?? false)
+            keepPlaying: j["KeepPlaying"].bool ?? true, freshShuffle: j["FreshShuffle"].bool ?? true, smartShuffle: j["SmartShuffle"].bool ?? true, smartEvery: j["SmartEvery"].int ?? 2, aiHide: j["AiHide"].bool ?? true, aiTag: j["AiTag"].bool ?? true, aiList: j["AiList"].bool ?? false, again: Dictionary(j["Again"].map.compactMap { k, v in v.str.map { (k, $0) } }, uniquingKeysWith: { $1 }))
     }
 }

@@ -61,6 +61,14 @@ final class Seal {
         return Agreed(first: Seal(derive(all, secret, "first")), second: Seal(derive(all, secret, "second")), number: String(format: "%03d %03d", Int(n / 1000), Int(n % 1000)))
     }
 
+    /// Shows that somebody has this key, without showing it.
+    static func tag(_ key: Data, _ parts: Data...) -> Data { hmac(key, parts.reduce(Data(), +)) }
+    /// Two that know each other (they have the key `pair`) agree on new ones for this once. The first seal is for the one that began.
+    static func agreeAgain(_ mine: Key, _ theirs: Data, _ pair: Data, first: (key: Data, nonce: Data), second: (key: Data, nonce: Data)) throws -> (Seal, Seal) {
+        let secret = try mine.with(theirs) + pair, all = sha256(Data("yield sync 1".utf8), first.key, first.nonce, second.key, second.nonce)
+        return (Seal(derive(all, secret, "first")), Seal(derive(all, secret, "second")))
+    }
+
     /// As it's written in a text: the web's base64, without the signs that fill it up.
     static func text(_ b: Data) -> String { b.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "") }
     static func bytes(_ s: String) -> Data? {

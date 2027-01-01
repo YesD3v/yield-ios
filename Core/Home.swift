@@ -228,11 +228,15 @@ private final class Known {
 
     init(_ heard: [Listen], _ liked: [Track], _ library: [Track], _ rules: Taste) {
         let life = rules.by(rules.pace, 75, 6, 21)
+        // How much of each artist is skipped: a skip counts that much against them. (Nearly nothing for the one you hear all day.)
+        var shares: [String: (skips: Double, all: Double)] = [:]
+        func main(_ l: Listen) -> String { people(songOf(l)).first?.lowercased() ?? "" }
+        for l in heard { let skip = l.fraction < 0.4 && l.seconds < 30, s = shares[main(l)] ?? (0, 0); shares[main(l)] = (s.skips + (skip ? 1 : 0), s.all + 1) }
         for l in heard {
             let signal = l.fraction >= 0.8 ? 1.0 : l.fraction >= 0.4 ? 0.5 : l.seconds < 30 ? -0.4 : 0.1
             if signal > 0 ? rules.usePlays : rules.useSkips {
                 let w = signal * pow(0.5, Store.daysSince(l.at) / life)
-                credit(people(songOf(l)), w)
+                credit(people(songOf(l)), w < 0 ? w * 1.6 * (shares[main(l)].map { $0.skips / $0.all } ?? 1) : w)
                 tracks[l.key, default: 0] += w
             }
             know(songOf(l))

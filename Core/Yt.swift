@@ -342,6 +342,13 @@ enum Yt {
         Store.save("loudness.json") { loudness.value.json }
     }
 
+    /// One that was picked on another device, or isn't any more.
+    static func take(pick key: String, _ video: String?) {
+        let good = video.flatMap { v in (1...20).contains(v.utf8.count) && v.utf8.allSatisfy { ($0 | 32 >= 97 && $0 | 32 <= 122) || (48...57).contains($0) || $0 == 45 || $0 == 95 } ? v : nil }
+        picked.with { $0[key] = good }
+        Store.save("picked.json") { picked.value.json }
+    }
+
     /// Another upload for a song, picked by hand.
     static func choose(_ key: String, _ video: String) { picked.with { $0[key] = video }; Store.save("picked.json") { picked.value.json } }
 
