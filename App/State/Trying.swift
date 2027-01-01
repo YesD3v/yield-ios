@@ -119,6 +119,9 @@ import SwiftUI
             switch v {
             case "x", "drive", "asked": sync.pretend(v)
             case "press": sync.press()
+            // This phone controls the first device, and then: "sync:control;sync:far=toggle|next|queue|list|seek;sync:phone"
+            case "control": sync.drive(d)
+            case "phone": sync.drive(nil)
             case "look": sync.look()
             case "pick": sync.pickFirst()
             case "yes": sync.answer(true)
@@ -127,6 +130,9 @@ import SwiftUI
             case "add": sync.order(d, "add", obj(["songs": Array(app.liked.prefix(2)), "next": false]))
             case "like": if let s = app.liked.first { app.toggleLike(s) }
             default:
+                if v.hasPrefix("far=") {
+                    switch v.after("=") { case "toggle": stage.toggle(); case "next": stage.skip(); case "queue": stage.queue(Array(app.liked.prefix(2)), next: true); case "list": stage.list(app.playlists.first?.tracks ?? [], 2); default: stage.seek(61) }
+                }
                 if v.hasPrefix("do=") { sync.order(d, v.after("=")) }
                 if v.hasPrefix("until=") { for _ in 0..<600 { if sync.told.contains(v.after("=")) { break }; try? await Task.sleep(for: .milliseconds(50)) } }
             }

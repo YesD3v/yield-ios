@@ -621,7 +621,7 @@ import UIKit
         if what == "drive" { driving = pc; stage.turned() } else { driving = nil }
         if what == "asked" { devices = []; step = .asked(Nearby.Who(name: "Gaming PC", system: "windows"), "482 913") }
     }
-    var told: String { "devices \(devices.map { "\($0.name) \($0.library.on) \($0.remote.on) \($0.look.on)" }), up \(up.count), near \(near.count), liked \(app.liked.count), lists \(app.playlists.count), plays \(app.heard.count), look \(app.set.look), there \(there.values.first?.song?.title ?? "-"), driving \(driving != nil), shows \(stage.current?.title ?? "-")" }
+    var told: String { "\({ if case .asked = step { return "asks, " }; return "" }())devices \(devices.map { "\($0.name) \($0.library.on) \($0.remote.on) \($0.look.on)" }), up \(up.count), near \(near.count), liked \(app.liked.count), lists \(app.playlists.count), plays \(app.heard.count), look \(app.set.look), there \(there.values.first?.song?.title ?? "-"), driving \(driving != nil), shows \(stage.current?.title ?? "-") \(stage.playing ? "plays" : "rests") at \(Int(stage.position)), \(stage.coming(99).count) next" }
     func pickFirst() { if let d = near.first { pick(d) } }
     #endif
 }
