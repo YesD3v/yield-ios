@@ -158,5 +158,8 @@
   "{0} minutes": "{0} minutes",
   "{0} of {1} songs": "{0} titres sur {1}",
   "{0}: drag a band up or down, tap it twice to set it back to 0": "{0} : tirez une bande vers le haut ou le bas, deux appuis pour la remettre à 0",
-  "“{0}” won't be shown here. Tap to undo": "« {0} » ne sera plus affiché ici. Appuyez pour annuler"
+  "“{0}” won't be shown here. Tap to undo": "« {0} » ne sera plus affiché ici. Appuyez pour annuler",
+  "Keep your devices alike, and control one from the other.": "Gardez vos appareils identiques, et contrôlez l’un depuis l’autre.",
+  "See what plays on your other device, control it, and add songs to its queue": "Voyez ce qui joue sur votre autre appareil, contrôlez-le et ajoutez des morceaux à sa file",
+  "Yield doesn't pick these for now, because you keep skipping them. Tap one to give it another chance": "Yield ne choisit plus ceux-ci pour l’instant, car vous les passez toujours. Touchez-en un pour lui redonner une chance"
 }

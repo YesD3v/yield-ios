@@ -158,5 +158,8 @@
   "{0} minutes": "{0} {0:минута|минуты|минут}",
   "{0} of {1} songs": "{0} из {1} {1:песни|песен|песен}",
   "{0}: drag a band up or down, tap it twice to set it back to 0": "{0}: тяните полосу вверх или вниз, двойное касание возвращает её на 0",
-  "“{0}” won't be shown here. Tap to undo": "«{0}» здесь больше не появится. Коснитесь, чтобы отменить"
+  "“{0}” won't be shown here. Tap to undo": "«{0}» здесь больше не появится. Коснитесь, чтобы отменить",
+  "Keep your devices alike, and control one from the other.": "Держите устройства одинаковыми и управляйте одним с другого.",
+  "See what plays on your other device, control it, and add songs to its queue": "Смотрите, что играет на другом устройстве, управляйте им и добавляйте песни в его очередь",
+  "Yield doesn't pick these for now, because you keep skipping them. Tap one to give it another chance": "Пока Yield не предлагает их, потому что вы их всё время пропускаете. Коснитесь, чтобы дать ещё один шанс"
 }
