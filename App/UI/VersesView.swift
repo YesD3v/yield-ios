@@ -279,13 +279,16 @@ private extension Sung {
 /// Three dots while nobody sings: a light goes over them, and the one that grows pushes the others aside.
 private struct Dots: View {
     let line: Line, on: Bool
+    /// They're drawn on more than their own place, so that they can grow past it on every side.
+    static let ROOM: CGFloat = 16
     var body: some View {
         TimelineView(.animation(paused: !on || !stage.playing && app.scrub == nil)) { frame in
             let from = line.time ?? 0, long = line.end - from, gone = verses.clock(frame.date) - from
             Canvas(rendersAsynchronously: true) { c, s in
                 let out = on ? smooth((long - gone) / 0.6) : 1, all = on ? min(smooth(gone / 0.35), out) : 1
-                Dots.draw(c, 2, s.height / 2, on ? (gone / max(long - 0.6, 0.1)).clamped(0, 1) * 3 : -9, on ? 0.6 + 0.4 * out : 1, all)
+                Dots.draw(c, 2 + Dots.ROOM, s.height / 2, on ? (gone / max(long - 0.6, 0.1)).clamped(0, 1) * 3 : -9, on ? 0.6 + 0.4 * out : 1, all)
             }
+            .padding(-Dots.ROOM)
         }
     }
     static func draw(_ c: GraphicsContext, _ x: CGFloat, _ y: CGFloat, _ front: Double, _ scale: Double, _ all: Double) {
@@ -299,5 +302,5 @@ private func smooth(_ x: Double) -> Double { let v = x.clamped(0, 1); return v *
 
 /// While they're looked for, the light goes across the dots again and again.
 private struct Waiting: View {
-    var body: some View { TimelineView(.animation) { t in Canvas(rendersAsynchronously: true) { c, s in Dots.draw(c, 0, s.height / 2, (t.date.timeIntervalSinceReferenceDate * 0.85).truncatingRemainder(dividingBy: 1) * 4.6 - 0.8, 1, 1) } }.frame(width: 120, height: 40).accessibilityLabel(t("Looking for lyrics…")) }
+    var body: some View { TimelineView(.animation) { t in Canvas(rendersAsynchronously: true) { c, s in Dots.draw(c, Dots.ROOM, s.height / 2, (t.date.timeIntervalSinceReferenceDate * 0.85).truncatingRemainder(dividingBy: 1) * 4.6 - 0.8, 1, 1) }.padding(-Dots.ROOM) }.frame(width: 120, height: 40).accessibilityLabel(t("Looking for lyrics…")) }
 }

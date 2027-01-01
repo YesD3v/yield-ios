@@ -666,6 +666,10 @@ struct SongPref {
         }
     }
     func missed() { if down, let c = stage.current { load(c, stage.length) } }
+    #if DEBUG
+    /// For pictures: they're being looked for.
+    func pretendWaiting() { forget(); busy = true }
+    #endif
     /// Nothing is on.
     func forget() { job?.cancel(); of = ""; all = []; pick = 0; translated = []; busy = false; down = false }
 
