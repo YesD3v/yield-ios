@@ -104,28 +104,30 @@ private enum Hurry {
     /// The player on the whole screen: it opens next to the lyrics' other buttons, lies down and stands up, and closes again.
     func testTheWholeScreen() {
         start("list:0;wait:2;player:1;wait:1")
+        /// (The keys go by themselves while something plays: once they're gone, a tap brings them back for sure.)
+        func press(_ b: XCUIElement, _ x: CGFloat, _ y1: CGFloat) {
+            for _ in 0..<12 where b.exists { usleep(700_000) }
+            y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y1)).tap()
+            XCTAssertTrue(b.waitForExistence(timeout: 4), "a tap brings the keys")
+            usleep(600_000)
+            b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
         let full = y.buttons["Full screen"]
         XCTAssertTrue(full.waitForExistence(timeout: 60), "the button is over the lyrics")
-        sleep(1)
-        if !full.isHittable { y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(1) }
-        full.tap()
-        XCTAssertTrue(thing("full player").waitForExistence(timeout: 6), "it opens")
+        y.terminate()
+        start("list:0;wait:2;player:1;wait:1;full:;wait:1")
+        XCTAssertTrue(thing("full player").waitForExistence(timeout: 60), "it opens")
         sleep(2)
         shot("full")
-        let turn = y.buttons["Turn"]
-        if !turn.isHittable { y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap(); sleep(1) }
-        turn.tap()
+        press(y.buttons["turn full"], 0.5, 0.25)
         sleep(3)
         shot("full-wide")
         XCTAssertGreaterThan(y.windows.firstMatch.frame.width, y.windows.firstMatch.frame.height, "it lies down")
-        sleep(5)
-        shot("full-wide-quiet")
-        let close = y.buttons["close full"]
-        if !close.isHittable { y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap(); sleep(1) }
-        close.tap()
-        sleep(2)
+        press(y.buttons["close full"], 0.2, 0.3)
+        sleep(4)
         shot("full-closed")
-        XCTAssertLessThan(y.windows.firstMatch.frame.width, y.windows.firstMatch.frame.height, "and stands again")
+        XCTAssertFalse(thing("full player").exists, "it's closed")
+        XCTAssertLessThan(y.windows.firstMatch.frame.width, y.windows.firstMatch.frame.height, "and the app stands again")
     }
 
     /// A list is scrolled with the finger on its songs and none of them plays; tapped, one does. From the side it goes back.

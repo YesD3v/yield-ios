@@ -129,7 +129,7 @@ struct FullPlayer: View {
             if sync.devices.contains(where: { $0.remote.on }) { Round(sync.driven.map { Sync.icon($0.system) } ?? "desktopcomputer", t("Devices"), size: 40, on: stage.isFar) { touch(true); sync.press() } }
             Round("translate", t("Translate lyrics"), size: 40, on: app.set.translateLyrics, busy: verses.translating) { touch(true); app.change { $0.translateLyrics.toggle() }; verses.translate(asked: true) }
             Round("textformat.size", t("Lyrics"), size: 40) { touch(true); app.sheet = .words }
-            Round(wide ? "rectangle.portrait.rotate" : "rectangle.landscape.rotate", t("Turn"), size: 40) { touch(true); Turn.to(wide ? .portrait : .landscapeRight) }
+            Round(wide ? "rectangle.portrait.rotate" : "rectangle.landscape.rotate", t("Turn"), size: 40) { touch(true); Turn.to(wide ? .portrait : .landscapeRight) }.accessibilityIdentifier("turn full")
             Round("arrow.down.right.and.arrow.up.left", t("Close"), size: 40) { app.full = false }.accessibilityIdentifier("close full")
         }
     }

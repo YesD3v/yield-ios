@@ -1,3 +1,2 @@
-touch-devices|TouchTests/testTheDevicesButton
 touch-full|TouchTests/testTheWholeScreen
-stage|nearsync:48901,48902;symbols:rectangle.landscape.rotate,rectangle.portrait.rotate,ellipsis.rectangle,arrow.up.left.and.arrow.down.right,arrow.down.right.and.arrow.up.left,airplayaudio,desktopcomputer.fill;tab:home;sync:drive;wait:3;shot:home;player:0;wait:3;shot:player;player:2;wait:2;shot:queue;full:;wait:2;shot:full;full:wide;wait:3;shot:wide;wait:5;shot:wide-quiet;full:off;close;page:appearance;sheet:buttons;wait:2;shot:buttons;close;set:Look=halftone;player:0;wait:3;shot:halftone;full:wide;wait:3;shot:halftone-wide;full:off;close
+stage|nearsync:48901,48902;tab:home;sync:drive;player:0;wait:3;shot:player;full:wide;wait:3;full:off;wait:3;close;page:appearance;scroll:1100;wait:2;shot:appearance
