@@ -54,14 +54,19 @@ final class Wire: @unchecked Sendable {
         port = door?.port ?? a.port
         go { w in
             guard let d = w.door else { return }
-            while !w.stopped { if let (s, from) = Nearby.next(d, 2) { Wire.thread { w.greet(s, from) } } }
+            while !w.stopped { let at = Date(); if let (s, from) = Nearby.next(d, 2) { Wire.thread { w.greet(s, from) } } else { w.rests(since: at) } }
         }
         go { w in
             guard let e = w.ears else { return }
-            while !w.stopped { if e.ready(2) { w.read(e) } }
+            while !w.stopped { let at = Date(); if e.ready(2) { if !w.read(e) { w.rests(since: at) } } }
         }
         go { $0.call() }
     }
+    /// The phone took its sockets away while the app slept: nobody gets in any more, and it has to begin anew.
+    private let broken = Guarded(0)
+    var isBroken: Bool { broken.value > 2 }
+    /// There was nothing, and it said so at once: that's no waiting, but a socket that's gone. (Asked again and again it would only cost battery.)
+    private func rests(since: Date) { if Date().timeIntervalSince(since) < 0.5 { broken.with { $0 += 1 }; Thread.sleep(forTimeInterval: 1) } }
     private static func thread(_ act: @escaping @Sendable () -> Void) { let t = Thread { act() }; t.name = "sync"; t.stackSize = 512 << 10; t.start() }
     private func go(_ act: @escaping @Sendable (Wire) -> Void) { Wire.thread { act(self) } }
     private var stopped: Bool { all.with { $0.stopped } }
@@ -120,13 +125,13 @@ final class Wire: @unchecked Sendable {
     }
     private static func text(_ p: Nearby.Place) -> String { "\(p.host >> 24).\(p.host >> 16 & 255).\(p.host >> 8 & 255).\(p.host & 255):\(p.port)" }
 
-    /// Everything that came in there.
-    private func read(_ s: Nearby.Socket) {
+    /// Everything that came in there. Returns whether there was anything.
+    @discardableResult private func read(_ s: Nearby.Socket) -> Bool {
         var room = [UInt8](repeating: 0, count: 1500)
-        for _ in 0..<64 {
+        for n in 0..<64 {
             var a = sockaddr_in(), l = socklen_t(MemoryLayout<sockaddr_in>.size)
             let got = withUnsafeMutablePointer(to: &a) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { recvfrom(s.n, &room, room.count, 0, $0, &l) } }
-            if got <= 0 { return }
+            if got <= 0 { return n > 0 }
             let from = Nearby.Place(a)
             guard let j = try? Json.parse(Data(room[0..<got])), j["yield-sync"].int == 1, let n = j["n"].str.flatMap(Seal.bytes), let p = j["p"].int, (1...65535).contains(p) else { continue }
             let tags = j["t"].list.prefix(20).compactMap { $0.str.flatMap(Seal.bytes) }
@@ -135,6 +140,7 @@ final class Wire: @unchecked Sendable {
             // It can be called, or it's asked to call itself (a firewall may let nobody in there).
             go { w in if !w.dial(peer, Nearby.Place(from.host, UInt16(p))), !answer, let b = w.shout(true), let e = w.ears { w.send(e, b, from) } }
         }
+        return true
     }
 
     /// Returns whether they're connected now, or somebody is at it.

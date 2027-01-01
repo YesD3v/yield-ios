@@ -330,9 +330,15 @@ import UIKit
     func front(_ now: Bool) {
         if page { if now { if case .rest = step { look() } } else { rest() } }
         if devices.isEmpty && left.isEmpty { return }
-        if now { if wire == nil { connect() } else { wire?.nudge() } }
-        else if !deck.playing { wire?.stop(); wire = nil; for n in ups.keys { gone(n) } }
+        behind = !now
+        if !now { return rests() }
+        if wire?.isBroken == true { stop() }
+        if wire == nil { connect() } else { wire?.nudge() }
     }
+    /// The app is out of sight.
+    @ObservationIgnored private var behind = false
+    private func rests() { if behind, !deck.playing, !deck.busy { stop() } }
+    private func stop() { wire?.stop(); wire = nil; for n in ups.keys { gone(n) } }
     private func gone(_ name: String) { ups[name] = nil; up.remove(name); there[name] = nil }
 
     /// The page is closed: nobody is looked for any more.
@@ -515,7 +521,11 @@ import UIKit
     }
     @ObservationIgnored private var telling: Task<Void, Never>?
     /// Something about what's on here is different.
-    func shown() { if isOn, !ups.isEmpty, telling == nil { telling = Task { try? await Task.sleep(for: .milliseconds(120)); telling = nil; tellNow(again: false) } } }
+    func shown() {
+        if isOn, !ups.isEmpty, telling == nil { telling = Task { try? await Task.sleep(for: .milliseconds(120)); telling = nil; tellNow(again: false) } }
+        // (The music stopped, and nobody looks: the phone puts the app to sleep in a moment. The others should know it's gone, and not wait for it.)
+        if behind, wire != nil, !deck.playing { Task { try? await Task.sleep(for: .seconds(3)); rests() } }
+    }
     private func tellNow(again: Bool) {
         let who = devices.filter { $0.remote.on && ups[$0.called]?.greeted == true }
         if who.isEmpty { return }
