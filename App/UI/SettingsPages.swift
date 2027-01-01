@@ -12,6 +12,7 @@ private let PARTS: [Part] = ([
     ("taste", "Recommendations", "How Yield picks music for you: Home, Explore, mixes, radio and what plays next.", "sparkles", 2), ("local", "Your files", "Play music you already have on this phone.", "folder", 2),
     ("import", "Import", "Bring in a playlist, album or song: copy its share link in another app and paste it here.", "link", 2),
     ("storage", "Storage", "What Yield keeps on this phone.", "internaldrive", 3), ("carry", "Your data", "Take your library, history and settings to another device, or keep them in a file.", "arrow.left.arrow.right", 3),
+    ("sync", "Device Sync", "Keep your devices alike, and control one from the other.", "laptopcomputer.and.iphone", 3),
     ("connection", "Connection", "How Yield reaches YouTube and everybody else.", "globe", 3), ("about", "About", "Your version, updates, and what Yield is made of.", "info.circle", 3),
 ] as [(String, String, String, String, Int)]).map { Part(id: $0.0, name: $0.1, about: $0.2, icon: $0.3, group: $0.4) }
 private let GROUPS = ["Player", "Interface", "Music", "Application"]
@@ -28,7 +29,7 @@ private let FINDS: [(String, String, String)] = [
     ("taste", "Familiar or new", "discover fresh known"), ("taste", "Hits or deep cuts", "popular famous"), ("taste", "Types of music", "genre style more less never"), ("taste", "Not interested", "block hide artist song dislike"), ("taste", "New music", "release follow artists bell"),
     ("taste", "Explicit songs", "swearing clean"), ("taste", "AI music", "artificial intelligence generated suno udio label tag gray hide filter block"), ("taste", "Smart shuffle", "mix in similar"), ("taste", "Keep playing", "autoplay queue radio endless"), ("taste", "Charts", "country explore"), ("taste", "Sections on Home", "rows hide sections new picks"), ("local", "Your files", "mp3 flac own music phone device"),
     ("import", "Import", "spotify apple youtube soundcloud deezer amazon link playlist transfer"), ("import", "Verify songs after an import", "wrong missing"), ("import", "From another Yield", "library transfer move desktop android backup"), ("storage", "Offline mode", "no internet flight"), ("storage", "Downloads", "offline remove lyrics"),
-    ("playback", "Lossless", "flac wav alac hi-res hifi quality bit perfect own files"), ("carry", "Send everything to another device", "move transfer sync phone pc computer wifi airdrop localsend new device share data library"), ("carry", "Everything as a file", "export import backup restore json data library history playlists liked songs save"),
+    ("playback", "Lossless", "flac wav alac hi-res hifi quality bit perfect own files"), ("sync", "Device Sync", "library remote control appearance synchronize phone pc devices automatic"), ("taste", "Skipped too often", "skip habits dislike another chance"), ("appearance", "Play button", "circle round plain pause"), ("carry", "Send everything to another device", "move transfer sync phone pc computer wifi airdrop localsend new device share data library"), ("carry", "Everything as a file", "export import backup restore json data library history playlists liked songs save"),
     ("connection", "Proxy", "socks5 http network internet youtube blocked country through address port password"), ("connection", "With a VPN", "warp cloudflare one split tunneling sign in network blocked"), ("storage", "Song cache", "disk space limit clear"), ("about", "Updates", "update newer version check"), ("about", "Stats for nerds", "codec bitrate info"), ("about", "License", "third party notices website version"),
 ]
 
@@ -59,6 +60,7 @@ struct SettingsPage: View {
                 case "import": ImportPage()
                 case "storage": StoragePage()
                 case "carry": CarryPage()
+                case "sync": SyncPage()
                 case "connection": ConnectionPage()
                 case "about": AboutPage()
                 default: Legal(page: page)
@@ -226,17 +228,20 @@ private struct TastePage: View {
         }
         styles(s)
         refused
+        skipped
         newMusic
         Board("Recommendations are based on") {
             SwitchRow("play", "Songs you play", "A whole song counts more than half of one", s.usePlays) { v in taste { $0.usePlays = v } }
-            SwitchRow("forward.end", "Songs you skip", "Skipping one early counts against its artist", s.useSkips) { v in taste { $0.useSkips = v } }
+            SwitchRow("forward.end", "Songs you skip", "A song you skip again and again isn't picked anymore. An artist only counts less if you skip most of their songs", s.useSkips) { v in taste { $0.useSkips = v } }
             SwitchRow("heart", "Liked Songs", "", s.useLiked) { v in taste { $0.useLiked = v } }
             SwitchRow("music.note.list", "Your playlists", "", s.usePlaylists) { v in taste { $0.usePlaylists = v } }
             SureRow("clock.arrow.trianglehead.counterclockwise.rotate.90", "Listening history", t("Kept on this phone only. It also keeps shuffle fresh"), button: "Clear", asks: "Forget it all?") {
                 let old = app.heard
                 app.heard = []
                 Store.save("listening.json") { .array([]) }
-                app.offer(t("Listening history cleared. Tap to undo")) { app.heard = old; Store.save("listening.json") { old.json } }
+                let was = sync.clear(Store.now())
+                app.learnHabits()
+                app.offer(t("Listening history cleared. Tap to undo")) { app.heard = old; Store.save("listening.json") { old.json }; sync.clear(was); app.learnHabits() }
             }
         }
         Board("Sections on Home") {
@@ -289,6 +294,19 @@ private struct TastePage: View {
                 if !shown.isEmpty { Lines { ForEach(shown, id: \.self) { e in Plate(text: e.shown, detail: e.detail, close: true) { withAnimation(.smooth) { app.allowAgain(e) } } } }.padding(.horizontal, 14).padding(.bottom, 14) }
             }
             if !all.isEmpty { SureRow("arrow.uturn.backward", "Allow all again", "", button: "Allow all", asks: "Allow it all?") { app.allowAll(); app.done(t("Everything can be picked again")) } }
+        }
+    }
+
+    /// What's left out because it's skipped again and again.
+    @ViewBuilder private var skipped: some View {
+        let _ = app.skips, all = Habits.now.list
+        if !all.isEmpty {
+            Board("Skipped too often") {
+                VStack(alignment: .leading, spacing: 0) {
+                    Words(t("Yield doesn't pick these for now, because you keep skipping them. Tap one to give it another chance"))
+                    Lines { ForEach(all.prefix(40)) { e in Plate(text: e.name, detail: e.who, close: true) { withAnimation(.smooth) { app.anotherChance(e.id) } } } }.padding(.horizontal, 14).padding(.bottom, 14)
+                }
+            }
         }
     }
 

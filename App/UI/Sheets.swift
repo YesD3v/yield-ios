@@ -18,6 +18,7 @@ struct Sheets: ViewModifier {
                 case .sound: SoundSheet().presentationDetents([.medium, TALL])
                 case .update: UpdateSheet().presentationDetents([.fraction(0.86)])
                 case .review: ReviewSheet().presentationDetents([TALL])
+                case .remote(let d): RemoteSheet(called: d).presentationDetents([.medium, TALL])
                 case .sections: SectionsSheet().presentationDetents([.height(480)])
                 case .credits(let s): Drawer(t("Credits")) { Credits(song: s) }.presentationDetents([.medium, TALL])
                 case .editor(let e): EditorSheet(e: e).presentationDetents([.fraction(0.76)])

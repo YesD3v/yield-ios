@@ -126,6 +126,7 @@ private struct Controls: View {
                 tool("quote.bubble", t("Lyrics"), mode == 1) { go(1) }
                 tool("slider.horizontal.3", t("Speed and effects"), deck.soundNow.changed || deck.soundNow.eqEnabled) { app.sheet = .sound }
                 Outputs().frame(width: 40, height: 40).frame(maxWidth: .infinity)
+                if sync.devices.contains(where: { $0.remote.on }) { DevicesButton { sign("desktopcomputer", !sync.players.isEmpty) } }
                 Menu { SleepItems() } label: { sign("moon", deck.sleepAt != nil || deck.sleepAfter) }.accessibilityLabel(t("Sleep timer"))
                 tool("list.bullet", t("Queue"), mode == 2) { go(2) }
             }
@@ -145,8 +146,8 @@ private struct PlayButton: View {
     @Environment(\.look) private var p
     var body: some View {
         let on = deck.playing || deck.busy
-        Button { deck.toggle() } label: { PlayState(size: 42, color: p.glass ? p.text : p.onAccent).modifier(Drop(size: 78, more: 17, trigger: on, tint: p.glass ? nil : p.accent)) }
-            .buttonStyle(.press(p.glass ? 1 : 0.92)).sensoryFeedback(.impact(weight: .medium), trigger: on).accessibilityLabel(t(on ? "Pause" : "Play"))
+        Button { deck.toggle() } label: { PlayState(size: 42, color: app.set.plainPlay ? p.text : p.onAccent).modifier(Drop(size: 78, more: 17, trigger: on, tint: app.set.plainPlay ? nil : p.accent)) }
+            .buttonStyle(.press(app.set.plainPlay && p.glass ? 1 : 0.92)).sensoryFeedback(.impact(weight: .medium), trigger: on).accessibilityLabel(t(on ? "Pause" : "Play"))
     }
 }
 private struct Step: View {
@@ -248,7 +249,7 @@ private struct Volume: View {
         .accessibilityElement().accessibilityLabel(t("Volume")).accessibilityValue("\(Int(level * 100)) %").accessibilityAdjustableAction { level = (level + ($0 == .increment ? 0.0625 : -0.0625)).clamped(0, 1); Loud.set(level) }
     }
 }
-@MainActor private enum Loud {
+@MainActor enum Loud {
     private static let view = MPVolumeView()
     static func set(_ to: Float) { view.subviews.lazy.compactMap { $0 as? UISlider }.first?.value = to }
     struct Own: UIViewRepresentable { func makeUIView(context: Context) -> MPVolumeView { view }; func updateUIView(_ v: MPVolumeView, context: Context) {} }

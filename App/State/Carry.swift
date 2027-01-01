@@ -62,6 +62,9 @@ import UIKit
             "mix": s.mixOwn ? s.mixImage : nil, "pictures": Json.object(.init(pictures.map(\.0), pictures.map(\.1)))])
     }
 
+    /// Everything as it is now, as a file next to the others: it can be opened like any other.
+    func keepFile(_ name: String) { let m = mine(); app.work({ let j = Carry.pack(m); Store.save(name) { j } }) { _ in } }
+
     // MARK: - taking it over
 
     /// Everything as it was before something was added, to put it back.

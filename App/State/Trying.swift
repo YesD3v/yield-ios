@@ -107,6 +107,25 @@ import SwiftUI
             default: if v.hasPrefix("until=") { for _ in 0..<600 { if carry.said.hasPrefix(v.after("=")) || carry.said.hasPrefix("failed") { break }; try? await Task.sleep(for: .milliseconds(50)) } }
             }
             print("yield: carry \(carry.said)")
+        // Devices that sync: "nearsync:48601,48602" for a program on the same computer, "sync:x|open|asked" pretends for pictures, "sync:look|pick|yes",
+        // "sync:until=up 1", "sync:look=on", "sync:do=next", "sync:tell".
+        case "nearsync": let p = v.cut(",").compactMap { UInt16($0) }; if p.count == 2 { sync.ports = (p[0], p[1]) }
+        case "sync":
+            let d = sync.devices.first?.called ?? ""
+            switch v {
+            case "x", "open", "asked": sync.pretend(v)
+            case "look": sync.look()
+            case "pick": sync.pickFirst()
+            case "yes": sync.answer(true)
+            case "look=on": sync.turn(d, \.look, true)
+            case "bye": sync.letGo(d)
+            case "add": sync.order(d, "add", obj(["songs": Array(app.liked.prefix(2)), "next": false]))
+            case "like": if let s = app.liked.first { app.toggleLike(s) }
+            default:
+                if v.hasPrefix("do=") { sync.order(d, v.after("=")) }
+                if v.hasPrefix("until=") { for _ in 0..<600 { if sync.told.contains(v.after("=")) { break }; try? await Task.sleep(for: .milliseconds(50)) } }
+            }
+            print("yield: sync \(sync.told)")
         // YouTube asked through a proxy: "proxy:http://me:secret@127.0.0.1:8899".
         case "proxy":
             app.change { $0.proxyMode = v.isEmpty ? "system" : "own"; $0.proxy = v }

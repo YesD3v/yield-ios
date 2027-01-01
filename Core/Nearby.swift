@@ -382,7 +382,7 @@ enum Nearby {
 
     private static func handOver(_ line: Line, _ word: String, _ talk: Talk, _ me: Who, _ to: Who, _ about: Json, _ pack: Data, _ tell: (Event) -> Void) throws {
         let mine = Seal.Key(), open = mine.open, nonce = Seal.random(16)
-        try line.say(said(word).with(obj(["name": me.name, "system": me.system, "promise": Seal.text(Seal.promise(open, nonce))])))
+        try line.say(Nearby.one(word).with(obj(["name": me.name, "system": me.system, "promise": Seal.text(Seal.promise(open, nonce))])))
         let j = try line.hear()
         guard j[word].int == 1 else { throw Why.other }
         let theirs = try key(j, "key"), their = try key(j, "nonce")
@@ -421,12 +421,12 @@ enum Nearby {
         }
     }
 
-    private static func said(_ word: String) -> Json { .object(.init([word], [.whole(1)])) }
+    private static func one(_ word: String) -> Json { .object(.init([word], [.whole(1)])) }
     /// nil: it came to nothing before anybody was asked, or the answer was no.
     private static func take(_ line: Line, _ word: String, _ talk: Talk, _ me: Who, _ tell: (Event) -> Void) throws -> Data? {
         func begin() throws -> (Who, Seal.Agreed, Int, Json)? {
             let j = try line.hear(), promise = try key(j, "promise"), mine = Seal.Key(), open = mine.open, nonce = Seal.random(16)
-            try line.say(said(word).with(obj(["name": me.name, "system": me.system, "key": Seal.text(open), "nonce": Seal.text(nonce)])))
+            try line.say(Nearby.one(word).with(obj(["name": me.name, "system": me.system, "key": Seal.text(open), "nonce": Seal.text(nonce)])))
             guard j[word].int == 1 else { return nil } // (a newer one: it's been told which one this is)
             let k = try line.hear(), theirs = try key(k, "key"), their = try key(k, "nonce")
             guard Seal.same(Seal.promise(theirs, their), promise) else { return nil } // that's not the key it said it would be

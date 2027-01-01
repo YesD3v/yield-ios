@@ -187,7 +187,7 @@ struct SongPref {
 
     // MARK: - the queue
 
-    private func changed() { version += 1; saveSoon(); next() }
+    private func changed() { version += 1; saveSoon(); next(); sync.shown() }
 
     struct Coming: Identifiable, Hashable { let song: Track; let queued: Bool; let at: Int; var id: String { "\(queued ? "q" : "l")\(at) \(song.key)" } }
     /// What's coming: first what you queued, then the list.
@@ -249,7 +249,7 @@ struct SongPref {
         queued.removeAll { Ai.hides($0) }
         var stay: [Int] = []
         for (p, i) in order.enumerated() {
-            let s = list[i], ok = p < now || i < pickedFrom && !isPick(s) || !r.song(s)
+            let s = list[i], ok = p < now || i < pickedFrom && !isPick(s) || !r.song(s) && !(app.set.taste.useSkips && Habits.now.out(s))
             if p == now || ok && !Ai.hides(s) { stay.append(i) } else if p < now { at -= 1 }
         }
         order = stay
@@ -514,6 +514,8 @@ struct SongPref {
         let all = app.heard
         Store.save("listening.json") { all.json }
         stats.add(s, p, part)
+        if let l = all.first { sync.played(l) }
+        app.learnHabits()
     }
 
     /// Where the song is, is remembered every few seconds, so it goes on from there whatever happens.
@@ -561,7 +563,7 @@ struct SongPref {
     }
 
     /// The lock screen shows what changed.
-    func shown() { lockScreen.refresh() }
+    func shown() { lockScreen.refresh(); sync.shown() }
 }
 
 /// How much was listened to.
@@ -594,6 +596,22 @@ struct SongPref {
         plays = max(plays, j["Plays"].int ?? 0)
         if let s = j["Since"].str, !s.isEmpty, since.isEmpty || s < since { since = s }
         songs.formUnion(j["Songs"].strings)
+        save()
+    }
+    /// Songs that were heard on another device. `count`: their time isn't in here yet.
+    func add(all: [Listen], count: Bool) {
+        open()
+        for l in all {
+            if count { seconds += l.seconds.clamped(0, 86_400) }
+            if l.seconds >= 30 || l.fraction >= 0.5 { if count { plays += 1 }; songs.insert(l.key) }
+        }
+        save()
+    }
+    func atLeast(_ seconds: Double, _ plays: Int, _ since: String) {
+        open()
+        self.seconds = max(self.seconds, seconds)
+        self.plays = max(self.plays, plays)
+        if since.count >= 10, self.since.isEmpty || since < self.since { self.since = since }
         save()
     }
     func put(_ j: Json) { open(); since = j["Since"].str ?? ""; seconds = j["Seconds"].num ?? 0; plays = j["Plays"].int ?? 0; songs = Set(j["Songs"].strings); save() }

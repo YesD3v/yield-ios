@@ -106,6 +106,8 @@ struct Settings: Hashable, Sendable {
     var proxyMode = "system", proxy = "", proxyOnlyYoutube = false
     /// Your own lossless files are played instead of the stream of the same song, and left as they are.
     var lossless = false
+    /// Whether there's a circle behind play: "auto" (not on Liquid Glass), "circle" or "plain".
+    var playLook = "auto"
     /// What's in the file and isn't known here.
     var rest: Json { get { kept.j } set { kept.j = newValue } }
     private var kept = Rest()
@@ -113,6 +115,7 @@ struct Settings: Hashable, Sendable {
 
     init() {}
     var halftone: Bool { look == "halftone" }
+    var plainPlay: Bool { playLook == "plain" || playLook != "circle" && !halftone }
 
     /// What's done to the sound.
     func fx(_ own: Sound? = nil) -> Fx {
@@ -144,7 +147,7 @@ struct Settings: Hashable, Sendable {
             "GenreIcons": genreIcons, "GenreNames": genreNames, "GenreDynamic": genreDynamic, "ServiceCorner": serviceCorner, "ThemeId": themeId, "OwnThemes": Json.array(ownThemes.map(\.json)), "BackdropMode": backdropMode,
             "BackdropColor1": backdropColor1, "BackdropColor2": backdropColor2, "BackdropMotion": backdropMotion, "DoubleClick": tapSong, "EqOwn": Json.array(eqOwn.map(\.json))])).with(obj(["OfflineMode": offlineMode, "DownloadLyrics": downloadLyrics,
             "ImportCheck": importCheck, "CacheLimitMb": cacheLimitMb, "NewMusic": newMusic, "NewMusicFrom": newMusicFrom, "ShowStats": showStats, "ShowLocal": showLocal, "UpdatesAuto": updatesAuto, "SkippedUpdate": skippedUpdate]))
-            .with(obj(["ProxyMode": proxyMode, "Proxy": proxy, "ProxyOnlyYoutube": proxyOnlyYoutube, "Lossless": lossless]))
+            .with(obj(["ProxyMode": proxyMode, "Proxy": proxy, "ProxyOnlyYoutube": proxyOnlyYoutube, "Lossless": lossless, "PlayLook": playLook]))
     }
 
     init(_ j: Json) {
@@ -168,7 +171,7 @@ struct Settings: Hashable, Sendable {
         s("DoubleClick", &tapSong); eqOwn = j["EqOwn"].list.map(EqCurve.read); b("OfflineMode", &offlineMode); b("DownloadLyrics", &downloadLyrics); b("ImportCheck", &importCheck)
         if let v = j["CacheLimitMb"].int { cacheLimitMb = v }
         b("NewMusic", &newMusic); s("NewMusicFrom", &newMusicFrom); b("ShowStats", &showStats); b("ShowLocal", &showLocal); b("UpdatesAuto", &updatesAuto); skippedUpdate = j["SkippedUpdate"].str
-        s("ProxyMode", &proxyMode); s("Proxy", &proxy); b("ProxyOnlyYoutube", &proxyOnlyYoutube); b("Lossless", &lossless)
+        s("ProxyMode", &proxyMode); s("Proxy", &proxy); b("ProxyOnlyYoutube", &proxyOnlyYoutube); b("Lossless", &lossless); s("PlayLook", &playLook)
         rest = j
     }
 }

@@ -30,8 +30,12 @@ enum Store {
         }
     }
 
+    /// Hears of everything that's saved (see Sync).
+    static let stirred = Guarded<(@Sendable (String) -> Void)?>(nil)
+
     /// Written soon, off the caller's thread; asked for again before that, it's written once. `value` has to be safe to read from there.
     static func save(_ name: String, _ value: @escaping () -> Json) {
+        stirred.value?(name)
         let first = waiting.with { w -> Bool in let was = w.updateValue(value, forKey: name); return was == nil }
         guard first else { return }
         writer.async { if let v = waiting.with({ $0.removeValue(forKey: name) }) { write(name, v()) } }

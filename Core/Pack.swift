@@ -14,7 +14,7 @@ enum Pack {
     static let KINDS = [("liked", "Liked songs"), ("playlists", "Playlists"), ("saved", "Saved albums and playlists"), ("following", "Artists you follow"), ("history", "Plays in your history"), ("settings", "Settings and look")]
 
     /// The settings that go along. (What isn't here belongs to the phone, or only remembers something.) Lists of one's own grow, the others are replaced.
-    static let TAKEN = ["Look", "LookColorMode", "LookColor", "LightMode", "Language", "BackdropTint", "BackdropBrightness", "BackdropMode", "BackdropColor1", "BackdropColor2", "BackdropMotion", "HomeVisual", "PlayingMark", "ThemeId",
+    static let TAKEN = ["Look", "PlayLook", "LookColorMode", "LookColor", "LightMode", "Language", "BackdropTint", "BackdropBrightness", "BackdropMode", "BackdropColor1", "BackdropColor2", "BackdropMotion", "HomeVisual", "PlayingMark", "ThemeId",
         "AudioQuality", "SameLoudness", "LoudnessLevel", "PauseOnUnplug", "Lossless", "Speed", "Semitones", "PitchFollows", "Reverb", "Room", "Orbit", "OrbitSeconds", "EqEnabled", "EqGains",
         "CinemaLyrics", "TranslateLyrics", "TranslateTo", "LyricsFirst", "CinemaBarHides", "PhoneBarSeconds", "PhoneCover", "LibraryList", "PhoneLibraryOrder", "LibrarySections", "LibrarySectionOrder", "Taste", "HotList",
         "MixDots", "MixDynamic", "MixNames", "ListDots", "ListDynamic", "ListNames", "GenreDots", "GenreIcons", "GenreNames", "GenreDynamic", "ServiceCorner", "DoubleClick", "DownloadLyrics", "ImportCheck", "NewMusic", "NewMusicFrom", "ShowStats"]
@@ -47,7 +47,7 @@ enum Pack {
     // MARK: - taking it over
 
     /// A picture's address, if it's one that works everywhere.
-    private static func picture(_ url: String?) -> String? { url.flatMap { $0.hasPrefix("https://") || $0.hasPrefix("http://") || Covers.isDrawn($0) ? $0 : nil } }
+    static func picture(_ url: String?) -> String? { url.flatMap { $0.hasPrefix("https://") || $0.hasPrefix("http://") || Covers.isDrawn($0) ? $0 : nil } }
 
     /// Songs as they came. One that was a file over there is looked for like any other, unless that file is here too.
     static func songs(_ j: Json) -> [Track] {

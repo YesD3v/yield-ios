@@ -145,9 +145,9 @@ struct LibItem: Identifiable, Hashable {
 
 /// What can slide up from the bottom.
 enum Sheet: Identifiable {
-    case words, sound, update, review, sections, credits(Track), editor(Editor), wrong(Wrong), theme(ColorTheme?)
+    case words, sound, update, review, sections, remote(String), credits(Track), editor(Editor), wrong(Wrong), theme(ColorTheme?)
     var id: String {
-        switch self { case .words: "words"; case .sound: "sound"; case .update: "update"; case .review: "review"; case .sections: "sections"; case .credits(let s): "credits \(s.key)"; case .editor: "editor"; case .wrong(let w): "wrong \(w.song.key)"; case .theme: "theme" }
+        switch self { case .words: "words"; case .sound: "sound"; case .update: "update"; case .review: "review"; case .sections: "sections"; case .remote(let d): "remote \(d)"; case .credits(let s): "credits \(s.key)"; case .editor: "editor"; case .wrong(let w): "wrong \(w.song.key)"; case .theme: "theme" }
     }
 }
 
@@ -251,6 +251,8 @@ enum Sheet: Identifiable {
             faces = photos
             news.open()
             ready = true
+            learnHabits()
+            sync.start()
             loads.wake()
             updates.open()
             // New picks once a day, with every start, or only when they're asked for.
@@ -285,6 +287,7 @@ enum Sheet: Identifiable {
 
     private func network(_ on: Bool) {
         Net.lost = !on
+        sync.lookAgain()
         if lost == !on { return }
         Store.log("network: \(on ? "on" : "off")")
         lost = !on
@@ -433,6 +436,22 @@ enum Sheet: Identifiable {
             Store.save("listening.json") { newValue.heard.json }
         }
     }
+    /// Pages with something from the library are filled again.
+    func fillShelves() { for s in stacks.values { for o in s { switch o.place { case .liked, .mine, .kept: load(o); default: break } } } }
+    /// Something was listened to, or allowed again. What's now left out goes from what Yield put in the queue, too.
+    func learnHabits() {
+        let (h, l, r) = (heard, liked, set.taste)
+        work({ r.useSkips ? Habits.learn(h, l, r.again) : Habits() }) { [self] g in
+            guard let new = try? g.get() else { return }
+            let more = new.more(than: Habits.now)
+            Habits.now = new
+            skips += 1
+            if more { deck.dropTurnedDown(Not.rules) }
+        }
+    }
+    /// Goes up when it's worked out anew what's skipped too often.
+    private(set) var skips = 0
+    func anotherChance(_ key: String) { change { $0.taste.again[key] = Store.now() }; learnHabits() }
     /// What was worked out from the library is worked out again.
     func libraryIsNew() {
         for s in stacks.values { for o in s { switch o.place { case .liked, .mine, .kept: load(o); default: break } } }

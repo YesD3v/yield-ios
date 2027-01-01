@@ -92,6 +92,7 @@ struct AppearancePage: View {
             Board {
                 ChoiceRow("sun.max", "Dark or light", "The player stays dark", s.lightMode, [("dark", "Dark"), ("light", "Light"), ("windows", "System")]) { v in app.change { $0.lightMode = v } }
                 ChoiceRow("waveform", "Visualizer on Home", "Moves with what plays, in your color", s.homeVisual, [("wave", "Waves"), ("bars", "Bars"), ("dots", "Dots")]) { v in app.change { $0.homeVisual = v } }
+                ChoiceRow("play.circle", "Play button", s.playLook == "auto" ? "Automatic has a circle on Halftone, and none on Liquid Glass" : "", s.playLook, [("auto", "Automatic"), ("circle", "Circle"), ("plain", "No circle")]) { v in app.change { $0.playLook = v } }
                 ChoiceRow("speaker.wave.2", "Playing indicator", "In lists and in the queue", s.playingMark, [("wave", "Waveform"), ("bars", "Bars"), ("speaker", "Speaker")]) { v in app.change { $0.playingMark = v } }
                 SlideRow("photo", "Cover in the player", "How much of the room it takes", s.coverSize, 50...100, 5) { "\(Int($0))%" } set: { v in app.change { $0.coverSize = v } }
             }

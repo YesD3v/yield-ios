@@ -28,6 +28,7 @@ struct HomeScreen: View {
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { if app.cutOff { app.tell(t("No internet")) } else { app.buildHome(UInt64.random(in: 0 ... .max)) } } label: { Image(systemName: "arrow.clockwise").symbolEffect(.rotate, isActive: app.homeBusy) }.accessibilityLabel(t("Get new picks"))
+                if !sync.players.isEmpty { DevicesButton { Image(systemName: "desktopcomputer") } }
                 Button { app.go(.setting("")) } label: { Image(systemName: "gearshape.fill") }.accessibilityLabel(t("Settings"))
             }
         }

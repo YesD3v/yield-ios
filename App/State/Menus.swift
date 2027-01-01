@@ -11,7 +11,7 @@ extension Yield {
         let on = isLiked(s), pin = "song:\(s.key)", who = s.everyone
         var out: [Entry] = [.pair(.act(on ? "heart.fill" : "heart", t(on ? "Remove from Liked Songs" : "Add to Liked Songs"), on: on) { [self] in toggleLike(s) }, .act("square.and.arrow.up", t("Share")) { [self] in share(s) }), .line,
             .act(isPinned(pin) ? "pin.slash" : "pin", t(isPinned(pin) ? "Unpin" : "Pin")) { [self] in togglePin(pin, s) }, .more("text.badge.plus", t("Add to playlist")) { [self] in choices([s]) }, .line,
-            .act("text.line.first.and.arrowtriangle.forward", t("Play next")) { deck.queue([s], next: true) }, .act("text.line.last.and.arrowtriangle.forward", t("Add to queue")) { deck.queue([s], next: false) },
+            .act("text.line.first.and.arrowtriangle.forward", t("Play next")) { deck.queue([s], next: true) }, sync.queueEntry([s]),
             .act("dot.radiowaves.left.and.right", t("Start radio")) { deck.radio(s) }, .line]
         if !s.album.isEmpty, s.album != "YouTube" { out.append(.act("square.stack", t("Go to album"), about: s.album) { [self] in openAlbum(s) }) }
         if who.count > 1 { out.append(.more("music.microphone", t("Go to artist"), about: who.map(\.name).joined(separator: ", ")) { [self] in who.map { a in .act("music.microphone", a.name) { [self] in open(a) } } }) }
@@ -42,7 +42,7 @@ extension Yield {
     /// For a whole list: a playlist, an album, a mix.
     private func list(_ songs: [Track], _ name: String?) -> [Entry] {
         [.more("text.badge.plus", t("Add to playlist")) { [self] in choices(songs) }, .line, .act("text.line.first.and.arrowtriangle.forward", t("Play next")) { deck.queue(songs, next: true) },
-            .act("text.line.last.and.arrowtriangle.forward", t("Add to queue")) { deck.queue(songs, next: false) }, .act("shuffle", t("Add to queue, shuffled")) { deck.queue(songs.shuffled(), next: false) }, .line] + loads.items(songs, name)
+            sync.queueEntry(songs), .act("shuffle", t("Add to queue, shuffled")) { deck.queue(songs.shuffled(), next: false) }, .line] + loads.items(songs, name)
     }
 
     static let SORTS = ["As it is", "Title", "Artist", "Album", "Length", "Newest first"]

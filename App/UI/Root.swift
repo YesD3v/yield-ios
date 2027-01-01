@@ -40,6 +40,7 @@ struct Root: View {
             .onChange(of: phase) { _, now in
                 Engine.shared.far = now == .background
                 if now == .active { app.findLocals(); if loads.on, !loads.paused { loads.resume() } } else { deck.save() }
+                if now == .active { sync.front(true) } else if now == .background { sync.front(false) }
                 if now == .background { Task.detached { Store.settle() } }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIContentSizeCategory.didChangeNotification)) { _ in Letters.fit() }
