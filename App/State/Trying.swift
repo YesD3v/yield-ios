@@ -94,8 +94,8 @@ import SwiftUI
         case "video": app.work({ var l: [Track] = []; for id in v.cut("+") { l.append(try await Yt.video(id)) }; return l }) { r in switch r { case .success(let l): deck.list(l, 0); case .failure(let e): print("yield: video: \(e)") } }
         // "ai:0,2": these songs of the open page count as made with AI, for pictures. Nothing of it is kept.
         case "ai": for n in v.cut(",").compactMap({ Int($0) }) { if let s = (app.top?.songs ?? app.everySong)[safe: n] { Ai.pretend(s) } }; Ai.found()
-        // "dots:": the lyrics are being looked for, and it stays like that.
-        case "dots": verses.pretendWaiting()
+        // "dots:": the lyrics are being looked for, and it stays like that. "dots:30,60": nobody sings from 30 to 60 s.
+        case "dots": let p = v.cut(",").compactMap { Double($0) }; if p.count == 2 { verses.pretendPause(p[0], p[1]) } else { verses.pretendWaiting() }
         case "seek": deck.seek(Double(v) ?? 0)
         case "skip": deck.skip(byHand: true)
         case "repeat": for _ in 0..<3 where deck.repeats != .one { deck.cycleRepeat() }

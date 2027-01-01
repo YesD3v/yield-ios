@@ -332,7 +332,8 @@ import UIKit
     func lookAgain() { wire?.nudge() }
     /// The phone puts an app to sleep that's out of sight and plays nothing, and its connections end with that: they're made anew afterwards.
     func front(_ now: Bool) {
-        if page { if now { if case .rest = step { look() } } else { rest() } }
+        // (Not when it's looking already: iOS asks whether Yield may into the network, and the app is in front again after that.)
+        if page { if now { if talks.isEmpty, case .rest = step { look() } } else { rest() } }
         if devices.isEmpty && left.isEmpty { return }
         behind = !now
         if !now { return rests() }

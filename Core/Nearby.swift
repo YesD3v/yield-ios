@@ -210,7 +210,8 @@ enum Nearby {
     private final class Finder {
         let id = Seal.text(Seal.random(9)), me: Who, sends: Bool, port: UInt16, word: String, from: String
         /// Everybody's calls come in at the door. The answers to a call come back to where it was called from.
-        private let door: Socket?, calls: [(Socket, all: [Place], each: [Place])]
+        private var door: Socket?
+        private let way: Place?, calls: [(Socket, all: [Place], each: [Place])]
         private var seen: [(id: String, device: Device, at: Date, from: Place, by: Int)] = [], last = Date.distantPast
         /// Where it's knocking right now, and when it began at the first address.
         private var knocking = 0, round = Date.distantPast
@@ -218,7 +219,8 @@ enum Nearby {
         init(_ a: Around, _ me: Who, _ sends: Bool, _ port: UInt16) {
             self.me = me; self.sends = sends; self.port = port; word = a.word; from = a.from
             // (When this phone looks and waits at once, the one that waits needs the door. For the other one the answers are enough.)
-            door = sends && !a.from.isEmpty ? nil : Nearby.calls(Place(a.any, a.port))
+            way = sends && !a.from.isEmpty ? nil : Place(a.any, a.port)
+            door = way.flatMap(Nearby.calls)
             calls = a.homes.compactMap { h in Nearby.calls(Place(h.home, 0)).map { ($0, h.all, h.each) } }
         }
 
@@ -236,6 +238,8 @@ enum Nearby {
             let now = Date()
             if now.timeIntervalSince(last) >= 1 {
                 last = now
+                // (Whoever looked here a moment ago may still have had it. Without it nobody finds this phone.)
+                if door == nil, let way { door = Nearby.calls(way) }
                 let b = text(false, wanted)
                 for (s, all, _) in calls { for t in all { send(s, b, t) } }
                 // Whoever was heard of already is told directly: they forget about it otherwise.

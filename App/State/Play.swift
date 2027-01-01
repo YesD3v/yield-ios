@@ -669,6 +669,8 @@ struct SongPref {
     #if DEBUG
     /// For pictures: they're being looked for.
     func pretendWaiting() { forget(); busy = true }
+    /// And: nobody sings for these seconds.
+    func pretendPause(_ from: Double, _ to: Double) { if let l = now { all[pick] = Lyrics(from: l.from, kind: l.kind, lines: l.lines.filter { ($0.time ?? 0) < from } + [.pause(from, to)]) } }
     #endif
     /// Nothing is on.
     func forget() { job?.cancel(); of = ""; all = []; pick = 0; translated = []; busy = false; down = false }

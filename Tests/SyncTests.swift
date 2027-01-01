@@ -80,7 +80,12 @@ import Testing
         #expect(down)
         y = one(48542, 48541, key, b)
         #expect(a.up(12) == name)
-        x.stop(); y.stop()
+        // Both begin anew at once, before the ones before them have let go of their ports.
+        var x2 = x
+        for _ in 0..<2 { x2.stop(); y.stop(); x2 = one(48541, 48542, key, a); y = one(48542, 48541, key, b) }
+        a.all.value = []; b.all.value = []
+        #expect(x2.say(name, obj(["still": 1])) || a.up(12) == name)
+        x2.stop(); y.stop()
         // Somebody with another key hears nothing, and nobody finds themself.
         let c = Heard(), p = one(48543, 48544, key, c), q = one(48544, 48543, Seal.random(32), c), r = one(48545, 48545, key, c)
         #expect(c.next(3) == nil)

@@ -76,6 +76,18 @@ import Testing
         #expect(a.isQuiet, "it goes on waiting")
         r.stop()
     }
+    /// The page was open a moment ago, and opens again before the one before it has let go of its door.
+    @Test func whoLooksAgainAtOnceIsFoundAllTheSame() async throws {
+        let b = Heard(), me = Nearby.Who(name: "the phone", system: "ios")
+        let before = (0..<3).map { _ in Nearby.receive(.here(48427, 48428).attached("one"), me) { _ in } }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let r = Nearby.receive(.here(48427, 48428).attached("one"), me) { _ in }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        before.forEach { $0.stop() }
+        let s = Nearby.send(.here(48428, 48427).attached("two"), .init(name: "the other", system: "ios"), obj([:]), Data()) { b.tell($0) }
+        #expect(try await b.next { found($0) }.who == me)
+        r.stop(); s.stop()
+    }
     @Test func everybodyInTheNetworkIsAsked() {
         func ip(_ a: UInt32, _ b: UInt32, _ c: UInt32, _ d: UInt32) -> UInt32 { a << 24 | b << 16 | c << 8 | d }
         let home = Nearby.neighbours(ip(192, 168, 1, 23), ip(255, 255, 255, 0))

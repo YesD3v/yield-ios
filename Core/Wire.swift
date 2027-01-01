@@ -41,7 +41,7 @@ final class Wire: @unchecked Sendable {
     private let around: @Sendable () -> Nearby.Around, tell: @Sendable (Event) -> Void
     private let all: Guarded<State>, bell = NSCondition()
     private var rung = 0
-    private let door: Nearby.Socket?, ears: Nearby.Socket?, port: UInt16, home: UInt16
+    private let door: Nearby.Socket?, ears: Guarded<Nearby.Socket?>, port: UInt16, home: UInt16
 
     init(_ around: @escaping @Sendable () -> Nearby.Around, _ peers: [Peer], _ tell: @escaping @Sendable (Event) -> Void) {
         self.around = around
@@ -50,15 +50,20 @@ final class Wire: @unchecked Sendable {
         let a = around()
         home = a.port
         door = try? Nearby.listen(a)
-        ears = Nearby.calls(Nearby.Place(a.any, a.port))
+        let way = Nearby.Place(a.any, a.port)
+        ears = Guarded(Nearby.calls(way))
         port = door?.port ?? a.port
         go { w in
             guard let d = w.door else { return }
             while !w.stopped { let at = Date(); if let (s, from) = Nearby.next(d, 2) { Wire.thread { w.greet(s, from) } } else { w.rests(since: at) } }
         }
         go { w in
-            guard let e = w.ears else { return }
-            while !w.stopped { let at = Date(); if e.ready(2) { if !w.read(e) { w.rests(since: at) } } }
+            while !w.stopped {
+                // (The connection before this one may still have them for a moment.)
+                guard let e = w.ears.value else { Thread.sleep(forTimeInterval: 0.3); w.ears.value = Nearby.calls(way); continue }
+                let at = Date()
+                if e.ready(2), !w.read(e) { w.rests(since: at) }
+            }
         }
         go { $0.call() }
     }
@@ -138,7 +143,7 @@ final class Wire: @unchecked Sendable {
             guard let peer = missing.first(where: { x in let t = Data(tag(x, n, UInt16(p))); return tags.contains { Seal.same($0, t) } }) else { continue }
             let answer = j["answer"].bool == true
             // It can be called, or it's asked to call itself (a firewall may let nobody in there).
-            go { w in if !w.dial(peer, Nearby.Place(from.host, UInt16(p))), !answer, let b = w.shout(true), let e = w.ears { w.send(e, b, from) } }
+            go { w in if !w.dial(peer, Nearby.Place(from.host, UInt16(p))), !answer, let b = w.shout(true), let e = w.ears.value { w.send(e, b, from) } }
         }
         return true
     }
