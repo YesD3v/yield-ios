@@ -13,7 +13,7 @@ send() {
   local d f j; d="$(mktemp -d)"; sudo chmod -R a+rwX "$OUT" 2>/dev/null; cp "$OUT"/*.txt "$d/" 2>/dev/null
   for f in "$OUT"/*.png; do [ -f "$f" ] || continue; j="${f%.png}.jpg"; [ -f "$j" ] || sips -s format jpeg -s formatOptions 82 -Z 1500 "$f" --out "$j" > /dev/null 2>&1; done
   # (The ones for the website as they are.)
-  if [ "$AS" = -pics ]; then cp "$OUT"/*.png "$d/" 2>/dev/null; else cp "$OUT"/*.jpg "$d/" 2>/dev/null; fi
+  if [ "$AS" = -pics ] || [ "$AS" = -pics2 ]; then cp "$OUT"/*.png "$d/" 2>/dev/null; else cp "$OUT"/*.jpg "$d/" 2>/dev/null; fi
   # (GitHub takes nothing above 100 MB.)
   find "$OUT" -name "*.mp4" -size -95M -exec cp {} "$d/" \;
   (cd "$d" && git init -q && git add . && git -c user.name=mac -c user.email=mac@localhost commit -qm "$(git -C "$ROOT" rev-parse --short HEAD)" && git push -qf "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/mac-shows$AS")
@@ -39,12 +39,12 @@ while :; do
       while IFS='|' read -r name what <&3; do
         [ -n "$what" ] || continue
         [ "$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME:-main}" | cut -f1)" = "$(git rev-parse HEAD)" ] || { note "there's something newer"; newer=1; break; }
-        PATIENCE=150; [ "$AS" = -pics ] && PATIENCE=280
+        PATIENCE=150; [ "$AS" = -pics ] || [ "$AS" = -pics2 ] && PATIENCE=280
         if [[ "$name" = touch* ]]; then touch_it "$name" $what 2>&1 | tee -a "$OUT/says.txt"; elif [[ "$name" = behind* ]]; then behind "$name" "$what" 2>&1 | tee -a "$OUT/says.txt"; else run "$name" "$what" "$PATIENCE" 2>&1 | tee -a "$OUT/says.txt"; fi
         crashes "$START" >> "$OUT/says.txt" 2>&1; START="$(mktemp)"
         send
         # (Two that take pictures start at different places, so that together they're through sooner. The last two belong together.)
-      done 3< <(if [ "$AS" = -pics ]; then sed '$d' "scripts/show$AS.txt" | sed '$d' | sort -R; tail -2 "scripts/show$AS.txt"; else cat "scripts/show$AS.txt"; fi)
+      done 3< <(if [ "$AS" = -pics ] || [ "$AS" = -pics2 ]; then sed '$d' "scripts/show$AS.txt" | sed '$d' | sort -R; tail -2 "scripts/show$AS.txt"; else cat "scripts/show$AS.txt"; fi)
       # And what it looks like among the other apps.
       [ -n "$newer" ] || { xcrun simctl terminate "$UDID" "$ID" >/dev/null 2>&1; sleep 2; }; [ -n "$newer" ] || xcrun simctl io "$UDID" screenshot "$OUT/icon.png" >/dev/null 2>&1
       note "all shown"

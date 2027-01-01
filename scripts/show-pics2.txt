@@ -1,0 +1,6 @@
+glass|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;full:;wait:8;shot:full-glass;full:wide;wait:8;shot:full-glass-wide
+glass|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;sync:x;page:sync;sync:x;wait:5;shot:sync-glass;sheet:devices;wait:5;shot:devices-glass
+glass|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;sync:drive;player:0;wait:6;shot:remote-glass;close;wait:2;tab:home;wait:4;shot:remote-home-glass
+glass|cut:clock;set:Look=glass;set:LightMode=dark;eq:;list:0;seek:86;wait:7;page:appearance;wait:3;sheet:buttons;wait:5;shot:buttons-glass
+halftone|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:0;seek:86;wait:7;full:;wait:8;shot:full-halftone;full:wide;wait:8;shot:full-halftone-wide
+halftone|cut:clock;set:Look=halftone;set:LightMode=dark;eq:;list:1;seek:91;wait:7;sync:x;page:sync;sync:x;wait:5;shot:sync-halftone;sheet:devices;wait:5;shot:devices-halftone
