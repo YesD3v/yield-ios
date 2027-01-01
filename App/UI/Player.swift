@@ -9,6 +9,8 @@ import SwiftUI
 struct Player: View {
     @State private var chrome = true
     @State private var touched = 0
+    /// The one on the whole screen lies over it: nothing in here has to move.
+    @State private var covered = false
     @Environment(\.look) private var p
 
     var body: some View {
@@ -19,7 +21,7 @@ struct Player: View {
                 let side = max(min(w - 52, room - 12), 120) * (app.set.coverSize / 100).clamped(0.5, 1)
                 let at = mode == 0 ? CGRect(x: (w - side) / 2, y: 30 + (room - side) / 2, width: side, height: side) : CGRect(x: 22, y: 26, width: 54, height: 54)
                 ZStack(alignment: .topLeading) {
-                    if mode == 1 { VersesView(low: chrome ? tools : 24) { show in touched += 1; if chrome != show { withAnimation(.smooth(duration: show ? 0.26 : 0.5)) { chrome = show } } }.padding(.top, 92).transition(.opacity.combined(with: .offset(y: 40))) }
+                    if mode == 1, !covered { VersesView(low: chrome ? tools : 24) { show in touched += 1; if chrome != show { withAnimation(.smooth(duration: show ? 0.26 : 0.5)) { chrome = show } } }.padding(.top, 92).transition(.opacity.combined(with: .offset(y: 40))) }
                     if mode == 2 { QueueView(low: tools).padding(.top, 92).transition(.opacity.combined(with: .offset(y: 40))) }
                     if mode != 0 { small(s).padding(.leading, 88).padding(.trailing, 12).frame(height: 54).padding(.top, 26).transition(.opacity.combined(with: .offset(y: 24))) }
                     BigCover(song: s, at: at, mode: mode)
@@ -42,7 +44,8 @@ struct Player: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .background { Backdrop(player: true) }.accessibilityElement(children: .contain).accessibilityIdentifier("player").sensoryFeedback(.selection, trigger: mode)
+        .background { Backdrop(player: true, still: covered) }.accessibilityElement(children: .contain).accessibilityIdentifier("player")
+        .task(id: app.full) { if app.full { try? await Task.sleep(for: .seconds(0.8)); if !Task.isCancelled { covered = true } } else { covered = false } }.sensoryFeedback(.selection, trigger: mode)
         // While the lyrics are read, the buttons go after a while.
         .task(id: "\(hides) \(touched) \(stage.playing) \(app.scrub != nil)") {
             if !hides || !stage.playing || app.scrub != nil { if !chrome { withAnimation(.smooth(duration: 0.26)) { chrome = true } }; return }
