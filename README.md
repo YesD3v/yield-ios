@@ -17,6 +17,9 @@ The interface is SwiftUI. Songs are played by an engine of Yield's own: it takes
 does the rest itself (speed, pitch, equalizer, reverb, 8D, the same loudness for every song, no gap between two songs). No web view, no
 code of anybody else.
 
+Everything can go over to another device of yours: Settings, Your data sends your library, history and settings to Yield on a PC or phone in the
+same Wi-Fi, or keeps them in a file.
+
 ## Getting it
 
 An iPhone with iOS 26 or newer. `Yield.ipa` isn't signed: a tool on a computer, like iLoader, signs it with your own Apple ID and puts it on
@@ -37,6 +40,8 @@ open Yield.xcodeproj
 - `Widget/` is the widget with the song and its keys, `Shared/` what it and the app both know.
 - `Touch/` tests Yield with a finger on a simulator: what's swiped moves, what's tapped opens, and the player comes down from anywhere.
 - `.github/workflows/build.yml` builds the app without a Mac of your own, when it's started by hand.
+- `Tools/` has two small programs for a computer, made of `Core/`: `probe` fetches songs the way the app does, `carry` moves everything to and
+  from another Yield.
 - `scripts/screens.sh` runs it on a simulator with a made-up library and takes pictures of its screens.
 
 ## Releasing

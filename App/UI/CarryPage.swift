@@ -25,14 +25,15 @@ struct CarryPage: View {
         }
         .animation(.smooth(duration: 0.3), value: kind)
         .onDisappear { carry.left() }
-        .task(id: alone) { late = false; if alone { try? await Task.sleep(for: .seconds(8)); if !Task.isCancelled { withAnimation(.smooth) { late = true } } } }
+        .task(id: alone) { late = false; if alone > 0 { try? await Task.sleep(for: .seconds(alone)); if !Task.isCancelled { withAnimation(.smooth) { late = true } } } }
         .fileExporter(isPresented: $saving, document: file, contentType: .json, defaultFilename: "Yield \(Store.now().prefix(10))") { r in
             if case .success = r { app.done(t("Saved. Open it in Yield on any device")) } else if case .failure(let e) = r { app.fail(t("The file couldn't be written"), e) }
         }
         .fileImporter(isPresented: $opening, allowedContentTypes: [.json, .data]) { r in if case .success(let u) = r { carry.open(u) } }
     }
 
-    private var alone: Bool { if case .looking(let all) = carry.step { return all.isEmpty }; return false }
+    /// After how many seconds without anybody it's said what may be in the way. (Whoever waits is found once the other one looks: that can take a while.)
+    private var alone: Int { switch carry.step { case .looking(let all): all.isEmpty ? 8 : 0; case .waiting: 25; default: 0 } }
     /// While something is asked there's only that.
     private var shown: Bool { switch carry.step { case .asked, .opened: false; default: true } }
     private var kind: Int { switch carry.step { case .rest: 0; case .looking(let all): 1 + all.count; case .picked: 30; case .met: 31; case .sending: 32; case .sent: 33; case .waiting: 34; case .asked: 35; case .getting: 36; case .opened: 37; case .here: 38; case .failed: 39 } }
@@ -66,16 +67,13 @@ struct CarryPage: View {
             case .looking(let all):
                 waits(t("Looking for your other device…"), t("Open Yield there, go to Settings, Your data, and press Receive. Both have to be in the same Wi-Fi"))
                 ForEach(all) { d in SetRow(picture(d.who.system), d.who.name, called(d.who.system)) { Pill(t("Send"), strong: true, high: 36, size: 13.5) { carry.pick(d) } } }
-                if late {
-                    Words(t("Nothing yet? Some guest networks keep devices apart, and a firewall may block port 48317: then use a file."))
-                    DoRow("gear", "Yield has to be allowed into your network", t("In the iPhone's Settings, under Apps, Yield, Local Network")) { app.browse(UIApplication.openSettingsURLString) }
-                }
+                if late { inTheWay }
             case .picked(let w): waits(tf("Connecting to {0}…", w.name), "")
             case .met(let w, let n): waits(tf("Waiting for a yes on {0}", w.name), t("It has to show the same number:")); number(n)
             case .sending(let w, let part): SetRow(picture(w.system), tf("Sending everything to {0}", w.name)); progress(part)
             case .getting(let w, let part): SetRow(picture(w.system), tf("Getting everything from {0}", w.name)); progress(part)
             case .sent(let w): SetRow("checkmark.circle", tf("Everything is on {0} now", w.name), t("What's here stays as it is")) { Pill(t("Done"), high: 36, size: 13.5) { carry.answer(true) } }
-            case .waiting: waits(tf("Waiting as “{0}”", Carry.me.name), t("Open Yield on the other device, go to Settings, Your data, and press Send. You're asked before anything is taken over"))
+            case .waiting: waits(tf("Waiting as “{0}”", Carry.me.name), t("Open Yield on the other device, go to Settings, Your data, and press Send. You're asked before anything is taken over")); if late { inTheWay }
             case .asked(let w, let n, let all):
                 SetRow(picture(w.system), tf("{0} wants to send you everything", w.name), t("Only say yes if that's your device, and if it shows the same number:"))
                 number(n)
@@ -87,6 +85,11 @@ struct CarryPage: View {
                 SetRow("arrow.down.circle", t("Receive everything"), t("From a PC or phone of yours. You're asked before anything is taken over")) { Pill(t("Receive"), high: 36, size: 13.5) { carry.receive() } }
             }
         }
+    }
+
+    @ViewBuilder private var inTheWay: some View {
+        Words(t("Nothing yet? Some guest networks keep devices apart, and a firewall may block port 48317: then use a file."))
+        DoRow("gear", "Yield has to be allowed into your network", t("In the iPhone's Settings, under Apps, Yield, Local Network")) { app.browse(UIApplication.openSettingsURLString) }
     }
 
     private var asFile: some View {
