@@ -36,7 +36,7 @@ seed() {
   local d; d="$(xcrun simctl get_app_container "$UDID" "$ID" data)/Library/Application Support/Yield"
   mkdir -p "$d/Offline"; cp "$HERE"/demo/*.json "$d/"; cp "$HERE"/demo/songs/* "$d/Offline/"; cp -R "$HERE"/demo/lyrics "$HERE"/demo/pages "$d/"
   # (For pictures that other people see.)
-  [ "${AS:-}" = -pics ] && cp -R "$HERE"/demo-pics/* "$d/"
+  [[ "${AS:-}" = -pics* ]] && cp -R "$HERE"/demo-pics/* "$d/"
   true
 }
 # Starts it with something to do (App/State/Trying.swift), and takes the pictures it asks for:  run <name> "tab:library;wait:1;shot:library" [seconds]
