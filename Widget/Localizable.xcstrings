@@ -32,6 +32,12 @@
             "state": "translated",
             "value": "A música que está tocando, em que ponto está e os botões para controlá-la."
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песня, которая играет, сколько прошло, и кнопки для управления."
+          }
         }
       }
     },
@@ -65,6 +71,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tocar ou pausar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Играть или пауза"
           }
         }
       }
@@ -100,6 +112,12 @@
             "state": "translated",
             "value": "Próxima música"
           }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следующая песня"
+          }
         }
       }
     },
@@ -133,6 +151,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Música anterior"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предыдущая песня"
           }
         }
       }

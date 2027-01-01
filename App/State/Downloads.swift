@@ -34,6 +34,20 @@ enum Got { case none, busy, paused, all }
     /// Goes up whenever what's downloaded, or on its way, changes.
     private(set) var version = 0
 
+    /// What's still to come is kept, so closing Yield doesn't lose it.
+    private func note() { let all = (queue + retry + active.keys.compactMap { k in now[k] }).unique(\.key); Store.save(Downloads.WAITING) { all.json } }
+    private static let WAITING = "downloads-waiting.json"
+    /// The ones that are being fetched right now.
+    @ObservationIgnored private var now: [String: Track] = [:]
+    /// After a start: what was still to come the last time, and what a phone's backup only brought the names of. Both are only offered.
+    func wake() {
+        let left = Track.list(Store.load(Downloads.WAITING)).filter { can($0) && !Offline.has($0.key) }, lost = Offline.lost.filter(can)
+        Offline.lost = []
+        if on { return }
+        if !lost.isEmpty { app.offer(tf("{0} downloaded songs didn't come along to this phone. Download them again?", lost.count)) { [self] in add(lost, nil) } }
+        else if !left.isEmpty { app.offer(tf("{0} downloads weren't finished. Go on?", left.count)) { [self] in add(left, nil) } }
+    }
+
     private func can(_ s: Track) -> Bool { s.localPath == nil && !s.title.isBlank }
     func coming(_ key: String) -> Bool { _ = version; return pending.contains(key) }
     func has(_ key: String) -> Bool { _ = version; return Offline.has(key) }
@@ -80,6 +94,7 @@ enum Got { case none, busy, paused, all }
         version += 1
         show()
         Behind.keepGoing(t("Downloading"))
+        note()
     }
     func pause() {
         if !on || paused { return }
@@ -110,6 +125,7 @@ enum Got { case none, busy, paused, all }
         if queue.isEmpty { workers -= 1; return over() }
         let s = queue.removeFirst(), key = s.key, words = app.set.downloadLyrics, run = run, gone = gone
         active[key] = 0
+        now[key] = s
         let stop = { r != run.value || gone.with { $0.contains(key) } }
         let said = Guarded(Date.distantPast)
         let part = { (p: Double) in
@@ -129,6 +145,7 @@ enum Got { case none, busy, paused, all }
 
     private func came(_ s: Track, _ e: Error?, _ r: Int) {
         active[s.key] = nil
+        now[s.key] = nil
         if e == nil { pending.remove(s.key); finished += 1; inARow = 0 }
         else if !pending.contains(s.key) {} // cancelled
         else if r != run.value { queue.insert(s, at: 0); if !paused { resume() } } // paused: first in line when it goes on
@@ -142,6 +159,7 @@ enum Got { case none, busy, paused, all }
         }
         version += 1
         if r == run.value { next(r) }
+        note()
         show()
     }
 
@@ -149,6 +167,8 @@ enum Got { case none, busy, paused, all }
         if workers > 0 || !queue.isEmpty || paused && !retry.isEmpty || !on { return }
         on = false; paused = false
         pending = []
+        retry = []
+        note()
         app.drop(number)
         version += 1
         Behind.done()

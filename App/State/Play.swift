@@ -119,6 +119,7 @@ struct SongPref {
     /// A song in a list was tapped: what that does is up to Settings.
     func tapped(_ songs: [Track], _ at: Int) {
         guard let s = songs[safe: at], !staysSilent(s) else { return }
+        Yt.knock()
         switch app.set.tapSong { case "only": list([s], 0, picked: true); case "next": queue([s], next: true); case "queue": queue([s], next: false); default: list(songs, at) }
     }
 
@@ -356,6 +357,7 @@ struct SongPref {
     func toggle() {
         guard let c = current else { return }
         if !loaded, Ai.hides(c) { return giveWay() }
+        Yt.knock()
         if !loaded || !engine.isLoaded || broken { return start(c, broken ? position : resumeAt, false) }
         if engine.wants { engine.pause() } else { engine.resume() }
         saveSoon()
@@ -482,9 +484,14 @@ struct SongPref {
         var new = prefs[c.key] ?? SongPref(title: c.title, artist: c.artist)
         f(&new)
         prefs[c.key] = new.isEmpty ? nil : new
-        let all = prefs
-        Store.save("songs.json") { .object(.init(all.map(\.key), all.map(\.value.json))) }
+        savePrefs()
     }
+    private func savePrefs() { let all = prefsJson; Store.save("songs.json") { all } }
+    var prefsJson: Json { .object(.init(prefs.map(\.key), prefs.map(\.value.json))) }
+    private static func read(_ j: Json) -> [String: SongPref] { Dictionary(j.map.map { ($0.key, SongPref.read($0.value)) }.filter { !$0.1.isEmpty }, uniquingKeysWith: { $1 }) }
+    /// What was set for single songs on another device. What's set here stays.
+    func bring(prefs j: Json) { prefs = Play.read(j).merging(prefs) { $1 }; savePrefs(); sound() }
+    func put(prefs j: Json) { prefs = Play.read(j); savePrefs(); sound() }
 
     // MARK: - sleep
 
@@ -576,9 +583,20 @@ struct SongPref {
         if since.isEmpty { since = Store.now() }
         seconds += at
         if at >= 30 || part >= 0.5 { plays += 1; songs.insert(t.key) }
-        let (a, b, c, d) = (since, seconds, plays, Array(songs))
-        Store.save("listening-stats.json") { obj(["Since": a, "Seconds": b, "Plays": c, "Songs": d]) }
+        save()
     }
+    private func save() { let now = json; Store.save("listening-stats.json") { now } }
+    var json: Json { open(); return obj(["Since": since, "Seconds": seconds, "Plays": plays, "Songs": Array(songs)]) }
+    /// What was heard on another device. (The larger of the two: the same can come twice.)
+    func bring(_ j: Json) {
+        open()
+        seconds = max(seconds, j["Seconds"].num ?? 0)
+        plays = max(plays, j["Plays"].int ?? 0)
+        if let s = j["Since"].str, !s.isEmpty, since.isEmpty || s < since { since = s }
+        songs.formUnion(j["Songs"].strings)
+        save()
+    }
+    func put(_ j: Json) { open(); since = j["Since"].str ?? ""; seconds = j["Seconds"].num ?? 0; plays = j["Plays"].int ?? 0; songs = Set(j["Songs"].strings); save() }
 }
 
 /// The lyrics of what's playing.

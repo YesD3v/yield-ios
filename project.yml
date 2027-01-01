@@ -31,6 +31,7 @@ targets:
       - path: App/Languages
         type: folder
       - path: Support/Assets.xcassets
+      - path: Support/InfoPlist.xcstrings
       - path: Support/AppIcon.icon
         type: file
         buildPhase: resources
@@ -56,7 +57,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         YieldVersion: $(YIELD_VERSION)
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, de, es, fr, it, pt-BR]
+        CFBundleLocalizations: [en, de, es, fr, it, pt-BR, ru]
         LSRequiresIPhoneOS: true
         LSApplicationCategoryType: public.app-category.music
         UILaunchScreen:
@@ -79,6 +80,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.yesd3v.yield
             CFBundleURLSchemes: [yield]
+        # (Asked for with this once, when everything is sent to another device or received from one.)
+        NSLocalNetworkUsageDescription: Yield looks for your other devices here, to send everything to them or to get it from them.
         # Apps that can put a newer version onto this phone.
         LSApplicationQueriesSchemes: [sidestore, altstore, livecontainer]
         ITSAppUsesNonExemptEncryption: false
@@ -138,7 +141,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, de, es, fr, it, pt-BR]
+        CFBundleLocalizations: [en, de, es, fr, it, pt-BR, ru]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

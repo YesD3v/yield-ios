@@ -1,0 +1,53 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yield looks for your other devices here, to send everything to them or to get it from them."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yield sucht hier deine anderen Geräte, um alles dorthin zu senden oder von dort zu holen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yield busca aquí tus otros dispositivos para enviarles todo o recibirlo de ellos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yield cherche ici vos autres appareils, pour tout leur envoyer ou tout recevoir d’eux."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yield cerca qui gli altri tuoi dispositivi, per inviare tutto a loro o riceverlo da loro."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Yield procura aqui seus outros aparelhos, para enviar tudo a eles ou receber tudo deles."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yield ищет здесь другие ваши устройства, чтобы отправить им всё или получить всё от них."
+          }
+        }
+      }
+    }
+  }
+}

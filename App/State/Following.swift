@@ -40,6 +40,7 @@ import Observation
         save()
     }
     func bring(_ new: [Followed]) { artists += new.filter { n in !artists.contains { $0.id == n.id } }; save() }
+    func put(_ all: [Followed]) { artists = all; save() }
     func unfollow(_ id: String) { artists.removeAll { $0.id == id }; save() }
 
     /// Every few hours.

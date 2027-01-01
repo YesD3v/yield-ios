@@ -155,10 +155,14 @@ struct AiChip: View {
 struct Marks: View {
     let song: Track
     var gray = false
+    /// Also that it plays from a lossless file: in the player.
+    var lossless = false
+    @Environment(\.look) private var p
     var body: some View {
         HStack(spacing: 5) {
             if song.explicit == true { Explicit().gray(gray) }
             if let says = app.ai(song) { AiMark(says: says) }
+            if lossless, app.set.lossless, let kind = Local.lossless(song) { Emblem.lossless.fill(p.accent).frame(width: 19, height: 19).accessibilityLabel("\(t("Lossless")): \(kind)") }
         }
         .task(id: song.key) { try? await Task.sleep(for: .milliseconds(400)); if !Task.isCancelled { Ai.look(song, app.lookedFor) } }
     }

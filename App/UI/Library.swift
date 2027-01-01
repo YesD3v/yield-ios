@@ -280,7 +280,14 @@ private struct Results: View {
         if kind != 1 {
             ForEach(Array(tiles.filter { $0 != sure && Results.of($0, kind) }.enumerated()), id: \.offset) { i, x in Found(x: x, key: "found/\(i)").bare() }
         }
-        if songs.isEmpty, tiles.isEmpty, !app.searchBusy { Nothing(app.cutOff ? "wifi.slash" : "magnifyingglass", t(app.cutOff ? "No internet" : "Nothing found")).bare() }
+        if songs.isEmpty, tiles.isEmpty, !app.searchBusy { none.bare() }
+        else if let limited = app.searchLimited, !app.searchBusy {
+            HStack(spacing: 10) {
+                Text(t(limited ? "Some results are missing: rate limited by YouTube" : "Some results are missing: YouTube Music didn't answer")).font(type(13.5)).foregroundStyle(p.subtle)
+                Button(t("Try again"), action: again).font(type(13.5, 700)).foregroundStyle(p.accent).buttonStyle(.press)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, SIDE).padding(.vertical, 14).bare()
+        }
         // What's made with AI isn't shown, but it's said that it's there.
         let hidden = (kind <= 1 ? app.foundSongs.count - songs.count : 0) + (kind != 1 ? app.foundTiles.filter { Results.of($0, kind) }.count - tiles.filter { Results.of($0, kind) }.count : 0)
         if hidden > 0 {
@@ -290,6 +297,14 @@ private struct Results: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, SIDE).padding(.vertical, 14).bare()
         }
+    }
+    private func again() { app.search(app.query, now: true) }
+    /// Nothing found, and why.
+    @ViewBuilder private var none: some View {
+        if app.cutOff { Nothing("wifi.slash", t("No internet")) }
+        else if app.searchLimited == true { Nothing("clock", t("Rate limited by YouTube"), t("That's about your connection, not about what you searched for: YouTube turns it away for a while after many questions. Try again in a few minutes, or without a VPN."), button: t("Try again"), act: again) }
+        else if app.searchLimited == false { Nothing("questionmark.circle", t("YouTube Music didn't answer"), t("Check your internet connection, then try again."), button: t("Try again"), act: again) }
+        else { Nothing("magnifyingglass", t("Nothing found"), t("YouTube Music has nothing like that. Check the spelling, or try fewer words.")) }
     }
     /// Whether it belongs under All, Artists, Albums or Playlists.
     private static func of(_ i: Tile, _ kind: Int) -> Bool { kind == 0 || kind == 2 && i.isRound || kind == 3 && i.kind == .album || kind == 4 && i.kind == .playlist }

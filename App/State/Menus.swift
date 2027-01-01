@@ -129,7 +129,7 @@ extension Yield {
         case .album: return try await Ytm.album(id)
         case .spotAlbum: return try await Links.open(.spotify(kind: "album", id: id))
         case .named: guard let a = await Ytm.findAlbum(i.title, i.by.before(","))?.id else { throw other("YouTube Music doesn't have it") }; return try await Ytm.album(a)
-        case .spotArtist: guard let a = await Ytm.findArtist(i.title)?.id else { throw other("YouTube Music doesn't have them") }; return try await Ytm.artist(a)
+        case .spotArtist: guard let a = try await Ytm.theArtist(i.title)?.id else { throw other("YouTube Music doesn't have them") }; return try await Ytm.artist(a)
         case .artist: return try await Ytm.artist(id)
         default: return try await Ytm.playlist(id, 1000)
         }

@@ -97,7 +97,7 @@ import Testing
         #expect(n.look == "halftone" && n.backdropTint == 100 && n.language == "windows" && n.proxy == "http://mine" && n.cacheLimitMb == 77 && n.mixDots && n.themeId == "mint")
         #expect(n.sound.eqEnabled && n.sound.eqGains.count == 5 && n.recentSearches == ["mbdtf", "kanye"] && n.ownThemes.map(\.name) == ["Dusk"] && n.taste.fresh == 61 && n.taste.depth == 50)
         #expect(n.json["MiniWidth"].isNull)
-        #expect(Pack.taken(s, try Json.parse(#"{"ThemeId":"7","OwnThemes":[{"Id":"7","Name":"Dusk","Main":"#112233","Second":"#445566"}]}"#)).themeId == "7")
+        #expect(Pack.taken(s, try Json.parse(##"{"ThemeId":"7","OwnThemes":[{"Id":"7","Name":"Dusk","Main":"#112233","Second":"#445566"}]}"##)).themeId == "7")
         #expect(Pack.taken(n, n.json) == n)
         // Every setting goes along, belongs to the phone, or goes another way.
         let stays = ["Welcomed", "OfflineMode", "CacheLimitMb", "ShowLocal", "UpdatesAuto", "SkippedUpdate", "ProxyMode", "Proxy", "ProxyOnlyYoutube"]

@@ -9,18 +9,32 @@ enum OwnMusic {
     /// Every one of them, the newest first. What's in a file is read once.
     static func scan() async -> [Track] {
         let was = Dictionary(Store.load("own-music.json").map.map { ($0.key, $0.value) }, uniquingKeysWith: { $1 })
-        var now: [(String, Json)] = [], out: [Track] = []
+        var now: [(String, Json)] = [], out: [Track] = [], whole: [String: String] = [:]
+        func keep(_ path: String, _ k: Json) { now.append((path, k)); out.append(Track(k["track"])); if let kind = k["kind"].str, !kind.isEmpty { whole[path] = kind } }
         for u in Local.files() {
             let v = try? u.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]), path = Local.kept(u)
             let stamp = "\(v?.fileSize ?? 0) \(Int(v?.contentModificationDate?.timeIntervalSince1970 ?? 0))"
-            if let k = was[path], k["stamp"].str == stamp { now.append((path, k)); out.append(Track(k["track"])); continue }
-            let s = await read(u, path)
-            now.append((path, obj(["stamp": stamp, "track": s])))
-            out.append(s)
+            if let k = was[path], k["stamp"].str == stamp, k["kind"].str != nil { keep(path, k); continue }
+            keep(path, obj(["stamp": stamp, "track": await read(u, path), "kind": await kind(u)]))
         }
+        Local.know(out, whole)
         let all = now
-        if all.count != was.count || all.contains(where: { was[$0.0] == nil }) { Store.save("own-music.json") { .object(.init(all.map(\.0), all.map(\.1))) } }
+        if all.count != was.count || all.contains(where: { was[$0.0]?["kind"].str == nil }) { Store.save("own-music.json") { .object(.init(all.map(\.0), all.map(\.1))) } }
         return out
+    }
+
+    /// What kind of lossless file it is ("" when it isn't one). Whether an M4A is one only shows inside.
+    private static func kind(_ u: URL) async -> String {
+        switch u.pathExtension.lowercased() {
+        case "flac": return "FLAC"
+        case "wav": return "WAV"
+        case "aif", "aiff": return "AIFF"
+        case "alac": return "ALAC"
+        case "m4a", "caf":
+            guard let all = try? await AVURLAsset(url: u).loadTracks(withMediaType: .audio), let f = try? await all.first?.load(.formatDescriptions).first else { return "" }
+            return CMFormatDescriptionGetMediaSubType(f) == kAudioFormatAppleLossless ? "ALAC" : ""
+        default: return ""
+        }
     }
 
     private static func read(_ u: URL, _ path: String) async -> Track {

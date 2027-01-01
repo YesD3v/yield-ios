@@ -212,6 +212,8 @@ enum Sheet: Identifiable {
         if new.sound != old.sound || new.sameLoudness != old.sameLoudness || new.loudnessLevel != old.loudnessLevel || new.pauseOnUnplug != old.pauseOnUnplug { deck.sound() }
         if new.audioQuality != old.audioQuality { Yt.quality = Quality(rawValue: new.audioQuality) ?? .high }
         if new.cacheLimitMb != old.cacheLimitMb { Cache.limit = Int64(new.cacheLimitMb) << 20 }
+        if new.proxyMode != old.proxyMode || new.proxy != old.proxy || new.proxyOnlyYoutube != old.proxyOnlyYoutube { Net.use(new.proxyMode, new.proxy, onlyYoutube: new.proxyOnlyYoutube) }
+        Local.wanted = new.lossless
         if new.collections != old.collections || new.libraryOrder != old.libraryOrder || new.offlineMode != old.offlineMode || new.pinned != old.pinned || new.language != old.language { shelves += 1 }
     }
 
@@ -227,6 +229,8 @@ enum Sheet: Identifiable {
         set = Settings(Store.load("settings.json"))
         Lang.shared.set(set.language)
         Net.offline = set.offlineMode
+        Net.use(set.proxyMode, set.proxy, onlyYoutube: set.proxyOnlyYoutube)
+        Local.wanted = set.lossless
         Ai.file = { Bundle.main.url(forResource: "ai-artists", withExtension: "json").flatMap { try? Data(contentsOf: $0) } }
         Ai.found = { DispatchQueue.main.async { MainActor.assumeIsolated { app.aiFound() } } }
         Ai.wants(set.taste)
@@ -247,6 +251,7 @@ enum Sheet: Identifiable {
             faces = photos
             news.open()
             ready = true
+            loads.wake()
             updates.open()
             // New picks once a day, with every start, or only when they're asked for.
             if set.taste.newPicks == "start" { buildHome(UInt64.random(in: 0 ... .max)) } else if home.shelves.isEmpty || !home.isToday && set.taste.newPicks == "daily" { buildHome() }
@@ -290,6 +295,7 @@ enum Sheet: Identifiable {
         if cutOff || !ready { return } // (what's kept isn't read yet: it's all asked for right after that)
         for s in stacks.values { if let o = s.last, o.error != nil { load(o) } }
         if tab == .explore { loadExplore() }
+        if searchLimited != nil { search(query, now: true) }
         if home.shelves.isEmpty { buildHome() }
         deck.missed()
     }
@@ -342,7 +348,10 @@ enum Sheet: Identifiable {
     /// With its cover, if that was looked up.
     private func own(_ t: Track) -> Track { t.image == nil ? Links.cover(t).map { t.with(image: $0) } ?? t : t }
     private func savePlaylists() { let all = playlists; Store.save("playlists.json") { all.json } }
-    private func saveImported() { let all = imported; Store.save("library-tracks.json") { all.json } }
+    private func saveImported() {
+        if !ready { return Store.log("library: not saved before it was read") } // (what's in memory isn't all of it yet)
+        let all = imported; Store.save("library-tracks.json") { all.json }
+    }
     /// Pages that show this are filled again.
     private func refresh(_ p: Place) { for s in stacks.values { for o in s where o.place == p { load(o) } } }
     private func who(_ t: Track) -> String { "\(squash(cleanTitle(t.title)))|\(squash(t.primaryArtist))" }
@@ -410,6 +419,27 @@ enum Sheet: Identifiable {
         change { $0.collections.removeAll { $0.id == id } }
         imported[id] = nil
         saveImported()
+    }
+
+    /// The songs and lists that are somebody's own, and what they heard: all of it at once.
+    struct Shelves { var liked: [Track], playlists: [Playlist], imported: [String: [Track]], heard: [Listen] }
+    var library: Shelves {
+        get { Shelves(liked: liked, playlists: playlists, imported: imported, heard: heard) }
+        set {
+            (liked, playlists, imported, heard) = (newValue.liked, newValue.playlists, newValue.imported, newValue.heard)
+            Store.save("liked.json") { newValue.liked.json }
+            savePlaylists()
+            saveImported()
+            Store.save("listening.json") { newValue.heard.json }
+        }
+    }
+    /// What was worked out from the library is worked out again.
+    func libraryIsNew() {
+        for s in stacks.values { for o in s { switch o.place { case .liked, .mine, .kept: load(o); default: break } } }
+        turned += 1
+        dropTurnedDown()
+        deck.shown()
+        buildHome(UInt64.random(in: 0 ... .max))
     }
 
     /// A library from another Yield goes in beside what's here.
@@ -549,7 +579,7 @@ enum Sheet: Identifiable {
     /// What plays without the internet: the downloads, and after them what's whole in the cache.
     func offlineSongs() -> [Track] { _ = loads.version; return Offline.songs() + Cache.songs().filter { !Offline.has($0.key) } }
     /// It plays without the internet.
-    func isHere(_ t: Track) -> Bool { t.localPath != nil || Offline.has(t.key) || Yt.known(t).map(Cache.has) == true }
+    func isHere(_ t: Track) -> Bool { t.localPath != nil || Local.better(t) != nil || Offline.has(t.key) || Yt.known(t).map(Cache.has) == true }
     /// A song that can't be had right now.
     func isAway(_ t: Track) -> Bool { cutOff && !isHere(t) }
 
@@ -633,7 +663,7 @@ enum Sheet: Identifiable {
                 if let id = await Ytm.findAlbum(album, artist.before(","))?.id { return try await Ytm.album(id) }
                 return Page(title: album, subtitle: artist, image: songs.lazy.compactMap(\.image).first, songs: songs) // not on YouTube Music: the songs you saved from it
             }
-        case .namedArtist(let name): fetch(o) { guard let id = await Ytm.findArtist(name)?.id else { throw other("YouTube Music doesn't have that artist") }; return try await Ytm.artist(id) }
+        case .namedArtist(let name): fetch(o) { guard let id = try await Ytm.theArtist(name)?.id else { throw other("YouTube Music doesn't have that artist") }; return try await Ytm.artist(id) }
         case .shelf, .setting: break
         }
         if let s = o.page?.songs.first { Yt.warm(s) }
@@ -662,9 +692,17 @@ enum Sheet: Identifiable {
                 if p.isArtist, p.allSongsId != nil { moreSongs(o, 100) } // (the page itself comes with five)
             case .failure(let e):
                 Store.log("page: \(said(e))")
-                if (o.page?.songs ?? []).isEmpty { o.error = (e as? Trouble)?.isDown == true ? t("No internet right now. Try again in a moment.") : said(e).some ?? t("Couldn't be loaded") }
+                if (o.page?.songs ?? []).isEmpty { o.error = Yield.why(e) }
             }
         }
+    }
+
+    /// Why a page isn't there, in words that help.
+    private static func why(_ e: Error) -> String {
+        guard let e = e as? Trouble else { return said(e).some ?? t("Couldn't be loaded") }
+        if e.limited { return t("YouTube limits how much your connection may ask right now. Try again in a few minutes, or without a VPN.") }
+        if e.isDown { return Net.proxied ? t("nothing came back through the proxy").capital : t("No internet right now. Try again in a moment.") }
+        return e.plain.map { t($0).capital } ?? t(said(e))
     }
 
     /// More of an artist's songs, added to the ones that are there.
@@ -902,6 +940,8 @@ enum Sheet: Identifiable {
     var shownSongs: [Track] { aiRound < 0 || searchAi || !set.taste.aiHide ? foundSongs : foundSongs.filter { !Ai.hides($0) } }
     var shownTiles: [Tile] { aiRound < 0 || searchAi || !set.taste.aiHide ? foundTiles : foundTiles.filter { !Ai.hides($0) } }
     private(set) var searchBusy = false
+    /// Why something is missing: YouTube limits how much is asked (true), or it didn't answer (false). nil: nothing is.
+    private(set) var searchLimited: Bool?
     /// The words that were looked for last, and the ones whose songs are here.
     @ObservationIgnored private var asked = ""
     @ObservationIgnored private var answered = ""
@@ -911,25 +951,28 @@ enum Sheet: Identifiable {
         query = q
         searchJob?.cancel()
         let want = q.trimmed
-        if want.isEmpty { foundSongs = []; foundTiles = []; searchBusy = false; asked = ""; answered = ""; return }
+        if want.isEmpty { foundSongs = []; foundTiles = []; searchBusy = false; searchLimited = nil; asked = ""; answered = ""; return }
         // A pasted link is opened instead.
         if Links.parse(want) != nil { searchBusy = false; return }
         // (Back at what it was, before anything else was asked for.)
-        if want == asked { searchBusy = answered != want; return }
+        // (Asked for again when a part of it wasn't answered.)
+        if want == asked, !(now && searchLimited != nil) { searchBusy = answered != want; return }
         searchBusy = true
+        searchLimited = nil
         searchJob = Task {
             if !now { try? await Task.sleep(for: .milliseconds(170)); if Task.isCancelled { return } }
             asked = want
             searchAi = false
-            async let songs = Task.detached { (try? await Ytm.searchSongs(want)) ?? [] }.value
-            async let tiles = Task.detached { () -> [Tile] in
-                async let a = Ytm.searchArtists(want), b = Ytm.searchAlbums(want), c = Ytm.searchPlaylists(want)
-                return await Array(a.prefix(6)) + Array(b.prefix(12)) + Array(c.prefix(12))
-            }.value
-            let s = await songs
+            async let songs = Task.detached { () -> Result<[Track], Error> in do { return .success(try await Ytm.searchSongs(want)) } catch { return .failure(error) } }.value
+            async let tiles = Task.detached { await Ytm.search(want) }.value
+            /// (Nothing answered: that's something else than nothing found.)
+            func silent(_ e: Error?) { if let e, asked == want { Store.log("search: \(said(e))"); searchLimited = searchLimited == true || (e as? Trouble)?.limited == true } }
+            let got = await songs, s = (try? got.get()) ?? []
+            if case .failure(let e) = got { silent(e) }
             if asked == want { foundSongs = s; answered = want; if query.trimmed == want { searchBusy = false }; for x in s.prefix(2) { Yt.warm(x) }; for x in s.prefix(12).reversed() { Ai.look(x, true) } }
             let i = await tiles
-            if asked == want { foundTiles = i }
+            silent(i.trouble)
+            if asked == want { foundTiles = i.tiles }
         }
     }
     /// What your library has for it.
@@ -948,6 +991,8 @@ enum Sheet: Identifiable {
 
     func bringIn(_ text: String) {
         guard let link = Links.parse(text) else { return tell(t("That isn't a link Yield knows")) }
+        // (A shared link can be what starts Yield. What's saved is read first: the new list goes in beside it, not over it.)
+        if !ready { later(0.1) { [self] in bringIn(text) }; return }
         let n = working(tf("Importing: {0}", t(link.describe))), o = Open(.at(text.trimmed))
         o.loading = true
         player = false
@@ -966,7 +1011,7 @@ enum Sheet: Identifiable {
                     done(tf("Added “{0}” to your library", c.name))
                     if set.importCheck { check(c.name, p.songs, quietly: true) }
                 } else if p.songs.count == 1, p.kept == nil { deck.list(p.songs, 0) }
-            case .failure(let e): o.error = said(e); fail(t("Couldn't open that link"), e)
+            case .failure(let e): o.error = Yield.why(e); fail(t("Couldn't open that link"), e)
             }
         }
     }

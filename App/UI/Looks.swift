@@ -86,13 +86,13 @@ struct AppearancePage: View {
                     if s.backdropMode != "color" { SlideRow("paintpalette", "Tint", "How strongly the cover's own colors tint it", s.backdropTint, 0...100, 1) { "\(Int($0))%" } set: { v in app.change { $0.backdropTint = v } } }
                     SlideRow("sun.max", "Brightness", "Darker is easier to read; brighter shows more of the cover", s.backdropBrightness, 0...100, 1) { "\(Int($0))%" } set: { v in app.change { $0.backdropBrightness = v } }
                     SwitchRow("circle.hexagongrid", "Motion", "The background drifts slowly, like it's alive", s.backdropMotion) { v in app.change { $0.backdropMotion = v } }.only(s.backdropMode != "color")
-                    SetRow("arrow.uturn.backward", t("Start over"), t("Put these back how they came")) { Pill(t("Reset"), high: 36, size: 13.5) { app.change { $0.backdropTint = 50; $0.backdropBrightness = 50; $0.backdropMotion = true } } }.only(s.backdropTint != 50 || s.backdropBrightness != 50 || !s.backdropMotion)
+                    SetRow("arrow.uturn.backward", t("Reset to default"), t("Restores the original settings of this section")) { Pill(t("Reset"), high: 36, size: 13.5) { app.change { $0.backdropTint = 50; $0.backdropBrightness = 50; $0.backdropMotion = true } } }.only(s.backdropTint != 50 || s.backdropBrightness != 50 || !s.backdropMotion)
                 }
             }
             Board {
                 ChoiceRow("sun.max", "Dark or light", "The player stays dark", s.lightMode, [("dark", "Dark"), ("light", "Light"), ("windows", "System")]) { v in app.change { $0.lightMode = v } }
                 ChoiceRow("waveform", "Visualizer on Home", "Moves with what plays, in your color", s.homeVisual, [("wave", "Waves"), ("bars", "Bars"), ("dots", "Dots")]) { v in app.change { $0.homeVisual = v } }
-                ChoiceRow("speaker.wave.2", "Next to the playing song", "In lists and in the queue", s.playingMark, [("wave", "Waveform"), ("bars", "Bars"), ("speaker", "Speaker")]) { v in app.change { $0.playingMark = v } }
+                ChoiceRow("speaker.wave.2", "Playing indicator", "In lists and in the queue", s.playingMark, [("wave", "Waveform"), ("bars", "Bars"), ("speaker", "Speaker")]) { v in app.change { $0.playingMark = v } }
                 SlideRow("photo", "Cover in the player", "How much of the room it takes", s.coverSize, 50...100, 5) { "\(Int($0))%" } set: { v in app.change { $0.coverSize = v } }
             }
             Board {
