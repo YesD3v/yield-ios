@@ -300,7 +300,7 @@ import UIKit
 
     /// Only for trying it out with a program on the same computer: my port, and the other one's.
     @ObservationIgnored var ports: (UInt16, UInt16)?
-    private func around() -> @Sendable () -> Nearby.Around { let p = ports, me = id; return { (p.map { Nearby.Around.here($0.0, $0.1) } ?? Nearby.Around.real(Nearby.SYNC)).attached(me) } }
+    private func around(_ port: UInt16, _ more: UInt16 = 0) -> @Sendable () -> Nearby.Around { let p = ports, me = id; return { (p.map { Nearby.Around.here($0.0 + more, $0.1 + more) } ?? Nearby.Around.real(port)).attached(me) } }
 
     func start() {
         let j = Store.load("devices.json")
@@ -322,7 +322,7 @@ import UIKit
     private func connect() {
         let peers = (devices + left).map { Wire.Peer(pair: $0.pair, at: $0.at) }
         if peers.isEmpty { wire?.stop(); wire = nil } else if let wire { wire.set(peers) }
-        else { wire = Wire(around(), peers) { e in DispatchQueue.main.async { MainActor.assumeIsolated { sync.happened(e) } } } }
+        else { wire = Wire(around(Nearby.SYNC), peers) { e in DispatchQueue.main.async { MainActor.assumeIsolated { sync.happened(e) } } } }
     }
     /// The network is another one.
     func lookAgain() { wire?.nudge() }
@@ -345,7 +345,7 @@ import UIKit
         page = true
         UIApplication.shared.isIdleTimerDisabled = true
         if id.isEmpty { id = Seal.text(Seal.random(12)); save() }
-        let k = Seal.random(32), n = number, me = Carry.me, a = around()()
+        let k = Seal.random(32), n = number, me = Carry.me, a = around(Nearby.ATTACH, 20)()
         guard a.isSomewhere else { step = .failed(t("This phone isn't in a Wi-Fi right now")); return }
         key = k
         let pack = obj(["attach": 1, "id": id, "name": me.name, "system": me.system, "key": Seal.text(k)]).data

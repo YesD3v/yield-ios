@@ -46,7 +46,22 @@ private enum Made {
     }
 }
 
-struct Files {
+/// (One after the other: they use the same folder.)
+@Suite(.serialized) struct Files {
+    @Test func aSongIsReadAfterItWasTidiedAway() throws {
+        try FileManager.default.createDirectory(at: Yt.incoming, withIntermediateDirectories: true)
+        let all = (0..<300_000).map { UInt8(truncatingIfNeeded: $0 / 7) }, song = SongFile("test", Int64(all.count), "webm", 20)
+        song.append(Data(all[..<100_000])); song.append(Data(all[100_000...]))
+        #expect(song.complete)
+        song.drop()
+        #expect(!FileManager.default.fileExists(atPath: song.file.path))
+        let b = try Bytes(.coming(song)), to = FileManager.default.temporaryDirectory.appendingPathComponent("tidied-\(UInt32.random(in: 0 ... .max))")
+        #expect(try b.take(all.count) == all)
+        try song.copy(to: to)
+        #expect(try Data(contentsOf: to) == Data(all))
+        try FileManager.default.removeItem(at: to)
+    }
+
     private func all(_ u: Unpacker) throws -> [Packet] { var out: [Packet] = []; while let p = try u.next() { out.append(p) }; return out }
 
     @Test(arguments: [true, false]) func webm(cues: Bool) throws {
@@ -186,19 +201,5 @@ struct Sound_ {
         let o = Samples(4)
         r.look(o.p, 4, 480)
         #expect((0..<4).map { o[$0] } == [476, 477, 478, 479])
-    }
-
-    @Test func aSongIsReadAfterItWasTidiedAway() throws {
-        try FileManager.default.createDirectory(at: Yt.incoming, withIntermediateDirectories: true)
-        let all = (0..<300_000).map { UInt8(truncatingIfNeeded: $0 / 7) }, song = SongFile("test", Int64(all.count), "webm", 20)
-        song.append(Data(all[..<100_000])); song.append(Data(all[100_000...]))
-        #expect(song.complete)
-        song.drop()
-        #expect(!FileManager.default.fileExists(atPath: song.file.path))
-        let b = try Bytes(.coming(song)), to = FileManager.default.temporaryDirectory.appendingPathComponent("tidied-\(UInt32.random(in: 0 ... .max))")
-        #expect(try b.take(all.count) == all)
-        try song.copy(to: to)
-        #expect(try Data(contentsOf: to) == Data(all))
-        try FileManager.default.removeItem(at: to)
     }
 }

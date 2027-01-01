@@ -18,8 +18,9 @@ private func push(_ n: Int32, _ b: UnsafeRawPointer, _ many: Int, _ how: Int32) 
 /// such a call. So it knocks at every address of the network, one after the other. Whoever waits there answers it like any other call.
 enum Nearby {
     static let PORT: UInt16 = 48317
-    /// Where devices that are attached to each other meet, and where that's asked for (`Wire`).
-    static let SYNC: UInt16 = 48318
+    /// Where devices that are attached to each other meet (`Wire`), and where they get to know each other first. (Two ports, so a third one can be
+    /// added while the first two are connected.)
+    static let SYNC: UInt16 = 48318, ATTACH: UInt16 = 48319
     /// The largest package that's taken, and the largest piece of one. What's said before anything is agreed on is short.
     static let MOST = 64 << 20
     private static let PIECE = 64 << 10, SHORT = 4 << 10
