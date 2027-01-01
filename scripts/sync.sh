@@ -9,7 +9,7 @@ import json,sys
 a=sys.argv[1]
 l=lambda f: json.load(open(a+"/"+f))
 s=l("settings.json"); liked=l("liked.json")
-print(len(liked),"liked, first",[x["Title"] for x in liked[:2]],"|",{p["Name"]:len(p["Tracks"]) for p in l("playlists.json")},"|",len(l("listening.json")),"plays |",s["Look"],s.get("PlayLook"),s["Taste"].get("UseSkips"),"|",len(s["SavedCollections"]),"saved")' "$A"; }
+print(len(liked),"liked, first",[x["Title"] for x in liked[:2]],"|",{p["Name"]:len(p["Tracks"]) for p in l("playlists.json")},"|",len(l("listening.json")),"plays |",s["Look"],s.get("PlayLook"),(s.get("Taste") or {}).get("UseSkips"),"|",len(s.get("SavedCollections") or []),"saved")' "$A"; }
 
 run looks "nearsync:48901,48902;symbols:laptopcomputer.and.iphone,desktopcomputer,iphone,minus.circle;sync:x;page:;wait:1;shot:settings;page:sync;sync:x;wait:2;shot:sync;sync:asked;wait:1;shot:asked;tab:home;sync:x;wait:3;shot:home;list:0;wait:2;player:0;wait:2;shot:player;sync:open;wait:2;shot:remote;tall;wait:2;shot:remote-tall;close;set:Look=halftone;player:0;wait:2;shot:halftone;sync:open;wait:2;tall;wait:2;shot:halftone-remote;close;set:PlayLook=plain;player:0;wait:2;shot:halftone-plain;set:Look=glass;set:PlayLook=circle;wait:2;shot:glass-circle;close;set:PlayLook=auto;page:appearance;wait:1;scroll:900;wait:1;shot:appearance" 120
 
