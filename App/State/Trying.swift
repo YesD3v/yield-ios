@@ -94,6 +94,26 @@ import SwiftUI
         case "skip": deck.skip(byHand: true)
         case "repeat": for _ in 0..<3 where deck.repeats != .one { deck.cycleRepeat() }
         case "say": app.done(v)
+        // Everything taken along: "near:48441,48442" for a program on the same computer, "carry:send", "carry:until=asked", "carry:yes" ...
+        case "near": let p = v.cut(",").compactMap { UInt16($0) }; if p.count == 2 { carry.ports = (p[0], p[1]) }
+        case "carry":
+            switch v {
+            case "send": carry.send()
+            case "receive": carry.receive()
+            case "pick": carry.pickFirst()
+            case "yes": carry.answer(true)
+            case "no": carry.answer(false)
+            case "lost": carry.pretend(.failed(t("The other device went away")))
+            default: if v.hasPrefix("until=") { for _ in 0..<600 { if carry.said.hasPrefix(v.after("=")) || carry.said.hasPrefix("failed") { break }; try? await Task.sleep(for: .milliseconds(50)) } }
+            }
+            print("yield: carry \(carry.said)")
+        // YouTube asked through a proxy: "proxy:http://me:secret@127.0.0.1:8899".
+        case "proxy":
+            app.change { $0.proxyMode = v.isEmpty ? "system" : "own"; $0.proxy = v }
+            do { print("yield: proxy answered in \(try await Net.alive()) ms") } catch { print("yield: proxy: \((error as? Trouble)?.description ?? error.localizedDescription)") }
+        // Plays a file of one's own, by a part of its name.
+        case "own": if let s = app.locals.first(where: { $0.title.contains(v) }) { deck.list([s], 0) } else { print("yield: nothing called \(v) in \(app.locals.map(\.title))") }
+        case "rescan": app.findLocals(); try? await Task.sleep(for: .seconds(1.5)); print("yield: own files \(app.locals.map { "\($0.title): \(Local.lossless($0) ?? "-")" }), lossless \(Local.losslessCount)")
         case "symbols": for n in v.cut(",") where UIImage(systemName: n) == nil { print("yield: no symbol \(n)") }
         case "work": _ = app.working(v)
         case "fail": app.fail(v)

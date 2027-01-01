@@ -135,8 +135,10 @@ import UIKit
     func stop() { ended(); number += 1; step = .rest }
     private func ended() { talk?.stop(); talk = nil }
 
+    /// Only for trying it out with a program on the same computer: my port, and the other one's.
+    @ObservationIgnored var ports: (UInt16, UInt16)?
     private func around() -> Nearby.Around? {
-        let a = Nearby.Around.real()
+        let a = ports.map { Nearby.Around.here($0.0, $0.1) } ?? Nearby.Around.real()
         if !a.isSomewhere { step = .failed(t("This phone isn't in a Wi-Fi right now")) }
         return a.isSomewhere ? a : nil
     }
@@ -206,6 +208,26 @@ import UIKit
         }) { [self] r in if let o = try? r.get() { step = .opened(o) } else { step = .failed(t("That file isn't Yield's data")) } }
     }
 
-    /// For test pictures.
+    #if DEBUG
+    /// Where it stands, in a word and a few numbers (for Trying).
+    var said: String {
+        func n(_ all: [Pack.Count]) -> String { all.map { "\($0.name) \($0.n)" }.joined(separator: ", ") }
+        switch step {
+        case .rest: return "rest"
+        case .looking(let all): return all.isEmpty ? "looking" : "found \(all.map(\.who.name))"
+        case .picked: return "picked"
+        case .met(_, let x): return "met \(x)"
+        case .sending: return "sending"
+        case .sent(let w): return "sent to \(w.name)"
+        case .waiting: return "waiting"
+        case .asked(let w, let x, let all): return "asked by \(w.name) \(x): \(n(all))"
+        case .getting: return "getting"
+        case .opened(let o): return "opened \(n(o.what))"
+        case .here(let all): return "here: \(n(all))"
+        case .failed(let why): return "failed: \(why)"
+        }
+    }
     func pretend(_ s: Step) { step = s }
+    func pickFirst() { if case .looking(let all) = step, let d = all.first { pick(d) } }
+    #endif
 }

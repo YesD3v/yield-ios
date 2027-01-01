@@ -19,7 +19,13 @@ final class Seal {
         defer { count += 1 }
         return try AES.GCM.Nonce(data: Data(count: 4) + withUnsafeBytes(of: count.bigEndian) { Data($0) })
     }
-    func close(_ plain: Data) throws -> Data { let b = try AES.GCM.seal(plain, using: key, nonce: nonce()); return b.ciphertext + b.tag }
+    func close(_ plain: Data) throws -> Data {
+        let b = try AES.GCM.seal(plain, using: key, nonce: nonce())
+        var out = Data(capacity: plain.count + 16) // (a piece of its own: what comes out of there counts from the middle of something larger)
+        out.append(b.ciphertext)
+        out.append(b.tag)
+        return out
+    }
     /// Fails if anything about it was changed, or if it isn't the next one.
     func open(_ sealed: Data) throws -> Data {
         guard sealed.count >= 16 else { throw other("too short") }

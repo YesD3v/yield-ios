@@ -203,7 +203,7 @@ enum Ytm {
     private static func searchTiles(_ query: String, _ filter: String, _ kind: TileKind, _ most: Int) async -> [Tile] { (try? await askTiles(query, filter, kind, most)) ?? [] }
     /// Everything but songs, for the search page: and what kept a part of it from coming, if something did.
     static func search(_ query: String) async -> (tiles: [Tile], trouble: Error?) {
-        func ask(_ f: String, _ k: TileKind, _ n: Int) async -> Result<[Tile], Error> { do { return .success(try await askTiles(query, f, k, n)) } catch { return .failure(error) } }
+        @Sendable func ask(_ f: String, _ k: TileKind, _ n: Int) async -> Result<[Tile], Error> { do { return .success(try await askTiles(query, f, k, n)) } catch { return .failure(error) } }
         async let a = ask(ARTISTS, .artist, 6), b = ask(ALBUMS, .album, 12), c = ask(FEATURED, .playlist, 10), d = ask(COMMUNITY, .playlist, 16)
         let all = await [a, b, c, d], got = all.map { (try? $0.get()) ?? [] }
         let why = all.compactMap { r -> Error? in if case .failure(let e) = r { return e }; return nil }

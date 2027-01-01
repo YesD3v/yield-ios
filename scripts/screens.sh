@@ -8,5 +8,5 @@ set -uo pipefail
 APP="$1"; mkdir -p "$2"; OUT="$(cd "$2" && pwd)"; . "$(dirname "$0")/phone.sh"
 UDID=$(pick); [ -n "$UDID" ] || { echo "no iPhone simulator"; exit 1; }
 boot; put "$APP" || exit 1; seed; START="$(mktemp)"
-if [ -n "${3:-}" ]; then n=0; for one in "${@:3}"; do n=$((n + 1)); run "try$n" "$one"; done; else while IFS='|' read -r name what <&3; do [ -n "$what" ] && run "$name" "$what"; done 3< "$HERE/show.txt"; fi
+if [ "${3:-}" = carry ]; then . "$HERE/carry.sh"; elif [ -n "${3:-}" ]; then n=0; for one in "${@:3}"; do n=$((n + 1)); run "try$n" "$one"; done; else while IFS='|' read -r name what <&3; do [ -n "$what" ] && run "$name" "$what"; done 3< "$HERE/show.txt"; fi
 crashes "$START"; ls "$OUT"
