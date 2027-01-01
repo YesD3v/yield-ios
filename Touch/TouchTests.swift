@@ -73,6 +73,61 @@ private enum Hurry {
         shot("scrolled")
     }
 
+    /// The button for other devices, on Home and in the player: it opens the list, and what's picked there is what the whole app shows.
+    func testTheDevicesButton() {
+        start("nearsync:48901,48902;tab:home;sync:x;wait:1")
+        let b = y.buttons["devices"]
+        XCTAssertTrue(b.waitForExistence(timeout: 60), "the button is on Home")
+        sleep(2)
+        b.tap()
+        let pc = y.buttons["control Gaming PC"]
+        XCTAssertTrue(pc.waitForExistence(timeout: 6), "a tap opens the list")
+        sleep(1)
+        shot("list")
+        pc.tap()
+        sleep(3)
+        shot("home-controls")
+        XCTAssertTrue(thing("mini").label.contains("Gaming PC"), "the small player says whose it is: \(thing("mini").label)")
+        thing("mini").tap()
+        XCTAssertTrue(thing("player").waitForExistence(timeout: 6))
+        sleep(2)
+        shot("player-controls")
+        y.buttons["player devices"].tap()
+        let own = y.buttons["control This phone"]
+        XCTAssertTrue(own.waitForExistence(timeout: 6), "and the one in the player does, too")
+        sleep(1)
+        shot("player-list")
+        own.tap()
+        sleep(3)
+        shot("player-own")
+    }
+    /// The player on the whole screen: it opens next to the lyrics' other buttons, lies down and stands up, and closes again.
+    func testTheWholeScreen() {
+        start("list:0;wait:2;player:1;wait:1")
+        let full = y.buttons["Full screen"]
+        XCTAssertTrue(full.waitForExistence(timeout: 60), "the button is over the lyrics")
+        sleep(1)
+        if !full.isHittable { y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(1) }
+        full.tap()
+        XCTAssertTrue(thing("full player").waitForExistence(timeout: 6), "it opens")
+        sleep(2)
+        shot("full")
+        let turn = y.buttons["Turn"]
+        if !turn.isHittable { y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap(); sleep(1) }
+        turn.tap()
+        sleep(3)
+        shot("full-wide")
+        XCTAssertGreaterThan(y.windows.firstMatch.frame.width, y.windows.firstMatch.frame.height, "it lies down")
+        sleep(5)
+        shot("full-wide-quiet")
+        let close = y.buttons["Close"].firstMatch
+        if !close.isHittable { y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap(); sleep(1) }
+        close.tap()
+        sleep(2)
+        shot("full-closed")
+        XCTAssertLessThan(y.windows.firstMatch.frame.width, y.windows.firstMatch.frame.height, "and stands again")
+    }
+
     /// A list is scrolled with the finger on its songs and none of them plays; tapped, one does. From the side it goes back.
     func testListsScroll() {
         start("mine:Late nights;wait:1")
