@@ -70,12 +70,16 @@ import SwiftUI
         case "tab": app.player = false; app.sheet = nil; for k in MainTab.allCases { app.stacks[k] = [] }; if let to = MainTab(rawValue: v), to != app.tab { app.pick(to) }
         case "player": app.playerShows = Int(v) ?? 0; app.player = true
         case "close": app.player = false; app.sheet = nil
+        // The player on the whole screen: "full:", "full:wide" on its side, "full:off".
+        case "full": app.player = v != "off"; try? await Task.sleep(for: .seconds(1)); app.full = v != "off"; if v == "wide" { try? await Task.sleep(for: .seconds(1)); Turn.to(.landscapeRight) }
         case "sheet":
             switch v {
             case "sound": app.sheet = .sound
             case "words": app.sheet = .words
             case "list": app.edit(nil)
             case "sections": app.sheet = .sections
+            case "buttons": app.sheet = .buttons
+            case "devices": app.sheet = .devices
             case "theme": app.sheet = .theme(ColorTheme.all[4])
             case "update": updates.pretend(); app.sheet = .update
             case "credits": if let s = deck.current { app.sheet = .credits(s) }
@@ -107,13 +111,14 @@ import SwiftUI
             default: if v.hasPrefix("until=") { for _ in 0..<600 { if carry.said.hasPrefix(v.after("=")) || carry.said.hasPrefix("failed") { break }; try? await Task.sleep(for: .milliseconds(50)) } }
             }
             print("yield: carry \(carry.said)")
-        // Devices that sync: "nearsync:48601,48602" for a program on the same computer, "sync:x|open|asked" pretends for pictures, "sync:look|pick|yes",
+        // Devices that sync: "nearsync:48601,48602" for a program on the same computer, "sync:x|drive|asked" pretends for pictures, "sync:look|pick|yes",
         // "sync:until=up 1", "sync:look=on", "sync:do=next", "sync:tell".
         case "nearsync": let p = v.cut(",").compactMap { UInt16($0) }; if p.count == 2 { sync.ports = (p[0], p[1]) }
         case "sync":
             let d = sync.devices.first?.called ?? ""
             switch v {
-            case "x", "open", "asked": sync.pretend(v)
+            case "x", "drive", "asked": sync.pretend(v)
+            case "press": sync.press()
             case "look": sync.look()
             case "pick": sync.pickFirst()
             case "yes": sync.answer(true)

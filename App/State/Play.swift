@@ -66,7 +66,8 @@ struct SongPref {
     private(set) var jumps = 0
 
     private var prefs: [String: SongPref] = [:]
-    var pref: SongPref? { current.flatMap { prefs[$0.key] } }
+    var pref: SongPref? { pref(of: current) }
+    func pref(of t: Track?) -> SongPref? { t.flatMap { prefs[$0.key] } }
     @ObservationIgnored private let engine = Engine.shared
 
     init() {
@@ -164,7 +165,7 @@ struct SongPref {
         busy = engine.busy
         songSound()
         version += 1
-        verses.load(t, t.duration)
+        if !stage.isFar { verses.load(t, t.duration) }
         saveSoon()
         next()
         if endsHere { findMore() }
@@ -376,11 +377,11 @@ struct SongPref {
         let n = app.working(tf("Starting a radio from “{0}”", s.title)), rules = app.set.taste
         app.work({ let id = try await Yt.videoId(s); return [s] + (try await Ytm.radio(id, nil, 100).filter { $0.youtubeId != id && rules.allows($0) }) }) { [self] r in
             app.drop(n)
-            switch r { case .success(let l): list(l, 0, picked: true); case .failure(let e): app.fail(t("Couldn't start the radio"), e) }
+            switch r { case .success(let l): stage.list(l, 0, picked: true); case .failure(let e): app.fail(t("Couldn't start the radio"), e) }
         }
     }
     func artistMix(_ r: RadioSeed) {
-        app.work({ try await Ytm.radio(r.video, r.list, 100) }) { [self] g in switch g { case .success(let l): list(l, 0, picked: true); case .failure(let e): app.fail(t("Couldn't start the radio"), e) } }
+        app.work({ try await Ytm.radio(r.video, r.list, 100) }) { g in switch g { case .success(let l): stage.list(l, 0, picked: true); case .failure(let e): app.fail(t("Couldn't start the radio"), e) } }
     }
 
     // MARK: - what the player says
@@ -394,7 +395,7 @@ struct SongPref {
 
     private func learned(_ seconds: Double) {
         if seconds > 1 { length = seconds }
-        if let c = current { verses.load(c, seconds) }
+        if let c = current, !stage.isFar { verses.load(c, seconds) }
         shown()
     }
 
@@ -479,8 +480,9 @@ struct SongPref {
     }
     func own(sound on: Bool) { let now = app.set.sound; pref { $0.sound = on ? now : nil }; sound() }
 
-    func pref(_ f: (inout SongPref) -> Void) {
-        guard let c = current else { return }
+    func pref(_ f: (inout SongPref) -> Void) { pref(of: current, f) }
+    func pref(of t: Track?, _ f: (inout SongPref) -> Void) {
+        guard let c = t else { return }
         var new = prefs[c.key] ?? SongPref(title: c.title, artist: c.artist)
         f(&new)
         prefs[c.key] = new.isEmpty ? nil : new
@@ -557,7 +559,7 @@ struct SongPref {
         current = c
         dropTurnedDown(Not.rules)
         version += 1
-        verses.load(c, c.duration)
+        if !stage.isFar { verses.load(c, c.duration) }
         Yt.warm(c, whole: true) // so pressing play starts at once
         shown()
     }
@@ -663,16 +665,18 @@ struct SongPref {
             }
         }
     }
-    func missed() { if down, let c = deck.current { load(c, deck.length) } }
+    func missed() { if down, let c = stage.current { load(c, stage.length) } }
+    /// Nothing is on.
+    func forget() { job?.cancel(); of = ""; all = []; pick = 0; translated = []; busy = false; down = false }
 
     /// Which of the lyrics found show: this song's own choice, else the place Settings says to look first.
-    private func choose() { let want = deck.pref?.from ?? app.set.lyricsFirst; pick = all.firstIndex { $0.source == want } ?? 0 }
-    func choose(_ at: Int) { pick = at; let from = all[safe: at]?.source; deck.pref { $0.from = from }; translate() }
+    private func choose() { let want = deck.pref(of: stage.current)?.from ?? app.set.lyricsFirst; pick = all.firstIndex { $0.source == want } ?? 0 }
+    func choose(_ at: Int) { pick = at; let from = all[safe: at]?.source; deck.pref(of: stage.current) { $0.from = from }; translate() }
 
-    var shift: Double { Double(deck.pref?.shift ?? 0) / 1000 }
+    var shift: Double { Double(deck.pref(of: stage.current)?.shift ?? 0) / 1000 }
     /// Where the lyrics are at that moment: where the song is, or where the finger holds it.
-    func clock(_ date: Date) -> Double { (app.scrub ?? deck.position(at: date)) - shift }
-    func shift(_ by: Double) { deck.pref { $0.shift = by == 0 ? 0 : $0.shift + Int((by * 1000).rounded()) } }
+    func clock(_ date: Date) -> Double { (app.scrub ?? stage.position(at: date)) - shift }
+    func shift(_ by: Double) { deck.pref(of: stage.current) { $0.shift = by == 0 ? 0 : $0.shift + Int((by * 1000).rounded()) } }
 
     /// `asked`: somebody just switched it on, so they're told when there's nothing to translate.
     func translate(asked: Bool = false) {

@@ -7,18 +7,20 @@ import SwiftUI
 /// As tall as a sheet gets while it's still made of glass.
 private let TALL = PresentationDetent.fraction(0.92)
 
-/// Everything that slides up from the lower edge. `inPlayer`: over the player, which has its own place for them.
+/// Everything that slides up from the lower edge. `over`: what it lies on, the pages (0), the player (1) or the player on the whole screen (2).
 struct Sheets: ViewModifier {
-    let inPlayer: Bool
+    let over: Int
     func body(content: Content) -> some View {
-        content.sheet(item: Binding(get: { app.player == inPlayer ? app.sheet : nil }, set: { if app.player == inPlayer { app.sheet = $0 } })) { s in
+        let here = over == (app.full ? 2 : app.player ? 1 : 0), inPlayer = over > 0
+        content.sheet(item: Binding(get: { here ? app.sheet : nil }, set: { if here { app.sheet = $0 } })) { s in
             Group {
                 switch s {
                 case .words: Drawer(t("Lyrics")) { LyricsRows() }.presentationDetents([.medium, TALL])
                 case .sound: SoundSheet().presentationDetents([.medium, TALL])
                 case .update: UpdateSheet().presentationDetents([.fraction(0.86)])
                 case .review: ReviewSheet().presentationDetents([TALL])
-                case .remote(let d): RemoteSheet(called: d).presentationDetents([.medium, TALL])
+                case .devices: DevicesSheet().presentationDetents([.medium, TALL])
+                case .buttons: ButtonsSheet().presentationDetents([.medium, TALL])
                 case .sections: SectionsSheet().presentationDetents([.height(480)])
                 case .credits(let s): Drawer(t("Credits")) { Credits(song: s) }.presentationDetents([.medium, TALL])
                 case .editor(let e): EditorSheet(e: e).presentationDetents([.fraction(0.76)])
@@ -80,6 +82,39 @@ private struct SectionsSheet: View {
             .environment(\.editMode, .constant(.active)).scrollContentBackground(.hidden).contentMargins(.top, 4, for: .scrollContent).toolbarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .principal) { Text(t("Edit sections")).font(type(16.5, 700)) }; ToolbarItem(placement: .confirmationAction) { Button { app.sheet = nil } label: { Image(systemName: "checkmark") }.accessibilityLabel(t("Done")) } }
         }
+    }
+}
+
+// MARK: - the player's buttons
+
+/// What each of them looks like, and what it's called.
+let PLAYER_BUTTONS: [String: (icon: String, name: String)] = [
+    "lyrics": ("quote.bubble", "Lyrics"), "sound": ("slider.horizontal.3", "Speed and effects"), "speakers": ("airplayaudio", "Speakers and headphones"), "devices": ("desktopcomputer", "Devices"), "sleep": ("moon", "Sleep timer"), "queue": ("list.bullet", "Queue"),
+    "full": ("arrow.up.left.and.arrow.down.right", "Full screen"), "playlist": ("text.badge.plus", "Add to playlist"), "radio": ("dot.radiowaves.left.and.right", "Start radio"), "download": ("arrow.down.circle", "Download"), "share": ("square.and.arrow.up", "Share"),
+]
+/// The ones in the bar can be held to move them; a tap puts one in, or takes it out.
+private struct ButtonsSheet: View {
+    @Environment(\.look) private var p
+    var body: some View {
+        let on = app.set.playerButtons, off = Settings.BUTTONS.filter { !on.contains($0) }
+        NavigationStack {
+            List {
+                Section { ForEach(on, id: \.self) { k in row(k, true) }.onMove { a, b in app.change { $0.playerButtons.move(fromOffsets: a, toOffset: b) } } } header: { head("In the player") }
+                if !off.isEmpty { Section { ForEach(off, id: \.self) { k in row(k, false).moveDisabled(true) } } header: { head("More buttons") } }
+            }
+            .environment(\.editMode, .constant(.active)).scrollContentBackground(.hidden).contentMargins(.top, 4, for: .scrollContent).toolbarTitleDisplayMode(.inline).animation(.smooth(duration: 0.3), value: on)
+            .toolbar { ToolbarItem(placement: .principal) { Text(t("Buttons in the player")).font(type(16.5, 700)) }; ToolbarItem(placement: .confirmationAction) { Button { app.sheet = nil } label: { Image(systemName: "checkmark") }.accessibilityLabel(t("Done")) } }
+        }
+    }
+    private func head(_ s: String) -> some View { Text(t(s)).font(type(14, 700)).foregroundStyle(p.subtle).textCase(nil) }
+    private func row(_ k: String, _ on: Bool) -> some View {
+        let b = PLAYER_BUTTONS[k] ?? ("questionmark", k)
+        return Button {
+            if on { app.change { $0.playerButtons.removeAll { $0 == k } } }
+            else if app.set.playerButtons.count >= Settings.MOST_BUTTONS { app.tell(tf("{0} buttons fit at most. Take one out first", Settings.MOST_BUTTONS)) }
+            else { app.change { $0.playerButtons.append(k) } }
+        } label: { HStack(spacing: 14) { Check(on: on); Image(systemName: b.icon).font(.system(size: 18, weight: .medium)).foregroundStyle(p.accent).frame(width: 28); Text(t(b.name)).font(type(17, 600)).foregroundStyle(p.text); Spacer() }.contentShape(.rect) }
+            .buttonStyle(.plain).listRowBackground(Color.clear).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

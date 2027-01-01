@@ -54,6 +54,10 @@ import UIKit
     private(set) var up = Set<String>()
     /// What's on there.
     private(set) var there: [String: Now] = [:]
+    /// The device that's controlled from here: the whole app shows what's on there, and what's tapped happens there (`Stage`).
+    private(set) var driving: String?
+    /// Goes up whenever that one is somewhere else in its song.
+    private(set) var jumps = 0
     private(set) var step = Step.rest
     private(set) var near: [Nearby.Device] = []
     /// Somebody removed very much at once: that's asked about first. (By whom, and what.)
@@ -77,7 +81,7 @@ import UIKit
     // MARK: - everything by its name
 
     private static let VISUAL = ["Look", "LookColorMode", "LookColor", "LightMode", "BackdropTint", "BackdropBrightness", "BackdropMode", "BackdropColor1", "BackdropColor2", "BackdropMotion", "HomeVisual", "PlayingMark", "ThemeId", "OwnThemes", "PhoneCover", "PlayLook",
-        "MixDots", "MixDynamic", "MixNames", "ListDots", "ListDynamic", "ListNames", "GenreDots", "GenreIcons", "GenreNames", "GenreDynamic", "ServiceCorner"]
+        "MixDots", "MixDynamic", "MixNames", "ListDots", "ListDynamic", "ListNames", "GenreDots", "GenreIcons", "GenreNames", "GenreDynamic", "ServiceCorner", "PhoneButtons"]
     private static func mark(_ s: String) -> Int64 { s.utf8.reduce(Int64(7)) { $0 &* 31 &+ Int64($1) } | 1 }
     private static func look(_ s: Settings) -> [(String, Json)] {
         let all = s.json
@@ -334,12 +338,58 @@ import UIKit
         if !now { return rests() }
         if wire?.isBroken == true { stop() }
         if wire == nil { connect() } else { wire?.nudge() }
+        if let d = driving, !up.contains(d) { waitFor(d) }
     }
     /// The app is out of sight.
     @ObservationIgnored private var behind = false
     private func rests() { if behind, !deck.playing, !deck.busy { stop() } }
     private func stop() { wire?.stop(); wire = nil; for n in ups.keys { gone(n) } }
-    private func gone(_ name: String) { ups[name] = nil; up.remove(name); there[name] = nil }
+    private func gone(_ name: String) { ups[name] = nil; up.remove(name); if name == driving { waitFor(name) } else { there[name] = nil } }
+
+    // MARK: - the whole app as a remote
+
+    var driven: Device? { driving.flatMap { d in devices.first { $0.called == d } } }
+    /// Whether what's tapped gets there right now.
+    var reaches: Bool { driving.map { up.contains($0) } ?? false }
+
+    /// From now on that device is controlled, or this phone plays for itself again.
+    func drive(_ d: String?) {
+        if d == driving { return }
+        if d != nil { deck.pause() }
+        driving = d
+        if let n = driven?.name { app.done(tf("You're controlling {0}", n)) } else { app.tell(t("Back on this phone")) }
+        stage.turned()
+    }
+    /// The button for it: a list of who can be controlled, this phone first. Without any device it says how to get one.
+    func press() {
+        if devices.contains(where: { $0.remote.on }) { app.sheet = .devices } else { app.offer(t("No device is connected. Sync one in Settings, Device Sync")) { app.go(.setting("sync"), name: t("Device Sync")) } }
+    }
+    /// It may only be gone for a moment: until then the app stays with it.
+    private func waitFor(_ name: String) {
+        Task {
+            try? await Task.sleep(for: .seconds(8))
+            if driving != name || up.contains(name) || behind { return }
+            let n = driven?.name ?? ""
+            driving = nil
+            there[name] = nil
+            stage.turned()
+            app.tell(tf("{0} can't be reached", n))
+        }
+    }
+    /// Nobody may control it any more, or it isn't attached.
+    private func stopDriving(_ name: String) { there[name] = nil; if driving == name { driving = nil; stage.turned() } }
+
+    /// A song the way another device can use it: without the file that's only here, and with its cover.
+    func taken(_ s: Track) -> Json { s.json.with(obj(["LocalPath": nil, "ImageUrl": Links.cover(s).flatMap { $0.hasPrefix("http") ? $0 : nil }])) }
+    func add(_ songs: [Track], to: String, next: Bool) {
+        if songs.isEmpty { return }
+        guess(to) { n in
+            let new = songs.enumerated().map { Next(song: $1, queued: true, at: $0) }
+            n.queue = Array((next ? new + n.queue : n.queue.filter(\.queued) + new + n.queue.filter { !$0.queued }).prefix(60))
+        }
+        order(to, "add", obj(["songs": Json.array(songs.prefix(3000).map(taken)), "next": next]))
+        app.done(tf("Added to the queue on {0}", devices.first { $0.called == to }?.name ?? ""))
+    }
 
     /// The page is closed: nobody is looked for any more.
     func rest() { talks.forEach { $0.stop() }; talks = []; number += 1; near = []; step = .rest }
@@ -403,7 +453,7 @@ import UIKit
     func letGo(_ called: String, tell: Bool = true) {
         guard let i = devices.firstIndex(where: { $0.called == called }) else { return }
         let d = devices.remove(at: i), told = tell && say(called, obj(["bye": true]))
-        there[called] = nil
+        stopDriving(called)
         if tell, !told { left = Array((left + [d]).suffix(8)) }
         if !tell { app.tell(tf("{0} doesn't sync any more", d.name)) }
         if devices.isEmpty { ledger = Ledger(); held = nil }
@@ -414,6 +464,7 @@ import UIKit
     func turn(_ called: String, _ what: WritableKeyPath<Device, Switch>, _ on: Bool) {
         guard let i = devices.firstIndex(where: { $0.called == called }) else { return }
         devices[i][keyPath: what] = Switch(on, Ledger.now)
+        if !devices[i].remote.on { stopDriving(called) }
         // (Whoever turns it on shows the others how it's done, as long as nothing was changed since they know each other.)
         if what == \Device.look, on { ledger.weigh(3) { $0.hasPrefix("look/") } }
         save()
@@ -466,7 +517,7 @@ import UIKit
         } else if let s = j["switch"].there {
             let was = devices[i]
             devices[i].take(switches: s)
-            if was.library.on != devices[i].library.on || was.remote.on != devices[i].remote.on || was.look.on != devices[i].look.on { if !devices[i].remote.on { there[name] = nil }; save(); hello(name) }
+            if was.library.on != devices[i].library.on || was.remote.on != devices[i].remote.on || was.look.on != devices[i].look.on { if !devices[i].remote.on { stopDriving(name) }; save(); hello(name) }
         } else if let c = j["changes"].there {
             let g = c["group"].str == "look" ? 1 : 0, d = devices[i]
             if !d.on(g) { return }
@@ -476,8 +527,8 @@ import UIKit
             if let n = devices.firstIndex(where: { $0.called == name }) { devices[n].got[g] = c["upto"].long ?? devices[n].got[g] }
             save(); push()
         } else if !j["plays"].isNull { if devices[i].library.on { take(plays: j["plays"], name) } }
-        else if let n = j["now"].there { if devices[i].remote.on { there[name] = Sync.read(n) } }
-        else if !j["at"].isNull { there[name]?.at = j["at"].num ?? 0; there[name]?.playing = j["playing"].bool ?? false; there[name]?.since = Date() }
+        else if let n = j["now"].there { if devices[i].remote.on { there[name] = Sync.read(n); if name == driving { jumps += 1; stage.turned() } } }
+        else if !j["at"].isNull { there[name]?.at = j["at"].num ?? 0; there[name]?.playing = j["playing"].bool ?? false; there[name]?.since = Date(); if name == driving { jumps += 1 } }
         else if !j["do"].isNull, devices[i].remote.on { obey(j); tellNow(again: false) }
     }
 
@@ -496,27 +547,20 @@ import UIKit
     func guess(_ of: String, _ f: (inout Now) -> Void) { if var n = there[of] { n.at = n.position(Date()); n.since = Date(); f(&n); there[of] = n } }
 
     static func icon(_ system: String) -> String { ["android", "ios"].contains(system) ? "iphone" : "desktopcomputer" }
-    /// "Add to queue" for these songs: here, or on a device that's there.
+    /// "Add to queue" for these songs: where the app is, or on a device that's there.
     func queueEntry(_ songs: [Track]) -> Entry {
         let icon = "text.line.last.and.arrowtriangle.forward", all = players
-        if all.isEmpty { return .act(icon, t("Add to queue")) { deck.queue(songs, next: false) } }
+        if all.isEmpty || driving != nil { return .act(icon, t("Add to queue")) { stage.queue(songs, next: false) } }
         return .more(icon, t("Add to queue")) { [self] in
-            [.act("iphone", t("This phone")) { deck.queue(songs, next: false) }] + all.map { d in
-                .act(Sync.icon(d.system), d.name, about: there[d.called]?.song?.title ?? "") { [self] in
-                    let all = Sync.shared(songs).map { $0.with(image: Links.cover($0)) }
-                    order(d.called, "add", obj(["songs": all, "next": false]))
-                    app.done(tf("Added to the queue on {0}", d.name))
-                }
-            }
+            [.act("iphone", t("This phone")) { deck.queue(songs, next: false) }] + all.map { d in .act(Sync.icon(d.system), d.name, about: there[d.called]?.song?.title ?? "") { [self] in add(songs, to: d.called, next: false) } }
         }
     }
 
     // MARK: - being controlled
 
     private func now() -> Json {
-        func with(_ s: Track) -> Json { s.json.with(obj(["ImageUrl": Links.cover(s).flatMap { $0.hasPrefix("http") ? $0 : nil }, "LocalPath": nil])) }
-        return obj(["song": deck.current.map(with), "liked": deck.current.map { app.isLiked($0) } ?? false, "playing": deck.playing || deck.busy, "length": deck.length, "volume": Double(AVAudioSession.sharedInstance().outputVolume),
-            "shuffle": !deck.shuffle ? 0 : deck.smart ? 2 : 1, "repeat": deck.repeats.rawValue, "queue": Json.array(deck.coming(60).map { obj(["song": with($0.song), "queued": $0.queued, "at": $0.at]) }),
+        return obj(["song": deck.current.map(taken), "liked": deck.current.map { app.isLiked($0) } ?? false, "playing": deck.playing || deck.busy, "length": deck.length, "volume": Double(AVAudioSession.sharedInstance().outputVolume),
+            "shuffle": !deck.shuffle ? 0 : deck.smart ? 2 : 1, "repeat": deck.repeats.rawValue, "queue": Json.array(deck.coming(60).map { obj(["song": taken($0.song), "queued": $0.queued, "at": $0.at]) }),
             "lists": Json.array(app.playlists.map { obj(["id": $0.id, "name": $0.name]) })])
     }
     @ObservationIgnored private var telling: Task<Void, Never>?
@@ -556,7 +600,11 @@ import UIKit
         case "take": if let c = coming() { deck.takeOut(c) }
         case "move": deck.move(n("from"), n("to"))
         case "add": deck.queue(Pack.songs(j["songs"]), next: j["next"].bool ?? false)
-        case "start": let all = Pack.songs(j["songs"]); if !all.isEmpty { deck.list(all, min(max(n("at"), 0), all.count - 1)) }
+        case "clear": deck.clear()
+        case "start":
+            let all = Pack.songs(j["songs"])
+            if all.isEmpty { break }
+            if let s = j["shuffled"].bool { deck.all(all, shuffled: s) } else { deck.list(all, j["at"].int.map { $0.clamped(0, all.count - 1) }, picked: j["picked"].bool ?? false) }
         default: break
         }
     }
@@ -569,10 +617,10 @@ import UIKit
         let pc = devices[0].called, l = app.liked
         up = [pc]
         there[pc] = Now(song: l[safe: 2], cover: l[safe: 2].flatMap(Links.cover), liked: true, playing: true, length: 200, volume: 0.6, shuffle: 1, queue: l.dropFirst(3).prefix(12).enumerated().map { Next(song: $1, queued: $0 < 2, at: $0) }, at: 84)
-        if what == "open" { app.sheet = .remote(pc) }
+        if what == "drive" { driving = pc; stage.turned() } else { driving = nil }
         if what == "asked" { devices = []; step = .asked(Nearby.Who(name: "Gaming PC", system: "windows"), "482 913") }
     }
-    var told: String { "devices \(devices.map { "\($0.name) \($0.library.on) \($0.remote.on) \($0.look.on)" }), up \(up.count), near \(near.count), liked \(app.liked.count), lists \(app.playlists.count), plays \(app.heard.count), look \(app.set.look), there \(there.values.first?.song?.title ?? "-")" }
+    var told: String { "devices \(devices.map { "\($0.name) \($0.library.on) \($0.remote.on) \($0.look.on)" }), up \(up.count), near \(near.count), liked \(app.liked.count), lists \(app.playlists.count), plays \(app.heard.count), look \(app.set.look), there \(there.values.first?.song?.title ?? "-"), driving \(driving != nil), shows \(stage.current?.title ?? "-")" }
     func pickFirst() { if let d = near.first { pick(d) } }
     #endif
 }

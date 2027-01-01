@@ -90,7 +90,7 @@ struct YouPage: View {
         let best = Double(max(y.songs.first?.1 ?? 1, 1)), all = y.songs.map(\.0)
         return Board("Top songs") {
             ForEach(Array(y.songs.enumerated()), id: \.element.0.key) { i, x in
-                Button { if !deck.staysSilent(all[i]) { deck.list(all, i) } } label: {
+                Button { if !stage.staysSilent(all[i]) { stage.list(all, i) } } label: {
                     HStack(spacing: 12) {
                         Text("\(i + 1)").font(type(14, 700)).foregroundStyle(i == 0 ? p.accent : p.subtle).frame(width: 14)
                         SongCover(song: x.0).frame(width: 44, height: 44).clipShape(.rect(cornerRadius: 10, style: .continuous))

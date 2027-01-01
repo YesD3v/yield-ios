@@ -28,7 +28,8 @@ struct HomeScreen: View {
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { if app.cutOff { app.tell(t("No internet")) } else { app.buildHome(UInt64.random(in: 0 ... .max)) } } label: { Image(systemName: "arrow.clockwise").symbolEffect(.rotate, isActive: app.homeBusy) }.accessibilityLabel(t("Get new picks"))
-                if !sync.players.isEmpty { DevicesButton { Image(systemName: "desktopcomputer") } }
+                // (A plain button right here: one in a view of its own isn't touched in this bar.)
+                if sync.driving != nil || !sync.players.isEmpty { Button { sync.press() } label: { Image(systemName: "desktopcomputer").symbolVariant(sync.driving != nil ? .fill : .none).foregroundStyle(sync.driving != nil ? p.accent : p.text) }.accessibilityLabel(t("Devices")).accessibilityIdentifier("devices") }
                 Button { app.go(.setting("")) } label: { Image(systemName: "gearshape.fill") }.accessibilityLabel(t("Settings"))
             }
         }
@@ -44,7 +45,7 @@ private struct HomeTop: View {
             HStack(spacing: 3) {
                 Button {
                     let all = app.home.myMix
-                    if all.isEmpty { app.tell(t("Play or like a few songs first, and your mixes appear here")) } else { deck.all(all, shuffled: true) }
+                    if all.isEmpty { app.tell(t("Play or like a few songs first, and your mixes appear here")) } else { stage.all(all, shuffled: true) }
                 } label: {
                     Image(systemName: "play.fill").font(.system(size: 28, weight: .bold)).foregroundStyle(p.onAccent).offset(x: 2).frame(width: 68, height: 68).plate(.circle, p, tint: p.accent, touch: true)
                         .background { Beating { pulse in Circle().fill(p.accent.opacity(0.18)).scaleEffect(1 + 0.27 * CGFloat(pulse.beat)) } }
@@ -205,7 +206,7 @@ private struct WhatsHot: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 ShelfHead(title: "What's hot") { app.openHot() }
-                GlassEffectContainer(spacing: 8) { HStack(spacing: 8) { Round("play.fill", t("Play them all"), size: 40) { deck.all(app.hot, shuffled: false) }; Round("shuffle", t("Shuffle play"), size: 40) { deck.all(app.hot, shuffled: true) } } }.padding(.trailing, 16).opacity(songs.isEmpty ? 0 : 1).animation(.smooth, value: songs.isEmpty)
+                GlassEffectContainer(spacing: 8) { HStack(spacing: 8) { Round("play.fill", t("Play them all"), size: 40) { stage.all(app.hot, shuffled: false) }; Round("shuffle", t("Shuffle play"), size: 40) { stage.all(app.hot, shuffled: true) } } }.padding(.trailing, 16).opacity(songs.isEmpty ? 0 : 1).animation(.smooth, value: songs.isEmpty)
             }
             Chips { ForEach(app.explore.lists) { l in Chip(t(l.name), on: app.hotId == l.id) { withAnimation(.smooth(duration: 0.3)) { app.loadHot(l.id) } } } }
             // One list goes over into the next.

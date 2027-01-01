@@ -38,7 +38,7 @@ import SwiftUI
         if now <= last { return }
         let dt = Float(last == 0 ? 0.016 : (now - last).clamped(0.001, 0.1))
         last = now
-        let live = deck.playing && Engine.shared.look(samples.p, Spectrum.SIZE), raw = live ? spectrum.of(samples.p, Ring.RATE) : nil
+        let live = stage.playing && Engine.shared.look(samples.p, Spectrum.SIZE), raw = live ? spectrum.of(samples.p, Ring.RATE) : nil
         var bass: Float = 0
         for b in 0..<32 {
             let r = raw?[b] ?? 0
@@ -64,7 +64,7 @@ import SwiftUI
         if life < 0.004, !live { life = 0 }
         phase = (phase + dt * (2.4 + 3 * band(1)) * life).truncatingRemainder(dividingBy: 40 * .pi)
     }
-    var isMoving: Bool { deck.playing || deck.busy || life > 0 || still < 1.6 }
+    var isMoving: Bool { stage.playing || stage.busy || life > 0 || still < 1.6 }
 }
 
 /// Draws with the music, as often as the screen does, and rests when nothing plays. (What's drawn is drawn beside the main thread,
@@ -73,7 +73,7 @@ struct Beating<C: View>: View {
     @ViewBuilder let content: (Pulse) -> C
     @State private var rest = false
     var body: some View {
-        let on = deck.playing || deck.busy
+        let on = stage.playing || stage.busy
         TimelineView(.animation(paused: rest || without("beat"))) { t in
             let _ = Pulse.shared.step(t.date)
             content(Pulse.shared)
@@ -149,7 +149,7 @@ struct PlayingMark: View {
     var body: some View {
         let ink = color ?? p.accent, style = app.set.playingMark
         Group {
-            if style == "speaker" { Image(systemName: "speaker.wave.2.fill").font(.system(size: size * 0.72, weight: .semibold)).foregroundStyle(ink).symbolEffect(.variableColor.iterative, isActive: deck.playing) } else {
+            if style == "speaker" { Image(systemName: "speaker.wave.2.fill").font(.system(size: size * 0.72, weight: .semibold)).foregroundStyle(ink).symbolEffect(.variableColor.iterative, isActive: stage.playing) } else {
                 Beating { pulse in let now = pulse.now; Canvas(rendersAsynchronously: true) { c, s in if style == "bars" { PlayingMark.bars(c, s, now, ink) } else { PlayingMark.wave(c, s, now, ink) } } }
             }
         }

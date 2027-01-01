@@ -82,9 +82,9 @@ struct LibTile: View {
 
     var body: some View {
         let i = item, round = i.group == 3, middle = small || round, ai = app.ai(i), gray = app.silent(i)
-        Button { if let tap { tap() } else if let s = i.song { deck.list([s], 0, picked: true) } else if let to = i.place { app.go(to, image: round ? app.face(i.title) : i.image, name: i.title, from: key) } } label: {
+        Button { if let tap { tap() } else if let s = i.song { stage.list([s], 0, picked: true) } else if let to = i.place { app.go(to, image: round ? app.face(i.title) : i.image, name: i.title, from: key) } } label: {
             VStack(alignment: middle ? .center : .leading, spacing: 0) {
-                LibCover(item: i, px: small ? 360 : 540).aspectRatio(1, contentMode: .fit).overlay { if let s = i.song, s.key == deck.current?.key { Playing() } }.clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 18, style: .continuous))).gray(gray).flies(key, flight, round: round).overlay(alignment: round ? .top : .topLeading) { if let ai, i.song == nil { AiChip(says: ai) } }
+                LibCover(item: i, px: small ? 360 : 540).aspectRatio(1, contentMode: .fit).overlay { if let s = i.song, s.key == stage.current?.key { Playing() } }.clipShape(round ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: 18, style: .continuous))).gray(gray).flies(key, flight, round: round).overlay(alignment: round ? .top : .topLeading) { if let ai, i.song == nil { AiChip(says: ai) } }
                 HStack(spacing: 5) { Text(i.title).font(type(small ? 13 : 14.5, 700)).foregroundStyle(p.text).gray(gray); if let s = i.song { Marks(song: s, gray: gray) } }.padding(.top, 8)
                 if !small { Text(i.subtitle).font(type(12.5)).foregroundStyle(p.subtle).padding(.top, 1).gray(gray) }
             }
@@ -137,7 +137,7 @@ struct ShelfPage: View {
                 let songs = app.sortedSongs
                 List {
                     PlayRow(songs: songs).bare()
-                    ForEach(Array(songs.enumerated()), id: \.element.key) { i, s in SongRow(s) { deck.tapped(songs, i) }.bare().wipes(s) }
+                    ForEach(Array(songs.enumerated()), id: \.element.key) { i, s in SongRow(s) { stage.tapped(songs, i) }.bare().wipes(s) }
                 }
                 .plainList()
             case "artists":
@@ -181,7 +181,7 @@ struct ShelfPage: View {
                 VStack(spacing: 0) { ForEach(SECTS.prefix(4), id: \.0) { s in GoRow(icon: s.1, text: t(s.2), last: s.0 == "songs") { app.go(s.0 == "songs" ? .downloads : .shelf(s.0, here: true), name: t(s.2)) } } }.slab(26, p).padding(.horizontal, 16).padding(.top, 8)
                 if !recent.isEmpty || !songs.isEmpty { Heading(t("Recently downloaded")).padding(.horizontal, SIDE).padding(.top, 28).padding(.bottom, 12) }
                 if !recent.isEmpty { LazyVGrid(columns: TWO, spacing: 20) { ForEach(recent) { LibTile(item: $0, key: "down/\($0.key)") } }.padding(.horizontal, SIDE) }
-                else if !songs.isEmpty { ForEach(Array(songs.prefix(30).enumerated()), id: \.element.key) { i, s in SongRow(s) { deck.tapped(songs, i) } } }
+                else if !songs.isEmpty { ForEach(Array(songs.prefix(30).enumerated()), id: \.element.key) { i, s in SongRow(s) { stage.tapped(songs, i) } } }
                 else { Nothing("arrow.down.circle", t("Nothing downloaded yet"), t("Songs, albums and playlists you download play without the internet.")) }
             }
             .padding(.bottom, 24)
@@ -263,7 +263,7 @@ private struct Results: View {
     @ViewBuilder private func mine(_ q: String) -> some View {
         let songs = app.mine(q), w = q.trimmed.lowercased(), shelves = Array((app.libraryArtists + app.libraryPlaylists + app.libraryAlbums).filter { $0.title.lowercased().contains(w) }.prefix(12))
         ForEach(shelves) { i in Shelfed(item: i).bare() }
-        ForEach(Array(songs.enumerated()), id: \.element.key) { i, s in SongRow(s) { picked(s); deck.list(songs, i) }.bare().wipes(s) }
+        ForEach(Array(songs.enumerated()), id: \.element.key) { i, s in SongRow(s) { picked(s); stage.list(songs, i) }.bare().wipes(s) }
         if songs.isEmpty, shelves.isEmpty { Nothing("square.stack", t("Nothing in your Library")).bare() }
     }
 
@@ -272,10 +272,10 @@ private struct Results: View {
         // The artist first, when that's plainly who is meant.
         let sure = kind == 0 ? tiles.first { $0.isRound && squash($0.title) == squash(q) } : nil
         if songs.isEmpty, tiles.isEmpty, app.searchBusy { GhostRows(8).bare() }
-        ForEach(Array(here.enumerated()), id: \.element.key) { i, s in SongRow(s, note: "\(t("From your library")) · \(s.artist)") { picked(s); deck.list(here, i) }.bare().wipes(s) }
+        ForEach(Array(here.enumerated()), id: \.element.key) { i, s in SongRow(s, note: "\(t("From your library")) · \(s.artist)") { picked(s); stage.list(here, i) }.bare().wipes(s) }
         if let sure { Found(x: sure, key: "found/sure").bare() }
         if kind <= 1 {
-            ForEach(Array(songs.filter { kind == 1 || !own.contains(squash($0.title + $0.primaryArtist)) }.prefix(kind == 0 ? 12 : 40).enumerated()), id: \.offset) { _, s in SongRow(s, note: kind == 0 ? "\(t("Song")) · \(s.artist)" : nil) { picked(s); deck.list([s], 0, picked: true) }.bare().wipes(s) }
+            ForEach(Array(songs.filter { kind == 1 || !own.contains(squash($0.title + $0.primaryArtist)) }.prefix(kind == 0 ? 12 : 40).enumerated()), id: \.offset) { _, s in SongRow(s, note: kind == 0 ? "\(t("Song")) · \(s.artist)" : nil) { picked(s); stage.list([s], 0, picked: true) }.bare().wipes(s) }
         }
         if kind != 1 {
             ForEach(Array(tiles.filter { $0 != sure && Results.of($0, kind) }.enumerated()), id: \.offset) { i, x in Found(x: x, key: "found/\(i)").bare() }
@@ -328,7 +328,7 @@ private struct Found: View {
     var body: some View {
         let kind = t(x.kind == .track ? "Song" : [.album, .spotAlbum, .named].contains(x.kind) ? "Album" : x.isRound ? "Artist" : "Playlist")
         let line = x.subtitle.isEmpty ? kind : [kind, "Album", "Single", "EP"].contains { x.subtitle.hasPrefix($0) } ? x.subtitle : "\(kind) · \(inWords(x.subtitle))"
-        if x.kind == .track, let s = x.song { SongRow(s, note: "\(kind) · \(s.artist)") { app.remember(x); deck.list([s], 0, picked: true) } } else {
+        if x.kind == .track, let s = x.song { SongRow(s, note: "\(kind) · \(s.artist)") { app.remember(x); stage.list([s], 0, picked: true) } } else {
             let ai = app.ai(x), gray = app.silent(x)
             HStack(spacing: 0) {
                 Button { app.remember(x); app.open(x, from: key) } label: {

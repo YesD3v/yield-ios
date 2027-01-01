@@ -108,6 +108,11 @@ struct Settings: Hashable, Sendable {
     var lossless = false
     /// Whether there's a circle behind play: "auto" (not on Liquid Glass), "circle" or "plain".
     var playLook = "auto"
+    /// The buttons at the lower end of the player, in their order.
+    static let BUTTONS = ["lyrics", "sound", "speakers", "devices", "sleep", "queue", "full", "playlist", "radio", "download", "share"]
+    /// More don't fit next to each other.
+    static let MOST_BUTTONS = 7
+    var playerButtons = ["lyrics", "sound", "speakers", "devices", "sleep", "queue"]
     /// What's in the file and isn't known here.
     var rest: Json { get { kept.j } set { kept.j = newValue } }
     private var kept = Rest()
@@ -147,7 +152,7 @@ struct Settings: Hashable, Sendable {
             "GenreIcons": genreIcons, "GenreNames": genreNames, "GenreDynamic": genreDynamic, "ServiceCorner": serviceCorner, "ThemeId": themeId, "OwnThemes": Json.array(ownThemes.map(\.json)), "BackdropMode": backdropMode,
             "BackdropColor1": backdropColor1, "BackdropColor2": backdropColor2, "BackdropMotion": backdropMotion, "DoubleClick": tapSong, "EqOwn": Json.array(eqOwn.map(\.json))])).with(obj(["OfflineMode": offlineMode, "DownloadLyrics": downloadLyrics,
             "ImportCheck": importCheck, "CacheLimitMb": cacheLimitMb, "NewMusic": newMusic, "NewMusicFrom": newMusicFrom, "ShowStats": showStats, "ShowLocal": showLocal, "UpdatesAuto": updatesAuto, "SkippedUpdate": skippedUpdate]))
-            .with(obj(["ProxyMode": proxyMode, "Proxy": proxy, "ProxyOnlyYoutube": proxyOnlyYoutube, "Lossless": lossless, "PlayLook": playLook]))
+            .with(obj(["ProxyMode": proxyMode, "Proxy": proxy, "ProxyOnlyYoutube": proxyOnlyYoutube, "Lossless": lossless, "PlayLook": playLook, "PhoneButtons": playerButtons]))
     }
 
     init(_ j: Json) {
@@ -172,6 +177,7 @@ struct Settings: Hashable, Sendable {
         if let v = j["CacheLimitMb"].int { cacheLimitMb = v }
         b("NewMusic", &newMusic); s("NewMusicFrom", &newMusicFrom); b("ShowStats", &showStats); b("ShowLocal", &showLocal); b("UpdatesAuto", &updatesAuto); skippedUpdate = j["SkippedUpdate"].str
         s("ProxyMode", &proxyMode); s("Proxy", &proxy); b("ProxyOnlyYoutube", &proxyOnlyYoutube); b("Lossless", &lossless); s("PlayLook", &playLook)
+        if !j["PhoneButtons"].isNull { playerButtons = Array(j["PhoneButtons"].strings.filter { Settings.BUTTONS.contains($0) }.unique { $0 }.prefix(Settings.MOST_BUTTONS)) }
         rest = j
     }
 }

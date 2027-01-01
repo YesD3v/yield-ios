@@ -145,9 +145,9 @@ struct LibItem: Identifiable, Hashable {
 
 /// What can slide up from the bottom.
 enum Sheet: Identifiable {
-    case words, sound, update, review, sections, remote(String), credits(Track), editor(Editor), wrong(Wrong), theme(ColorTheme?)
+    case words, sound, update, review, sections, buttons, devices, credits(Track), editor(Editor), wrong(Wrong), theme(ColorTheme?)
     var id: String {
-        switch self { case .words: "words"; case .sound: "sound"; case .update: "update"; case .review: "review"; case .sections: "sections"; case .remote(let d): "remote \(d)"; case .credits(let s): "credits \(s.key)"; case .editor: "editor"; case .wrong(let w): "wrong \(w.song.key)"; case .theme: "theme" }
+        switch self { case .words: "words"; case .sound: "sound"; case .update: "update"; case .review: "review"; case .sections: "sections"; case .buttons: "buttons"; case .devices: "devices"; case .credits(let s): "credits \(s.key)"; case .editor: "editor"; case .wrong(let w): "wrong \(w.song.key)"; case .theme: "theme" }
     }
 }
 
@@ -615,7 +615,9 @@ enum Sheet: Identifiable {
     var stacks: [MainTab: [Open]] = Dictionary(uniqueKeysWithValues: MainTab.allCases.map { ($0, []) })
     var top: Open? { stacks[tab]?.last }
     /// The player is up, over everything.
-    var player = false
+    var player = false { didSet { if !player, full { full = false } } }
+    /// The player has the whole screen for itself.
+    var full = false
     /// 0 the cover, 1 the lyrics, 2 what's next.
     var playerShows = 0
     /// The lyrics are all there is on the screen.
@@ -750,7 +752,7 @@ enum Sheet: Identifiable {
     func open(_ tile: Tile, from: String? = nil) {
         func at(_ p: Place) { go(p, image: tile.image, name: tile.title, from: from) }
         switch tile.kind {
-        case .track: if tile.song.map({ deck.staysSilent($0) }) != true { deck.list(tile.tracks, tile.index, picked: true) }
+        case .track: if tile.song.map({ stage.staysSilent($0) }) != true { stage.list(tile.tracks, tile.index, picked: true) }
         case .mix: at(.mix(tile.title))
         case .album: if let id = tile.id { at(.album(id)) }
         case .artist: if let id = tile.id { at(.artist(id)) }
@@ -1029,7 +1031,7 @@ enum Sheet: Identifiable {
                     keep(c, p.songs)
                     done(tf("Added “{0}” to your library", c.name))
                     if set.importCheck { check(c.name, p.songs, quietly: true) }
-                } else if p.songs.count == 1, p.kept == nil { deck.list(p.songs, 0) }
+                } else if p.songs.count == 1, p.kept == nil { stage.list(p.songs, 0) }
             case .failure(let e): o.error = Yield.why(e); fail(t("Couldn't open that link"), e)
             }
         }
@@ -1091,7 +1093,7 @@ enum Sheet: Identifiable {
     /// The picture the background takes its colors from: the page's, else the playing song's.
     func backdrop(_ url: String?) {
         var u = url.map { $0.hasPrefix("dots:") ? $0.after("|", or: "") : $0 } ?? ""
-        if u.isEmpty || Covers.isDrawn(u) { u = deck.current.flatMap(coverOf) ?? "" }
+        if u.isEmpty || Covers.isDrawn(u) { u = stage.current.flatMap(coverOf) ?? "" }
         if u == moodAsked { return }
         moodAsked = u
         if u.isEmpty { mood = nil; moodOf = ""; return }

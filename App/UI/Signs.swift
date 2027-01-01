@@ -60,13 +60,13 @@ struct PlayState: View {
     let size: CGFloat, color: Color
     @State private var slow = false
     var body: some View {
-        let on = deck.playing || deck.busy
+        let on = stage.playing || stage.busy
         ZStack {
             PlaySign(on: on, size: size, color: color).scaleEffect(slow ? 0.5 : 1).opacity(slow ? 0 : 1).blur(radius: slow ? 5 : 0)
             if slow { ProgressView().controlSize(size > 30 ? .large : .mini).tint(color).transition(.scale(scale: 0.5).combined(with: .opacity)) }
         }
         .animation(.spring(duration: 0.4, bounce: 0.2), value: slow)
-        .task(id: deck.busy) { if deck.busy { try? await Task.sleep(for: .seconds(0.45)); if !Task.isCancelled { slow = true } } else { slow = false } }
+        .task(id: stage.busy) { if stage.busy { try? await Task.sleep(for: .seconds(0.45)); if !Task.isCancelled { slow = true } } else { slow = false } }
     }
 }
 

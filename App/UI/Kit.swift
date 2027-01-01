@@ -249,8 +249,8 @@ struct Heart: View {
     var box: CGFloat = 44
     @Environment(\.look) private var p
     var body: some View {
-        let on = app.isLiked(song)
-        Button { app.toggleLike(song) } label: {
+        let on = stage.isLiked(song)
+        Button { stage.toggleLike(song) } label: {
             Image(systemName: on ? "heart.fill" : "heart").font(.system(size: size, weight: .semibold)).foregroundStyle(on ? p.accent : p.text).contentTransition(.symbolEffect(.replace)).symbolEffect(.bounce, options: .speed(1.3), value: on).frame(width: box, height: box).contentShape(.rect)
         }
         .buttonStyle(.press(0.85)).sensoryFeedback(.impact(weight: .medium), trigger: on) { $1 && !$0 }.accessibilityLabel(t(on ? "Remove from Liked Songs" : "Add to Liked Songs"))

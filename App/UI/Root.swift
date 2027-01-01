@@ -17,6 +17,7 @@ final class Starter: NSObject, UIApplicationDelegate {
         Trying.start()
         return true
     }
+    func application(_ a: UIApplication, supportedInterfaceOrientationsFor w: UIWindow?) -> UIInterfaceOrientationMask { Turn.all }
     func applicationDidReceiveMemoryWarning(_ a: UIApplication) { Pictures.shared.forget() }
     func applicationWillTerminate(_ a: UIApplication) { outside.close(); deck.save(); Store.settle() }
 }
@@ -31,11 +32,11 @@ struct Root: View {
         let mode = app.set.lightMode, shown = app.player ? nil : app.top.flatMap { o -> String? in switch o.place { case .setting, .shelf: nil; default: o.page?.image ?? o.image } }
         Tabs(space: space)
             .environment(\.look, theme.bright)
-            .fullScreenCover(isPresented: $y.player) { Player().navigationTransition(.zoom(sourceID: "player", in: space)).environment(\.look, theme.dark).environment(\.colorScheme, .dark).preferredColorScheme(.dark).modifier(Sheets(inPlayer: true)) }
-            .modifier(Sheets(inPlayer: false))
+            .fullScreenCover(isPresented: $y.player) { Player().navigationTransition(.zoom(sourceID: "player", in: space)).environment(\.look, theme.dark).environment(\.colorScheme, .dark).preferredColorScheme(.dark).modifier(Sheets(over: 1)) }
+            .modifier(Sheets(over: 0))
             .preferredColorScheme(mode == "light" ? .light : mode == "windows" ? nil : .dark)
             // The background is made of what's open, or of what plays.
-            .onChange(of: "\(shown ?? "") \(deck.current?.key ?? "") \(app.coversFound)", initial: true) { app.backdrop(shown) }
+            .onChange(of: "\(shown ?? "") \(stage.current?.key ?? "") \(app.coversFound)", initial: true) { app.backdrop(shown) }
             .onChange(of: "\(system) \(app.moodOf) \(app.set.look) \(app.set.lookColorMode) \(app.set.lookColor) \(mode)", initial: true) { theme.follow(system) }
             .onChange(of: phase) { _, now in
                 Engine.shared.far = now == .background
@@ -47,7 +48,7 @@ struct Root: View {
             .onOpenURL { u in
                 // yield://import?url=…, or a file that was opened with Yield.
                 if u.isFileURL { app.work({ await OwnMusic.take([u]) }) { r in if (try? r.get()) ?? 0 > 0 { app.findLocals(); app.done(t("It's in your own music now")) } } }
-                else if u.host == "player" { if deck.current != nil { app.sheet = nil; app.player = true } } // (the widget)
+                else if u.host == "player" { if stage.current != nil { app.sheet = nil; app.player = true } } // (the widget)
                 else if let link = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "url" })?.value { app.bringIn(link) }
             }
             .background(WindowReader { w in Pull.shared.open(in: w); if let s = w.windowScene { Overlay.shared.open(in: s) } })
@@ -91,7 +92,7 @@ private struct Tabs: View {
 private struct MiniPlace: ViewModifier {
     let space: Namespace.ID
     func body(content: Content) -> some View {
-        if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: deck.current != nil) { Mini(space: space) } } else { content.tabViewBottomAccessory { Mini(space: space) } }
+        if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: stage.current != nil || stage.isFar) { Mini(space: space) } } else { content.tabViewBottomAccessory { Mini(space: space) } }
     }
 }
 
@@ -140,14 +141,14 @@ private struct Mini: View {
     @State private var x: CGFloat = 0
 
     var body: some View {
-        if let s = deck.current {
-            let small = place == .inline, on = deck.playing && !app.player
+        if let s = stage.current {
+            let small = place == .inline, on = stage.playing && !app.player
             HStack(spacing: 0) {
                 HStack(spacing: 10) {
                     SongCover(song: s).frame(width: small ? 28 : 34, height: small ? 28 : 34).clipShape(.rect(cornerRadius: 8, style: .continuous))
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 5) { Moving(s.title, type(14, 700), p.text, on: on); if !small { Marks(song: s) } }
-                        if !small { Moving(s.artist, type(12), p.subtle, on: on) }
+                        if !small { if let d = sync.driven { HStack(spacing: 4) { Image(systemName: Sync.icon(d.system)).font(.system(size: 9.5, weight: .bold)); Moving("\(d.name) · \(s.artist)", type(12, 600), p.accent, on: on) }.foregroundStyle(p.accent) } else { Moving(s.artist, type(12), p.subtle, on: on) } }
                     }
                     Spacer(minLength: 0)
                 }
@@ -158,14 +159,17 @@ private struct Mini: View {
                     let far = abs(g.translation.width) > 20 && abs(g.predictedEndTranslation.width) > 140 ? g.predictedEndTranslation.width : g.translation.width
                     if g.translation.height < -40, abs(g.translation.height) > abs(far) { app.player = true }
                     guard abs(far) > 64 else { return withAnimation(.spring(duration: 0.35)) { x = 0 } }
-                    if far < 0 { deck.skip(byHand: true) } else { deck.previous() }
+                    if far < 0 { stage.skip() } else { stage.previous() }
                     x = far < 0 ? 60 : -60
                     withAnimation(.spring(duration: 0.4, bounce: 0.25)) { x = 0 }
                 })
                 PlayRing(size: small ? 30 : 34)
-                if !small { Button { deck.skip(byHand: true) } label: { Image(systemName: "forward.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(p.text).frame(width: 42, height: 42).contentShape(.rect) }.buttonStyle(.press(0.82)).accessibilityLabel(t("Next")) }
+                if !small { Button { stage.skip() } label: { Image(systemName: "forward.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(p.text).frame(width: 42, height: 42).contentShape(.rect) }.buttonStyle(.press(0.82)).accessibilityLabel(t("Next")) }
             }
             .padding(.leading, small ? 10 : 12).padding(.trailing, small ? 8 : 6).matchedTransitionSource(id: "player", in: space)
+        } else if let d = sync.driven {
+            // (Controlled, and quiet: a tap leads back to the list of devices.)
+            Button { sync.press() } label: { HStack(spacing: 10) { Image(systemName: Sync.icon(d.system)).foregroundStyle(p.accent); Text("\(d.name) · \(t("Nothing is playing there"))").font(type(14, 600)).foregroundStyle(p.text).lineLimit(1); Spacer(minLength: 0) }.padding(.horizontal, 16).contentShape(.rect) }.buttonStyle(.press(0.98))
         } else { Text(t("Nothing is playing")).font(type(14)).foregroundStyle(p.subtle) }
     }
 }
@@ -175,19 +179,19 @@ struct PlayRing: View {
     var size: CGFloat = 34
     @Environment(\.look) private var p
     var body: some View {
-        Button { deck.toggle() } label: {
+        Button { stage.toggle() } label: {
             ZStack {
                 // (It goes on by less than a dot of the screen at a time, so it doesn't have to be animated in between: that would keep the phone
                 // drawing without a break, on every page.)
-                TimelineView(.animation(minimumInterval: 0.25, paused: !deck.playing)) { _ in
-                    let n = deck.jumps, part = deck.length > 0 ? (deck.position / deck.length).clamped(0, 1) : 0
+                TimelineView(.animation(minimumInterval: 0.25, paused: !stage.playing)) { _ in
+                    let n = stage.jumps, part = stage.length > 0 ? (stage.position / stage.length).clamped(0, 1) : 0
                     ZStack { Circle().stroke(p.text.opacity(0.16), lineWidth: 2.2); Circle().trim(from: 0, to: part).stroke(p.accent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round)).rotationEffect(.degrees(-90)).animation(.smooth(duration: 0.35), value: n) }
                 }
                 PlayState(size: size * 0.54, color: p.text)
             }
             .frame(width: size, height: size).padding(4).contentShape(.circle)
         }
-        .buttonStyle(.press(0.86)).accessibilityLabel(t(deck.playing || deck.busy ? "Pause" : "Play"))
+        .buttonStyle(.press(0.86)).accessibilityLabel(t(stage.playing || stage.busy ? "Pause" : "Play"))
     }
 }
 
@@ -227,7 +231,7 @@ struct PlayRing: View {
 
 private struct Said: View {
     var body: some View {
-        let mode = app.set.lightMode, bar = without("clock") ? 2 : app.player ? app.bare ? 2 : 1 : app.top?.dark == true ? 1 : 0
+        let mode = app.set.lightMode, bar = without("clock") || app.full ? 2 : app.player ? app.bare ? 2 : 1 : app.top?.dark == true ? 1 : 0
         VStack {
             if let n = app.notice { NoticePill(n: n).id(n.sign == .busy && n.part != nil ? -1 : n.id).transition(.asymmetric(insertion: .move(edge: .top).combined(with: .scale(scale: 0.6)).combined(with: .opacity), removal: .scale(scale: 0.7).combined(with: .opacity))) }
             Spacer()

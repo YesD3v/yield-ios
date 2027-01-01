@@ -27,14 +27,14 @@ struct VersesView: View {
     @Environment(\.look) private var p
 
     private final class Heights { var all: [Int: CGFloat] = [:] }
-    private var now: Double { (app.scrub ?? deck.position) - verses.shift }
+    private var now: Double { (app.scrub ?? stage.position) - verses.shift }
 
     var body: some View {
         let lines = verses.lines, notes = verses.translated, look = app.set.lyrics, synced = lines.contains { $0.time != nil }
         ZStack {
             if lines.isEmpty {
                 if verses.busy { Waiting().padding(.leading, 28).padding(.top, 110).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).transition(.opacity) } else {
-                    Group { if app.cutOff, !deck.playing { Image(systemName: "wifi.slash").font(.system(size: 60, weight: .semibold)) } else { Text("\(t("No"))\n\(t("lyrics"))").font(type(56, 800, wide: 1.1)).multilineTextAlignment(.center) } }.foregroundStyle(p.text.opacity(0.18)).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.bottom, low).contentShape(.rect).onTapGesture { bars(true) }
+                    Group { if app.cutOff, !stage.playing { Image(systemName: "wifi.slash").font(.system(size: 60, weight: .semibold)) } else { Text("\(t("No"))\n\(t("lyrics"))").font(type(56, 800, wide: 1.1)).multilineTextAlignment(.center) } }.foregroundStyle(p.text.opacity(0.18)).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.bottom, low).contentShape(.rect).onTapGesture { bars(true) }
                 }
             } else {
                 ScrollView {
@@ -49,13 +49,13 @@ struct VersesView: View {
                                     CubicKeyframe(far, duration: 0.16)
                                     SpringKeyframe(0, duration: 0.7, spring: Spring(duration: 0.5, bounce: 0.12))
                                 }
-                                .contentShape(.rect).onTapGesture { if let time = lines[i].time { deck.seek(max(time + verses.shift, 0)); release() } else { bars(true) } }.id(i)
+                                .contentShape(.rect).onTapGesture { if let time = lines[i].time { stage.seek(max(time + verses.shift, 0)); release() } else { bars(true) } }.id(i)
                         }
                     }
                     .scrollTargetLayout().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 26)
                     .padding(.top, synced ? 130 : 24).padding(.bottom, low + 260)
                 }
-                .scrollPosition($at, anchor: ANCHOR).scrollIndicators(.hidden).id(deck.current?.key ?? "").transition(.opacity)
+                .scrollPosition($at, anchor: ANCHOR).scrollIndicators(.hidden).id(stage.current?.key ?? "").transition(.opacity)
                 .onScrollPhaseChange { _, phase, c in
                     if phase == .interacting { held = true; last = c.geometry.contentOffset.y }
                     if phase == .decelerating, held { bars(c.geometry.contentOffset.y < last) }
@@ -101,12 +101,12 @@ private struct Follower: View {
         return (at >= 0 && lines[at].ends.map { now > $0 + 1.2 } == true ? -1 : at, at)
     }
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !deck.playing && app.scrub == nil)) { t in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !stage.playing && app.scrub == nil)) { t in
             Color.clear.onChange(of: t.date) { look() }
         }
-        .onChange(of: deck.jumps) { look() }.onChange(of: app.scrub) { look() }
+        .onChange(of: stage.jumps) { look() }.onChange(of: app.scrub) { look() }
     }
-    private func look() { let (a, f) = Follower.find(lines, (app.scrub ?? deck.position) - verses.shift); if a != active || f != focus { found(a, f) } }
+    private func look() { let (a, f) = Follower.find(lines, (app.scrub ?? stage.position) - verses.shift); if a != active || f != focus { found(a, f) } }
 }
 
 /// Which word a piece of text is.
@@ -264,8 +264,8 @@ private extension Sung {
         private static var ROOM: CGFloat { 18 }
 
         var body: some View {
-            TimelineView(.animation(paused: !moves || !deck.playing && app.scrub == nil)) { frame in
-                let _ = deck.jumps, sweep = Sweep(now: timed ? verses.clock(frame.date) : nil, light: light, words: words, dim: dim, rise: rise), layout = layout, at = at
+            TimelineView(.animation(paused: !moves || !stage.playing && app.scrub == nil)) { frame in
+                let _ = stage.jumps, sweep = Sweep(now: timed ? verses.clock(frame.date) : nil, light: light, words: words, dim: dim, rise: rise), layout = layout, at = at
                 Canvas(rendersAsynchronously: true) { c, _ in
                     c.translateBy(x: at.x + Drawn.ROOM, y: at.y + Drawn.ROOM)
                     sweep.draw(layout, c)
@@ -280,7 +280,7 @@ private extension Sung {
 private struct Dots: View {
     let line: Line, on: Bool
     var body: some View {
-        TimelineView(.animation(paused: !on || !deck.playing && app.scrub == nil)) { frame in
+        TimelineView(.animation(paused: !on || !stage.playing && app.scrub == nil)) { frame in
             let from = line.time ?? 0, long = line.end - from, gone = verses.clock(frame.date) - from
             Canvas(rendersAsynchronously: true) { c, s in
                 let out = on ? smooth((long - gone) / 0.6) : 1, all = on ? min(smooth(gone / 0.35), out) : 1

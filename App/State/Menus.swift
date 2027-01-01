@@ -11,8 +11,8 @@ extension Yield {
         let on = isLiked(s), pin = "song:\(s.key)", who = s.everyone
         var out: [Entry] = [.pair(.act(on ? "heart.fill" : "heart", t(on ? "Remove from Liked Songs" : "Add to Liked Songs"), on: on) { [self] in toggleLike(s) }, .act("square.and.arrow.up", t("Share")) { [self] in share(s) }), .line,
             .act(isPinned(pin) ? "pin.slash" : "pin", t(isPinned(pin) ? "Unpin" : "Pin")) { [self] in togglePin(pin, s) }, .more("text.badge.plus", t("Add to playlist")) { [self] in choices([s]) }, .line,
-            .act("text.line.first.and.arrowtriangle.forward", t("Play next")) { deck.queue([s], next: true) }, sync.queueEntry([s]),
-            .act("dot.radiowaves.left.and.right", t("Start radio")) { deck.radio(s) }, .line]
+            .act("text.line.first.and.arrowtriangle.forward", t("Play next")) { stage.queue([s], next: true) }, sync.queueEntry([s]),
+            .act("dot.radiowaves.left.and.right", t("Start radio")) { stage.radio(s) }, .line]
         if !s.album.isEmpty, s.album != "YouTube" { out.append(.act("square.stack", t("Go to album"), about: s.album) { [self] in openAlbum(s) }) }
         if who.count > 1 { out.append(.more("music.microphone", t("Go to artist"), about: who.map(\.name).joined(separator: ", ")) { [self] in who.map { a in .act("music.microphone", a.name) { [self] in open(a) } } }) }
         else if let a = who.first { out.append(.act("music.microphone", t("Go to artist"), about: a.name) { [self] in open(a) }) }
@@ -41,8 +41,8 @@ extension Yield {
 
     /// For a whole list: a playlist, an album, a mix.
     private func list(_ songs: [Track], _ name: String?) -> [Entry] {
-        [.more("text.badge.plus", t("Add to playlist")) { [self] in choices(songs) }, .line, .act("text.line.first.and.arrowtriangle.forward", t("Play next")) { deck.queue(songs, next: true) },
-            sync.queueEntry(songs), .act("shuffle", t("Add to queue, shuffled")) { deck.queue(songs.shuffled(), next: false) }, .line] + loads.items(songs, name)
+        [.more("text.badge.plus", t("Add to playlist")) { [self] in choices(songs) }, .line, .act("text.line.first.and.arrowtriangle.forward", t("Play next")) { stage.queue(songs, next: true) },
+            sync.queueEntry(songs), .act("shuffle", t("Add to queue, shuffled")) { stage.queue(songs.shuffled(), next: false) }, .line] + loads.items(songs, name)
     }
 
     static let SORTS = ["As it is", "Title", "Artist", "Album", "Length", "Newest first"]
@@ -81,7 +81,7 @@ extension Yield {
     func menu(_ i: LibItem) -> [Entry] {
         if let s = i.song { return menu(s) }
         let songs = songs(of: i.place) ?? []
-        var out: [Entry] = songs.isEmpty ? [] : [.act("play", t("Play")) { deck.all(songs, shuffled: false) }, .act("shuffle", t("Shuffle play")) { deck.all(songs, shuffled: true) }, .line]
+        var out: [Entry] = songs.isEmpty ? [] : [.act("play", t("Play")) { stage.all(songs, shuffled: false) }, .act("shuffle", t("Shuffle play")) { stage.all(songs, shuffled: true) }, .line]
         out.append(.act(isPinned(i.key) ? "pin.slash" : "pin", t(isPinned(i.key) ? "Unpin" : "Pin")) { [self] in togglePin(i.key) })
         if !songs.isEmpty { out += list(songs, i.title) }
         if case .mine(let id)? = i.place { out += [.line, .act("pencil", t("Edit")) { [self] in edit(id) }, .sure("trash", t("Delete"), asks: t("Delete this playlist?")) { [self] in deletePlaylist(id) }] }
@@ -97,7 +97,7 @@ extension Yield {
         if i.kind == .track, let s = i.song { return menu(s) }
         var out: [Entry] = []
         if i.kind == .mix {
-            out = [.act("play", t("Play")) { deck.list(i.tracks, 0) }, .act("shuffle", t("Shuffle play")) { deck.all(i.tracks, shuffled: true) }, .line] + list(i.tracks, i.title) + [.line]
+            out = [.act("play", t("Play")) { stage.list(i.tracks, 0) }, .act("shuffle", t("Shuffle play")) { stage.all(i.tracks, shuffled: true) }, .line] + list(i.tracks, i.title) + [.line]
         } else if i.kind != .category {
             func fetched(_ icon: String, _ text: String, _ then: @escaping @MainActor (Page) -> Void) -> Entry {
                 .act(icon, t(text)) { [self] in
@@ -105,8 +105,8 @@ extension Yield {
                     work({ try await Yield.page(of: i) }) { [self] r in drop(n); switch r { case .success(let p): then(p); case .failure(let e): fail(tf("Couldn't load “{0}”", i.title), e) } }
                 }
             }
-            out = [fetched("play", "Play") { deck.list($0.songs, 0) }, fetched("shuffle", "Shuffle play") { deck.all($0.songs, shuffled: true) }, .line, fetched("text.line.first.and.arrowtriangle.forward", "Play next") { deck.queue($0.songs, next: true) },
-                fetched("text.line.last.and.arrowtriangle.forward", "Add to queue") { deck.queue($0.songs, next: false) }, fetched("arrow.down.circle", "Download") { loads.add($0.songs, $0.title) }]
+            out = [fetched("play", "Play") { stage.list($0.songs, 0) }, fetched("shuffle", "Shuffle play") { stage.all($0.songs, shuffled: true) }, .line, fetched("text.line.first.and.arrowtriangle.forward", "Play next") { stage.queue($0.songs, next: true) },
+                fetched("text.line.last.and.arrowtriangle.forward", "Add to queue") { stage.queue($0.songs, next: false) }, fetched("arrow.down.circle", "Download") { loads.add($0.songs, $0.title) }]
             if let id = i.id {
                 let link: String? = switch i.kind {
                 case .album: "https://music.youtube.com/browse/\(id)"
@@ -136,9 +136,9 @@ extension Yield {
     }
     /// Plays a tile's songs without opening it.
     func play(_ i: Tile) {
-        if !i.tracks.isEmpty { return deck.list(i.tracks, 0) }
+        if !i.tracks.isEmpty { return stage.list(i.tracks, 0) }
         let n = working(tf("Loading “{0}”", i.title))
-        work({ try await Yield.page(of: i) }) { [self] r in drop(n); switch r { case .success(let p): deck.list(p.songs, 0); case .failure(let e): fail(tf("Couldn't load “{0}”", i.title), e) } }
+        work({ try await Yield.page(of: i) }) { [self] r in drop(n); switch r { case .success(let p): stage.list(p.songs, 0); case .failure(let e): fail(tf("Couldn't load “{0}”", i.title), e) } }
     }
 
     // MARK: - the phone around it

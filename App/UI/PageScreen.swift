@@ -85,7 +85,7 @@ struct PageScreen: View {
         if let page {
             let moves = mine != nil && o.sort == 0 && !o.down && o.filter.isEmpty
             ForEach(Array(songs.enumerated()), id: \.offset) { i, s in
-                SongRow(s, number: album ? (o.filter.isEmpty ? i : o.songs.firstIndex(of: s) ?? i) + 1 : nil, playlist: mine, note: album && s.artist == page.subtitle ? s.durationText : nil) { deck.tapped(o.songs, o.songs.count == songs.count ? i : o.songs.firstIndex(of: s) ?? i) }
+                SongRow(s, number: album ? (o.filter.isEmpty ? i : o.songs.firstIndex(of: s) ?? i) + 1 : nil, playlist: mine, note: album && s.artist == page.subtitle ? s.durationText : nil) { stage.tapped(o.songs, o.songs.count == songs.count ? i : o.songs.firstIndex(of: s) ?? i) }
                     .bare().modifier(Wipes(song: s, from: mine))
             }
             .onMove(perform: moves ? { from, to in var all = page.songs; all.move(fromOffsets: from, toOffset: to); app.reorder(mine!, all) } : nil)
@@ -129,9 +129,9 @@ struct PageScreen: View {
                     if !page.songs.isEmpty {
                         GlassEffectContainer(spacing: 10) {
                             HStack(spacing: 10) {
-                                Pill(t("Play"), "play.fill", strong: true) { deck.all(page.songs, shuffled: false) }
-                                Round("shuffle", t("Shuffle play"), size: 46) { deck.all(page.songs, shuffled: true) }
-                                if let r = page.radio { Round("dot.radiowaves.left.and.right", t("Start artist mix"), size: 46) { deck.artistMix(r) } }
+                                Pill(t("Play"), "play.fill", strong: true) { stage.all(page.songs, shuffled: false) }
+                                Round("shuffle", t("Shuffle play"), size: 46) { stage.all(page.songs, shuffled: true) }
+                                if let r = page.radio { Round("dot.radiowaves.left.and.right", t("Start artist mix"), size: 46) { stage.artistMix(r) } }
                             }
                         }
                         .padding(.top, 14)
@@ -160,8 +160,8 @@ private struct Wipes: ViewModifier {
     let song: Track, from: String?
     func body(content: Content) -> some View {
         if let from {
-            content.swipeActions(edge: .leading, allowsFullSwipe: true) { Button { deck.queue([song], next: true) } label: { Label(t("Play next"), systemImage: "text.line.first.and.arrowtriangle.forward") }.tint(.indigo) }
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) { Button(role: .destructive) { app.remove(from: from, song) } label: { Label(t("Remove"), systemImage: "minus.circle") }; Button { deck.queue([song], next: false) } label: { Label(t("Add to queue"), systemImage: "text.line.last.and.arrowtriangle.forward") }.tint(.orange) }
+            content.swipeActions(edge: .leading, allowsFullSwipe: true) { Button { stage.queue([song], next: true) } label: { Label(t("Play next"), systemImage: "text.line.first.and.arrowtriangle.forward") }.tint(.indigo) }
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) { Button(role: .destructive) { app.remove(from: from, song) } label: { Label(t("Remove"), systemImage: "minus.circle") }; Button { stage.queue([song], next: false) } label: { Label(t("Add to queue"), systemImage: "text.line.last.and.arrowtriangle.forward") }.tint(.orange) }
         } else { content.wipes(song) }
     }
 }
@@ -226,14 +226,14 @@ private struct Buttons: View {
     let o: Open
     @Environment(\.look) private var p
     var body: some View {
-        let songs = o.songs, now = deck.current?.key, on = deck.playing && songs.contains { $0.key == now }
+        let songs = o.songs, now = stage.current?.key, on = stage.playing && songs.contains { $0.key == now }
         let got = loads.state(songs), keep = o.page?.kept
         // First into the library, then onto the phone.
         let add = keep != nil && !app.isKept(keep!.id) && got == .none
         GlassEffectContainer(spacing: 14) {
             HStack(spacing: 14) {
-                Round("shuffle", t("Shuffle play"), size: 50) { deck.all(songs, shuffled: true) }
-                Pill(t(on ? "Pause" : "Play"), on ? "pause.fill" : "play.fill", strong: true, high: 50, size: 16.5, wide: true) { if on { deck.pause() } else { deck.all(songs, shuffled: false) } }.frame(width: 172)
+                Round("shuffle", t("Shuffle play"), size: 50) { stage.all(songs, shuffled: true) }
+                Pill(t(on ? "Pause" : "Play"), on ? "pause.fill" : "play.fill", strong: true, high: 50, size: 16.5, wide: true) { if on { stage.pause() } else { stage.all(songs, shuffled: false) } }.frame(width: 172)
                 if got == .all {
                     Menu { Entries(loads.items(songs, o.page?.title)) } label: { Image(systemName: "checkmark").font(.system(size: 20, weight: .semibold)).foregroundStyle(p.glass ? p.text : p.accent).frame(width: 50, height: 50).plate(.circle, p, touch: true) }.accessibilityLabel(t("Downloaded"))
                 } else {
