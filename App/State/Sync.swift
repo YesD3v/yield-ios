@@ -528,7 +528,8 @@ import UIKit
             save(); push()
         } else if !j["plays"].isNull { if devices[i].library.on { take(plays: j["plays"], name) } }
         else if let n = j["now"].there { if devices[i].remote.on { there[name] = Sync.read(n); if name == driving { jumps += 1; stage.turned() } } }
-        else if !j["at"].isNull { there[name]?.at = j["at"].num ?? 0; there[name]?.playing = j["playing"].bool ?? false; there[name]?.since = Date(); if name == driving { jumps += 1 } }
+        // (Orders can have a place in them, too.)
+        else if !j["at"].isNull, j["do"].isNull { there[name]?.at = j["at"].num ?? 0; there[name]?.playing = j["playing"].bool ?? false; there[name]?.since = Date(); if name == driving { jumps += 1 } }
         else if !j["do"].isNull, devices[i].remote.on { obey(j); tellNow(again: false) }
     }
 
