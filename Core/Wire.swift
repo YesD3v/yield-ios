@@ -224,7 +224,8 @@ final class Wire: @unchecked Sendable {
         var old: Line?
         let stays = all.with { st -> Bool in
             // Both may have called at once. Each of them keeps the same one of the two.
-            if st.stopped { return false }
+            // (Or it was let go of while they shook hands.)
+            if st.stopped || !st.peers.contains(where: { $0.name == name }) { return false }
             if let l = st.lines[name], Date().timeIntervalSince(l.since) < 4, rank.lexicographicallyPrecedes(l.rank) { return false }
             old = st.lines.updateValue(line, forKey: name)
             return true
