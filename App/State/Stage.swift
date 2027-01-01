@@ -57,6 +57,9 @@ import Foundation
         guard let s = songs[safe: at], !staysSilent(s) else { return }
         switch app.set.tapSong { case "only": list([s], 0, picked: true); case "next": queue([s], next: true); case "queue": queue([s], next: false); default: list(songs, at) }
     }
+    /// (Found here, and then started wherever that is.)
+    func radio(_ s: Track) { deck.radio(s) }
+    func artistMix(_ r: RadioSeed) { deck.artistMix(r) }
     /// (Of a very long list the songs around the one that was tapped.)
     private static let MOST = 3000
     private func send(_ all: [Track], _ at: Int?, _ shuffled: Bool?, _ picked: Bool) {
