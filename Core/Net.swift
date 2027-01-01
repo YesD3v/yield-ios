@@ -104,6 +104,12 @@ enum Net {
         return d
     }
 
+    /// Where a link ends up after all it was sent on to, what the server said there, and that page.
+    static func follow(_ url: String) async throws -> (at: String, status: Int, page: String) {
+        let (d, a) = try await answer(request(url))
+        return (a.url?.absoluteString ?? url, a.statusCode, String(decoding: d, as: UTF8.self))
+    }
+
     static func bytes(_ url: String, _ headers: [(String, String)] = []) async throws -> Data { try await send(request(url, headers)) }
     static func text(_ url: String, _ headers: [(String, String)] = []) async throws -> String { String(decoding: try await bytes(url, headers), as: UTF8.self) }
     static func json(_ url: String, _ headers: [(String, String)] = []) async throws -> Json { try Json.parse(await bytes(url, headers)) }

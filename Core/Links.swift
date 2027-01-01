@@ -134,15 +134,27 @@ enum Links {
         case .amazon(let k, let url): return try await amazon(k, url)
         case .soundCloud(let k, let url): return try await soundcloud(k, url)
         case .short(let url):
-            let html = try await Net.text(url)
-            for start in ["https://open.spotify.com/", "https://www.deezer.com/", "https://soundcloud.com/"] {
-                guard let r = html.range(of: start) else { continue }
-                let full = String(html[r.lowerBound...].prefix { !"\"'<&\\".contains($0) })
-                if let l = parse(full) { if case .short = l { break }; return try await open(l, progress) }
-                break
-            }
+            let (at, status, page) = try await Net.follow(url)
+            if let l = landed(at, page) { return try await open(l, progress) }
+            if status >= 400 && status != 404 { throw Trouble.status(status) }
             throw other("that share link doesn't lead to a playlist, album or song")
         }
+    }
+
+    /// Where a share link leads: `at` is the address it ends up at, `page` what's there.
+    static func landed(_ at: String, _ page: String) -> WebLink? {
+        func real(_ text: String) -> WebLink? { if let l = parse(text) { if case .short = l { return nil }; return l }; return nil }
+        if let l = real(at) { return l }
+        // (It's an artist or so. What else is on that page isn't what was shared.)
+        if at.hasPrefix("https://www.deezer.com/") || at.hasPrefix("https://soundcloud.com/") { return nil }
+        // Spotify's stays where it is, and its page says where to go.
+        var rest = page[...]
+        while let r = rest.range(of: "https://") {
+            let u = String(rest[r.lowerBound...].prefix { !"\"'<&\\ ".contains($0) })
+            if ["https://open.spotify.com/", "https://www.deezer.com/", "https://soundcloud.com/"].contains(where: { u.hasPrefix($0) }), let l = real(u) { return l }
+            rest = rest[r.upperBound...]
+        }
+        return nil
     }
 
     // MARK: - Spotify

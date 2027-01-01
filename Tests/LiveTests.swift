@@ -52,7 +52,7 @@ import Testing
         #expect(top.count >= 10)
     }
     @Test(arguments: ["https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M", "https://open.spotify.com/album/4SZko61aMnmgvNhfhgTuD3", "https://open.spotify.com/track/5TRPicyLGbAF2LGBFbHGvO", "https://music.apple.com/us/album/random-access-memories/617154241",
-        "https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb", "https://www.deezer.com/en/album/302127", "https://www.deezer.com/en/playlist/908622995", "https://soundcloud.com/forss/flickermood", "https://music.youtube.com/playlist?list=RDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs"])
+        "https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb", "https://www.deezer.com/en/album/302127", "https://www.deezer.com/en/playlist/908622995", "https://link.deezer.com/s/33OD5uepaUDwr831flUVV", "https://soundcloud.com/forss/flickermood", "https://music.youtube.com/playlist?list=RDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs"])
     func imports(_ url: String) async throws {
         let p = try await Links.open(try #require(Links.parse(url))) { a, b in if a == b { print("   all \(b) in") } }
         show(p)

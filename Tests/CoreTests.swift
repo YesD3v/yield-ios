@@ -68,6 +68,13 @@ struct Addresses {
         #expect(Links.parse("https://music.amazon.com/albums/B0ABCDEFGH?trackAsin=B0HGFEDCBA") == .amazon(kind: "song", url: "https://music.amazon.com/tracks/B0HGFEDCBA"))
         for no in ["hello", "https://example.com/x/y", "https://open.spotify.com/", "https://soundcloud.com/discover/x", ""] { #expect(Links.parse(no) == nil) }
     }
+    @Test func shareLinksLeadWhereTheyEndUp() {
+        // The page of a Deezer playlist names the one who made it first: that isn't what was shared.
+        #expect(Links.landed("https://www.deezer.com/en/playlist/1234567890?host=66", "\"https://www.deezer.com/en/profile/987654321\"") == .deezer(kind: "playlist", id: "1234567890"))
+        #expect(Links.landed("https://www.deezer.com/en/artist/687?host=1", "\"https://www.deezer.com/en/album/1\"") == nil)
+        #expect(Links.landed("https://www.deezer.com/deezer-links-404", "\"https://www.deezer.com/search/\"") == nil)
+        #expect(Links.landed("https://spotify.app.link/aB3dE5fG7hJ?_p=c2", "\"https://open.spotify.com/\" \"https://open.spotify.com/playlist/0aB1cD2eF3gH4iJ5kL6mN7?si=s1\"") == .spotify(kind: "playlist", id: "0aB1cD2eF3gH4iJ5kL6mN7"))
+    }
 }
 
 struct Lyric {
