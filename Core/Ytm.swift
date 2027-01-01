@@ -207,7 +207,7 @@ enum Ytm {
         async let a = ask(ARTISTS, .artist, 6), b = ask(ALBUMS, .album, 12), c = ask(FEATURED, .playlist, 10), d = ask(COMMUNITY, .playlist, 16)
         let all = await [a, b, c, d], got = all.map { (try? $0.get()) ?? [] }
         let why = all.compactMap { r -> Error? in if case .failure(let e) = r { return e }; return nil }
-        return (got[0] + got[1] + (got[2] + got[3]).unique(\.id).prefix(12), why.first { ($0 as? Trouble)?.limited == true } ?? why.first)
+        return (got[0] + got[1] + Array((got[2] + got[3]).unique(\.id).prefix(12)), why.first { ($0 as? Trouble)?.limited == true } ?? why.first)
     }
     static func searchArtists(_ query: String) async -> [Tile] { await searchTiles(query, ARTISTS, .artist, 12) }
     static func searchAlbums(_ query: String) async -> [Tile] { await searchTiles(query, ALBUMS, .album, 16) }

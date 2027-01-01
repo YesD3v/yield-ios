@@ -42,7 +42,7 @@ jobs:
         run: |
           swift --version
           if [ "${{ inputs.what }}" = live ]; then LIVE=1 swift test --filter Live 2>&1 | tee test.log | grep -vE "^\[|Compiling|Building"; exit "${PIPESTATUS[0]}"; fi
-          swift test > test.log 2>&1 || { grep -E "error:|✘|failed" test.log | sort -u | head -150; tail -5 test.log; exit 1; }
+          swift test > test.log 2>&1 || { grep -E "error:|✘|failed|Fatal|Swift/.*: | in .* at .*(Core|Tests)/" test.log | sort -u | head -150; tail -5 test.log; exit 1; }
           grep -E "Test run|warning:" test.log | sort -u | head -30
 
   # A program that fetches songs, to be tried on a computer at home.

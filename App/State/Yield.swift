@@ -965,16 +965,16 @@ enum Sheet: Identifiable {
             searchAi = false
             async let songs = Task.detached { () -> Result<[Track], Error> in do { return .success(try await Ytm.searchSongs(want)) } catch { return .failure(error) } }.value
             async let tiles = Task.detached { await Ytm.search(want) }.value
-            /// (Nothing answered: that's something else than nothing found.)
-            func silent(_ e: Error?) { if let e, asked == want { Store.log("search: \(said(e))"); searchLimited = searchLimited == true || (e as? Trouble)?.limited == true } }
             let got = await songs, s = (try? got.get()) ?? []
-            if case .failure(let e) = got { silent(e) }
+            if case .failure(let e) = got { silent(e, want) }
             if asked == want { foundSongs = s; answered = want; if query.trimmed == want { searchBusy = false }; for x in s.prefix(2) { Yt.warm(x) }; for x in s.prefix(12).reversed() { Ai.look(x, true) } }
             let i = await tiles
-            silent(i.trouble)
+            silent(i.trouble, want)
             if asked == want { foundTiles = i.tiles }
         }
     }
+    /// Nothing answered: that's something else than nothing found.
+    private func silent(_ e: Error?, _ want: String) { if let e, asked == want { Store.log("search: \(said(e))"); searchLimited = searchLimited == true || (e as? Trouble)?.limited == true } }
     /// What your library has for it.
     func mine(_ q: String) -> [Track] {
         let words = q.lowercased().words
