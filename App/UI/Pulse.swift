@@ -38,7 +38,9 @@ import SwiftUI
         if now <= last { return }
         let dt = Float(last == 0 ? 0.016 : (now - last).clamped(0.001, 0.1))
         last = now
-        let live = stage.playing && Engine.shared.look(samples.p, Spectrum.SIZE), raw = live ? spectrum.of(samples.p, Ring.RATE) : nil
+        // (What another device plays isn't heard here. It moves gently, so it's seen that something's on.)
+        let far = stage.isFar && stage.playing, live = far || stage.playing && Engine.shared.look(samples.p, Spectrum.SIZE)
+        let raw: [Float]? = far ? (0..<32).map { b in let x = Float(b); return (0.5 * exp(-x / 14) + 0.12) * (1 + 0.5 * sin(Float(now.truncatingRemainder(dividingBy: 1000)) * (1.9 + 0.23 * x) + x * 1.7)) } : live ? Array(spectrum.of(samples.p, Ring.RATE)) : nil
         var bass: Float = 0
         for b in 0..<32 {
             let r = raw?[b] ?? 0

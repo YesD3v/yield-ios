@@ -617,7 +617,7 @@ enum Sheet: Identifiable {
     /// The player is up, over everything.
     var player = false { didSet { if !player, full { full = false } } }
     /// The player has the whole screen for itself.
-    var full = false
+    var full = false { didSet { if full != oldValue { Turn.to(full ? .allButUpsideDown : .portrait) } } }
     /// 0 the cover, 1 the lyrics, 2 what's next.
     var playerShows = 0
     /// The lyrics are all there is on the screen.

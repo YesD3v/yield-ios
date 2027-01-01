@@ -161,5 +161,16 @@
   "“{0}” won't be shown here. Tap to undo": "«{0}» здесь больше не появится. Коснитесь, чтобы отменить",
   "Keep your devices alike, and control one from the other.": "Держите устройства одинаковыми и управляйте одним с другого.",
   "See what plays on your other device, control it, and add songs to its queue": "Смотрите, что играет на другом устройстве, управляйте им и добавляйте песни в его очередь",
-  "Yield doesn't pick these for now, because you keep skipping them. Tap one to give it another chance": "Пока Yield не предлагает их, потому что вы их всё время пропускаете. Коснитесь, чтобы дать ещё один шанс"
+  "Yield doesn't pick these for now, because you keep skipping them. Tap one to give it another chance": "Пока Yield не предлагает их, потому что вы их всё время пропускаете. Коснитесь, чтобы дать ещё один шанс",
+  "Back on this phone": "Снова на этом телефоне",
+  "Buttons in the player": "Кнопки в плеере",
+  "Control": "Управление",
+  "Full screen": "Во весь экран",
+  "In the player": "В плеере",
+  "More buttons": "Другие кнопки",
+  "The whole app shows and controls the one you pick": "Всё приложение показывает выбранное устройство и управляет им",
+  "Turn": "Повернуть",
+  "Which ones are in the bar at the bottom, and in which order": "Какие из них в нижней панели и в каком порядке",
+  "bar lyrics queue sleep timer speakers airplay full screen order move hide": "панель текст очередь таймер колонки airplay во весь экран порядок переместить скрыть",
+  "{0} buttons fit at most. Take one out first": "Помещается не больше {0} кнопок. Сначала уберите одну"
 }

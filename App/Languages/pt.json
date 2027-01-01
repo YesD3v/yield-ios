@@ -1767,5 +1767,6 @@
   "Devices": "Aparelhos",
   "Nothing is playing there": "Nada está tocando lá",
   "Added to the queue on {0}": "Adicionado à fila em {0}",
-  "No device is connected. Sync one in Settings, Device Sync": "Nenhum aparelho conectado. Sincronize um em Configurações, Sincronizar aparelhos"
+  "No device is connected. Sync one in Settings, Device Sync": "Nenhum aparelho conectado. Sincronize um em Configurações, Sincronizar aparelhos",
+  "You're controlling {0}": "Você está controlando {0}"
 }

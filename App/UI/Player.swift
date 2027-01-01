@@ -154,12 +154,12 @@ private struct Controls: View {
             Button { sync.press() } label: {
                 HStack(spacing: 7) {
                     Image(systemName: sync.driven.map { Sync.icon($0.system) } ?? "desktopcomputer").symbolVariant(stage.isFar ? .fill : .none).font(.system(size: 18, weight: .semibold))
-                    if let d = sync.driven, many < 6 { Text(d.name).font(type(13.5, 700)).lineLimit(1) }
+                    if let d = sync.driven, many < 6 { Text(d.name).font(type(13.5, 700)).lineLimit(1).frame(maxWidth: 130) }
                 }
-                .foregroundStyle(stage.isFar ? p.accent : p.text.opacity(0.8)).padding(.horizontal, stage.isFar && many < 6 ? 12 : 0).frame(maxWidth: .infinity).frame(height: 40)
+                .foregroundStyle(stage.isFar ? p.accent : p.text.opacity(0.8)).padding(.horizontal, stage.isFar && many < 6 ? 16 : 0).frame(maxWidth: stage.isFar && many < 6 ? nil : .infinity).frame(height: 40)
                 .background { if stage.isFar { Capsule().fill(p.glass ? Color.white.opacity(0.18) : p.selected) } }.contentShape(.rect)
             }
-            .layoutPriority(stage.isFar ? 1 : 0).buttonStyle(.press(0.9)).accessibilityLabel(t("Devices")).accessibilityAddTraits(stage.isFar ? .isSelected : []).accessibilityIdentifier("player devices")
+            .fixedSize(horizontal: stage.isFar && many < 6, vertical: false).buttonStyle(.press(0.9)).accessibilityLabel(t("Devices")).accessibilityAddTraits(stage.isFar ? .isSelected : []).accessibilityIdentifier("player devices")
         case "sleep": Menu { SleepItems() } label: { sign("moon", deck.sleepAt != nil || deck.sleepAfter) }.accessibilityLabel(t("Sleep timer"))
         case "queue": tool("list.bullet", t("Queue"), mode == 2) { go(2) }
         case "full": tool("arrow.up.left.and.arrow.down.right", t("Full screen"), false) { app.full = true }
@@ -180,19 +180,22 @@ private struct Controls: View {
 }
 /// Play and pause: a white sign on glass, like the ones next to it. In Halftone it's the one that's filled.
 struct PlayButton: View {
+    var size: CGFloat = 78
     @Environment(\.look) private var p
     var body: some View {
         let on = stage.playing || stage.busy
-        Button { stage.toggle() } label: { PlayState(size: 42, color: app.set.plainPlay ? p.text : p.onAccent).modifier(Drop(size: 78, more: 17, trigger: on, tint: app.set.plainPlay ? nil : p.accent)) }
+        Button { stage.toggle() } label: { PlayState(size: size * 0.54, color: app.set.plainPlay ? p.text : p.onAccent).modifier(Drop(size: size, more: size * 0.22, trigger: on, tint: app.set.plainPlay ? nil : p.accent)) }
             .buttonStyle(.press(app.set.plainPlay && p.glass ? 1 : 0.92)).sensoryFeedback(.impact(weight: .medium), trigger: on).accessibilityLabel(t(on ? "Pause" : "Play"))
     }
 }
 struct Step: View {
-    let back: Bool, label: String, act: () -> Void
+    let back: Bool, label: String
+    var size: CGFloat = 58
+    let act: () -> Void
     @State private var n = 0
     @Environment(\.look) private var p
     var body: some View {
-        Button { n += 1; act() } label: { SkipSign(back: back, n: n, size: 27, color: p.text).modifier(Drop(size: 58, more: 13, trigger: n)) }
+        Button { n += 1; act() } label: { SkipSign(back: back, n: n, size: size * 0.465, color: p.text).modifier(Drop(size: size, more: size * 0.22, trigger: n)) }
             .buttonStyle(.press(p.glass ? 1 : 0.86)).sensoryFeedback(.impact(weight: .light), trigger: n).accessibilityLabel(label)
     }
 }

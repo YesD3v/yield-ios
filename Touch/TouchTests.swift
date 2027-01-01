@@ -120,7 +120,7 @@ private enum Hurry {
         XCTAssertGreaterThan(y.windows.firstMatch.frame.width, y.windows.firstMatch.frame.height, "it lies down")
         sleep(5)
         shot("full-wide-quiet")
-        let close = y.buttons["Close"].firstMatch
+        let close = y.buttons["close full"]
         if !close.isHittable { y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap(); sleep(1) }
         close.tap()
         sleep(2)

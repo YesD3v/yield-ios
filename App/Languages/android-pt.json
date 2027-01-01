@@ -161,5 +161,16 @@
   "“{0}” won't be shown here. Tap to undo": "“{0}” não vai mais aparecer aqui. Toque para desfazer",
   "Keep your devices alike, and control one from the other.": "Mantenha seus aparelhos iguais e controle um pelo outro.",
   "See what plays on your other device, control it, and add songs to its queue": "Veja o que toca no seu outro aparelho, controle-o e adicione músicas à fila dele",
-  "Yield doesn't pick these for now, because you keep skipping them. Tap one to give it another chance": "Por enquanto o Yield não escolhe estas, porque você sempre as pula. Toque em uma para dar outra chance"
+  "Yield doesn't pick these for now, because you keep skipping them. Tap one to give it another chance": "Por enquanto o Yield não escolhe estas, porque você sempre as pula. Toque em uma para dar outra chance",
+  "Back on this phone": "De volta a este celular",
+  "Buttons in the player": "Botões no player",
+  "Control": "Controlar",
+  "Full screen": "Tela cheia",
+  "In the player": "No player",
+  "More buttons": "Mais botões",
+  "The whole app shows and controls the one you pick": "O app inteiro mostra e controla o que você escolher",
+  "Turn": "Girar",
+  "Which ones are in the bar at the bottom, and in which order": "Quais ficam na barra de baixo, e em que ordem",
+  "bar lyrics queue sleep timer speakers airplay full screen order move hide": "barra letras fila timer alto-falantes airplay tela cheia ordem mover ocultar",
+  "{0} buttons fit at most. Take one out first": "Cabem no máximo {0} botões. Tire um primeiro"
 }

@@ -161,5 +161,16 @@
   "“{0}” won't be shown here. Tap to undo": "„{0}“ wird hier nicht mehr gezeigt. Tippen zum Rückgängigmachen",
   "Keep your devices alike, and control one from the other.": "Halte deine Geräte gleich und steuere eins vom anderen aus.",
   "See what plays on your other device, control it, and add songs to its queue": "Sieh, was auf deinem anderen Gerät läuft, steuere es und füge Songs zu seiner Warteschlange hinzu",
-  "Yield doesn't pick these for now, because you keep skipping them. Tap one to give it another chance": "Yield wählt diese vorerst nicht aus, weil du sie immer überspringst. Tipp eins an, um ihm noch eine Chance zu geben"
+  "Yield doesn't pick these for now, because you keep skipping them. Tap one to give it another chance": "Yield wählt diese vorerst nicht aus, weil du sie immer überspringst. Tipp eins an, um ihm noch eine Chance zu geben",
+  "Back on this phone": "Zurück auf diesem Handy",
+  "Buttons in the player": "Tasten im Player",
+  "Control": "Steuern",
+  "Full screen": "Vollbild",
+  "In the player": "Im Player",
+  "More buttons": "Weitere Tasten",
+  "The whole app shows and controls the one you pick": "Die ganze App zeigt und steuert das, was du auswählst",
+  "Turn": "Drehen",
+  "Which ones are in the bar at the bottom, and in which order": "Welche in der Leiste unten sind, und in welcher Reihenfolge",
+  "bar lyrics queue sleep timer speakers airplay full screen order move hide": "leiste songtexte warteschlange timer lautsprecher airplay vollbild reihenfolge verschieben ausblenden",
+  "{0} buttons fit at most. Take one out first": "Es passen höchstens {0} Tasten. Nimm zuerst eine heraus"
 }

@@ -1767,5 +1767,6 @@
   "Devices": "Устройства",
   "Nothing is playing there": "Там ничего не играет",
   "Added to the queue on {0}": "Добавлено в очередь на {0}",
-  "No device is connected. Sync one in Settings, Device Sync": "Нет подключённых устройств. Добавьте в Настройках, раздел «Синхронизация устройств»"
+  "No device is connected. Sync one in Settings, Device Sync": "Нет подключённых устройств. Добавьте в Настройках, раздел «Синхронизация устройств»",
+  "You're controlling {0}": "Вы управляете: {0}"
 }

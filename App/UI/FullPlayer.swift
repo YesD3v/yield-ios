@@ -6,8 +6,23 @@ import SwiftUI
 /// Which ways the phone may be held. Everything is made for one way up; only the player on the whole screen turns along.
 @MainActor enum Turn {
     private(set) static var all: UIInterfaceOrientationMask = .portrait
+    private static var number = 0
     static func to(_ m: UIInterfaceOrientationMask) {
         all = m
+        number += 1
+        let n = number
+        ask(m)
+        // (While something comes up or goes away the phone doesn't listen: then it's asked again until it has turned.)
+        Task {
+            for wait in [0.35, 0.5, 0.8] {
+                try? await Task.sleep(for: .seconds(wait))
+                if n != number { return }
+                let wide = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.effectiveGeometry.interfaceOrientation.isLandscape ?? false
+                if m == .portrait && wide || m == .landscapeRight && !wide { ask(m) }
+            }
+        }
+    }
+    private static func ask(_ m: UIInterfaceOrientationMask) {
         for s in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
             for w in s.windows { var c = w.rootViewController; while let n = c { n.setNeedsUpdateOfSupportedInterfaceOrientations(); c = n.presentedViewController } }
             s.requestGeometryUpdate(.iOS(interfaceOrientations: m)) { e in DispatchQueue.main.async { Store.log("turn: \(e.localizedDescription)") } }
@@ -61,8 +76,8 @@ struct FullPlayer: View {
         }
         .background { Backdrop(player: true) }.accessibilityElement(children: .contain).accessibilityIdentifier("full player")
         .persistentSystemOverlays(.hidden).statusBarHidden()
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true; Turn.to(.allButUpsideDown) }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; Turn.to(.portrait) }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .task(id: "\(touched) \(stage.playing) \(app.scrub != nil) \(app.sheet == nil)") {
             if !stage.playing || app.scrub != nil || app.sheet != nil { if !chrome { withAnimation(.smooth(duration: 0.3)) { chrome = true } }; return }
             try? await Task.sleep(for: .seconds(max(app.set.barSeconds, 2.5)))
@@ -95,11 +110,11 @@ struct FullPlayer: View {
                 HStack(spacing: 0) {
                     Small(icon: stage.smart ? "sparkles" : "shuffle", label: t(stage.smart ? "Smart shuffle" : "Shuffle"), on: stage.shuffle) { touch(true); stage.toggleShuffle() }
                     Spacer(minLength: 0)
-                    Step(back: true, label: t("Previous")) { touch(true); stage.previous() }.scaleEffect(0.88)
+                    Step(back: true, label: t("Previous"), size: 50) { touch(true); stage.previous() }
                     Spacer(minLength: 0)
-                    PlayButton().scaleEffect(0.82)
+                    PlayButton(size: 64)
                     Spacer(minLength: 0)
-                    Step(back: false, label: t("Next")) { touch(true); stage.skip() }.scaleEffect(0.88)
+                    Step(back: false, label: t("Next"), size: 50) { touch(true); stage.skip() }
                     Spacer(minLength: 0)
                     Small(icon: stage.repeats == .one ? "repeat.1" : "repeat", label: t("Repeat"), on: stage.repeats != .off) { touch(true); stage.cycleRepeat() }
                 }
@@ -115,7 +130,7 @@ struct FullPlayer: View {
             Round("translate", t("Translate lyrics"), size: 40, on: app.set.translateLyrics, busy: verses.translating) { touch(true); app.change { $0.translateLyrics.toggle() }; verses.translate(asked: true) }
             Round("textformat.size", t("Lyrics"), size: 40) { touch(true); app.sheet = .words }
             Round(wide ? "rectangle.portrait.rotate" : "rectangle.landscape.rotate", t("Turn"), size: 40) { touch(true); Turn.to(wide ? .portrait : .landscapeRight) }
-            Round("arrow.down.right.and.arrow.up.left", t("Close"), size: 40) { app.full = false }
+            Round("arrow.down.right.and.arrow.up.left", t("Close"), size: 40) { app.full = false }.accessibilityIdentifier("close full")
         }
     }
 }
