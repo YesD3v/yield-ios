@@ -273,13 +273,7 @@ enum Yt {
         var tries = 0
         while !song.complete {
             if unwanted(song) { songs.forget(song.id); song.fail(skipped); return song.drop() }
-            var why: Trouble
-            do {
-                // The very same file at the usual address has the same size.
-                guard let same = try await allStreams(song.id).first(where: { $0.length == song.length && $0.ext == song.ext }) else { throw other("YouTube doesn't offer the rest of this file") }
-                try await fetch(same.url, song, song.length, lookupAgent)
-                break
-            } catch { why = error as? Trouble ?? .other(said(error)) }
+            guard let why = await goOn(song) else { break }
             if unwanted(song) { continue }
             Store.log("songs: \(song.id): stopped at \(song.available / 1024) of \(song.length / 1024) KB: \(why)")
             streams.forget(song.id)
@@ -296,6 +290,16 @@ enum Yt {
         }
         Cache.keep(song)
         release()
+    }
+
+    /// Fetches the rest of it. Says why it stopped, if it did.
+    private static func goOn(_ song: SongFile) async -> Trouble? {
+        do {
+            // The very same file at the usual address has the same size.
+            guard let same = try await allStreams(song.id).first(where: { $0.length == song.length && $0.ext == song.ext }) else { return other("YouTube doesn't offer the rest of this file") }
+            try await fetch(same.url, song, song.length, lookupAgent)
+            return nil
+        } catch { return error as? Trouble ?? .other(said(error)) }
     }
 
     /// Lets go of finished songs that are neither playing nor next.
