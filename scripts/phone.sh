@@ -7,20 +7,20 @@ ID=com.yesd3v.yield; HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Not longer than this, so that nothing that hangs keeps the rest waiting:  limit <seconds> <command> ...
 limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
-# The newest iPhone Pro there is.
+# The newest iPhone Pro there is. (pick <id>: another one than this.)
 pick() {
   xcrun simctl list devices available -j | python3 -c '
 import json, sys
-best = None
+best, no = None, (sys.argv + [""])[1]
 for r, l in json.load(sys.stdin)["devices"].items():
     if "iOS" not in r: continue
     v = tuple(int(p) for p in r.split("iOS-")[-1].split("-") if p.isdigit())
     for d in l:
         n = d["name"]
-        if n.startswith("iPhone"):
+        if n.startswith("iPhone") and d["udid"] != no:
             s = (v, "Pro" in n and "Max" not in n, n)
             if best is None or s > best[0]: best = (s, d["udid"], n, r)
-if best: print(best[1]); print(best[2], best[3], file=sys.stderr)'
+if best: print(best[1]); print(best[2], best[3], file=sys.stderr)' "${1:-}"
 }
 boot() {
   local i

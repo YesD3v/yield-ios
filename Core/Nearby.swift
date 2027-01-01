@@ -29,7 +29,8 @@ enum Nearby {
 
     /// `system`: "windows", "linux", "android" or "ios".
     struct Who: Hashable, Sendable { var name = "", system = "" }
-    struct Device: Hashable, Sendable, Identifiable { let who: Who, id: String, at: Place }
+    /// `from`: whose it is, when it's about attaching devices. Two phones can have the same name.
+    struct Device: Hashable, Sendable, Identifiable { let who: Who, id: String, at: Place, from: String }
 
     enum Event: Sendable {
         /// These wait for it.
@@ -261,7 +262,7 @@ enum Nearby {
                     let from = Place(a), at = Place(from.host, UInt16(p))
                     if j["answer"].bool != true { send(s, text(true, wanted), from) }
                     if !sends, j["call"].str == id { call = at }
-                    let d = Device(who: Nearby.who(j), id: other, at: at)
+                    let d = Device(who: Nearby.who(j), id: other, at: at, from: j["from"].str ?? "")
                     if let i = seen.firstIndex(where: { $0.id == other }) { news = news || seen[i].device != d; seen[i] = (other, d, now, from, n) }
                     else if seen.count < 20 { news = true; seen.append((other, d, now, from, n)) }
                 }

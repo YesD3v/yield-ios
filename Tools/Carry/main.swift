@@ -67,7 +67,7 @@ func syncs() {
         default: break
         }
     }
-    RunLoop.main.run(until: Date().addingTimeInterval(words.count > 5 ? Double(words[5]) ?? 30 : 30))
+    Thread.sleep(forTimeInterval: words.count > 5 ? Double(words[5]) ?? 30 : 30)
     try? out.close()
     exit(0)
 }

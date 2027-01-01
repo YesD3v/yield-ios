@@ -51,7 +51,7 @@ struct SyncPage: View {
             case .met(let w, let n): waits(tf("Waiting for a yes on {0}", w.name), t("It has to show the same number:")); number(n)
             default:
                 waits(t("Looking for your devices…"), t("Open Yield on the other one and go to Settings, Device Sync. Both have to be in the same Wi-Fi"))
-                ForEach(sync.near.filter { n in !sync.devices.contains { sync.up.contains($0.called) && $0.name == n.who.name && $0.system == n.who.system } }) { d in
+                ForEach(sync.near.filter { n in !sync.devices.contains { sync.up.contains($0.called) && $0.id == n.from } }) { d in
                     SetRow(Sync.icon(d.who.system), d.who.name, called(d.who.system)) { Pill(t("Sync"), strong: true, high: 36, size: 13.5) { sync.pick(d) } }
                 }
                 DoRow("gear", "Yield has to be allowed into your network", t("In the iPhone's Settings, under Apps, Yield, Local Network")) { app.browse(UIApplication.openSettingsURLString) }
@@ -110,7 +110,7 @@ struct RemoteSheet: View {
 
     private func head(_ now: Sync.Now, _ s: Track) -> some View {
         HStack(spacing: 14) {
-            Cover(url: now.cover, px: 300).frame(width: 92, height: 92).clipShape(.rect(cornerRadius: 18, style: .continuous))
+            Cover(url: now.cover, px: 300).frame(width: 78, height: 78).clipShape(.rect(cornerRadius: 16, style: .continuous))
             VStack(alignment: .leading, spacing: 2) { Moving(s.title, type(20, 700, wide: 1.08), p.text); Moving(s.artist, type(15), p.subtle) }
             Spacer(minLength: 0)
             Button { guess { $0.liked.toggle() }; order("like", obj(["key": s.key])) } label: {
