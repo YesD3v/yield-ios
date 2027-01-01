@@ -17,6 +17,10 @@ The interface is SwiftUI. Songs are played by an engine of Yield's own: it takes
 does the rest itself (speed, pitch, equalizer, reverb, 8D, the same loudness for every song, no gap between two songs). No web view, no
 code of anybody else.
 
+**Device Sync:** attach your iPhone and your PC once, and your likes, playlists and history stay the same on both, and your look too if you want. The iPhone can
+control what plays on the PC, and the PC can control the iPhone. It goes straight from device to device in your own Wi-Fi, encrypted, without a server and
+without an account. An iPhone takes part while Yield is open or plays something.
+
 Everything can go over to another device of yours: Settings, Your data sends your library, history and settings to Yield on a PC or phone in the
 same Wi-Fi, or keeps them in a file.
 
