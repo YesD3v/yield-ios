@@ -16,8 +16,8 @@ run sends "near:48441,48442;page:;wait:1;shot:settings;page:carry;wait:2;shot:ca
 
 echo "an app that was just installed:"
 xcrun simctl uninstall "$UDID" "$ID"; put "$APP"; where; mkdir -p "$A"; printf '{"Welcomed":true,"Look":"halftone"}' > "$A/settings.json"
-"$C" give 48442,48441 "$T/all.json" > "$OUT/give.txt" 2>&1 & G=$!
-run gets "near:48441,48442;wait:2;page:carry;wait:1;carry:receive;wait:1;shot:waiting;carry:until=asked;wait:1;shot:asked;carry:yes;carry:until=here;wait:2;shot:here;wait:1;carry:yes;tab:library;wait:3;shot:library" 90; wait $G 2>/dev/null; cat "$OUT/give.txt"
+(for _ in 1 2; do "$C" give 48442,48441 "$T/all.json"; done) > "$OUT/give.txt" 2>&1 & G=$!
+run gets "near:48441,48442;wait:2;page:carry;wait:1;carry:receive;wait:1;shot:waiting;carry:until=asked;wait:1;shot:asked;carry:yes;carry:until=here;wait:2;shot:here;wait:1;carry:no;wait:2;shot:undone;carry:receive;carry:until=asked;carry:yes;carry:until=here;carry:yes;tab:library;wait:3;shot:library" 90; wait $G 2>/dev/null; cat "$OUT/give.txt"
 echo "now it has: $(many)"; python3 - "$T/all.json" "$A" <<'P'
 import json, sys
 p, a = json.load(open(sys.argv[1])), sys.argv[2]
@@ -32,6 +32,7 @@ echo "through a proxy:"
 python3 "$HERE/proxy.py" 8899 me secret > "$OUT/proxy-heard.txt" 2>&1 & G=$!; sleep 1
 run proxy "proxy:http://me:secret@127.0.0.1:8899;proxy:socks5://me:secret@127.0.0.1:8899;proxy:socks5://me:wrong@127.0.0.1:8899;proxy:http://127.0.0.1:9;page:connection;wait:2;shot:connection;proxy:" 90
 grep "yield: proxy" "$OUT/proxy.txt"; kill $G; cat "$OUT/proxy-heard.txt"
+# (The first two have to answer, and be heard. The next two may not get anywhere: a wrong password, and nobody there.)
 
 echo "files of one's own:"
 python3 - "$D/Documents" <<'P'

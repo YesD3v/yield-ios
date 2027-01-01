@@ -54,8 +54,8 @@ struct Ways: Hashable, Sendable {
 
     func set(_ c: URLSessionConfiguration) {
         #if canImport(Network)
-        if mode != "none", mode != "own" { return }
-        c.connectionProxyDictionary = [:] // (nothing of the network's)
+        if mode == "none" { c.connectionProxyDictionary = [:] } // (nothing of the network's)
+        // (Never both: with that one emptied as well, everything quietly goes past the proxy.)
         guard mode == "own", let w = own, let port = NWEndpoint.Port(rawValue: UInt16(w.port)) else { return }
         let at = NWEndpoint.hostPort(host: NWEndpoint.Host(w.host), port: port)
         var p = w.socks ? ProxyConfiguration(socksv5Proxy: at) : ProxyConfiguration(httpCONNECTProxy: at)

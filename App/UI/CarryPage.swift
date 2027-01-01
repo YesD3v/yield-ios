@@ -150,8 +150,8 @@ struct ConnectionPage: View {
     var body: some View {
         let s = app.set
         Board {
-            ChoiceRow("globe", "Connection method", s.proxyMode == "none" ? "Whatever the phone's network says, no proxy is used" : s.proxyMode == "own" ? "YouTube, covers, lyrics and the rest are asked through the one below" : "If your Wi-Fi or mobile network has a proxy, Yield uses it too",
-                s.proxyMode, [("system", "Same as the phone"), ("none", "Directly"), ("own", "Through a proxy")]) { v in withAnimation(.smooth) { app.change { $0.proxyMode = v } }; told = nil }
+            PickRow("globe", "Connection method", s.proxyMode == "none" ? "Whatever the phone's network says, no proxy is used" : s.proxyMode == "own" ? "YouTube, covers, lyrics and the rest are asked through the one below" : "If your Wi-Fi or mobile network has a proxy, Yield uses it too",
+                s.proxyMode, [("system", t("Same as the phone")), ("none", t("Directly")), ("own", t("Through a proxy"))]) { v in withAnimation(.smooth) { app.change { $0.proxyMode = v } }; told = nil }
             if s.proxyMode == "own" {
                 address
                 ChoiceRow("square.3.layers.3d", "Use the proxy for", "With only YouTube, covers from elsewhere, lyrics and imports go straight", s.proxyOnlyYoutube ? "youtube" : "all", [("all", "Everything"), ("youtube", "Only YouTube")]) { v in app.change { $0.proxyOnlyYoutube = v == "youtube" } }
