@@ -176,12 +176,17 @@ enum Ytm {
             return Tile(kind: k, title: title, subtitle: subtitle, image: ownCover(id, title, subtitle) ?? image(n["thumbnailRenderer"], 400), id: id)
         case "musicResponsiveListItemRenderer":
             func col(_ i: Int) -> String { text(n["flexColumns"][i]["musicResponsiveListItemFlexColumnRenderer"]["text"]) }
-            var parts = col(1).cut(" • ")
-            if parts.count > 1, parts[0] == "Artist" || parts[0] == "Playlist" { parts.removeFirst() }
             guard let id = browseId(nav), let k = tileKind(nav) else { return nil }
-            return Tile(kind: k, title: col(0), subtitle: parts.joined(separator: " · "), image: image(n["thumbnail"], 400), id: id)
+            return Tile(kind: k, title: col(0), subtitle: about(col(1)), image: image(n["thumbnail"], 400), id: id)
         default: return nil
         }
+    }
+
+    /// "Artist • 206M monthly audience": what it is can be seen. ("Album" stays: it may be a single.)
+    private static func about(_ sub: String) -> String {
+        var parts = sub.cut(" • ")
+        if parts.count > 1, parts[0] == "Artist" || parts[0] == "Playlist" { parts.removeFirst() }
+        return parts.joined(separator: " · ")
     }
 
     /// What's inside each entry of a list ({"musicTwoRowItemRenderer": {...}}).
@@ -235,14 +240,31 @@ enum Ytm {
     }
     private static func searchTiles(_ query: String, _ filter: String, _ kind: TileKind, _ most: Int) async -> [Tile] { (try? await askTiles(query, filter, kind, most)) ?? [] }
     /// Everything but songs, for the search page: and what kept a part of it from coming, if something did.
-    struct Rest: Sendable { var tiles: [Tile]; var trouble: Error? }
-    static func search(_ query: String) async -> (tiles: [Tile], trouble: Error?) {
-        @Sendable func ask(_ f: String, _ k: TileKind, _ n: Int) async -> Result<[Tile], Error> { do { return .success(try await askTiles(query, f, k, n)) } catch { return .failure(error) } }
-        async let a = ask(ARTISTS, .artist, 6), b = ask(ALBUMS, .album, 12), c = ask(FEATURED, .playlist, 10), d = ask(COMMUNITY, .playlist, 16)
-        let all = await [a, b, c, d], got = all.map { (try? $0.get()) ?? [] }
-        let why = all.compactMap { r -> Error? in if case .failure(let e) = r { return e }; return nil }
-        return (got[0] + got[1] + Array((got[2] + got[3]).unique(\.id).prefix(12)), why.first { ($0 as? Trouble)?.limited == true } ?? why.first)
+    /// A bit of everything with one question: the artists, albums and playlists that fit best, the best one of all first among its kind.
+    /// (Each kind on its own, with more of it, is a question of its own, and playlists are two.)
+    static func searchAll(_ query: String) async throws -> [Tile] { readAll(try await post("search", obj(["query": query]))) }
+    static func readAll(_ v: Json) -> [Tile] {
+        var all: [Tile] = []
+        // (That one stands on a card.)
+        if let c = v.find("musicCardShelfRenderer") {
+            let nav = c["title"]["runs"][0]["navigationEndpoint"]
+            if let k = tileKind(nav), let id = browseId(nav) { all.append(Tile(kind: k, title: text(c["title"]), subtitle: about(text(c["subtitle"])), image: image(c["thumbnail"], 400), id: id)) }
+        }
+        all = (all + v.findAll("musicResponsiveListItemRenderer").compactMap { toTile("musicResponsiveListItemRenderer", $0) }).unique(\.id)
+        return [(TileKind.artist, 6), (.album, 12), (.playlist, 12)].flatMap { k, most in all.filter { $0.kind == k }.prefix(most) }
     }
+    /// All there is of one kind.
+    static func search(_ query: String, _ kind: TileKind) async throws -> [Tile] {
+        switch kind {
+        case .artist: return try await askTiles(query, ARTISTS, kind, 12)
+        case .album: return try await askTiles(query, ALBUMS, kind, 16)
+        default:
+            async let made = community(query)
+            let own = try await askTiles(query, FEATURED, .playlist, 10)
+            return (own + (await made)).unique(\.id)
+        }
+    }
+
     static func searchArtists(_ query: String) async -> [Tile] { await searchTiles(query, ARTISTS, .artist, 12) }
     static func searchAlbums(_ query: String) async -> [Tile] { await searchTiles(query, ALBUMS, .album, 16) }
     static func searchPlaylists(_ query: String) async -> [Tile] {
@@ -290,7 +312,8 @@ enum Ytm {
         let shelf = v.find("musicShelfRenderer")
         let rest = shelves(v)
         let shown = Set(rest.flatMap(\.items).compactMap(\.id))
-        let made = title.isEmpty ? [] : await community(title).filter { $0.id.map { !shown.contains($0) } ?? false }
+        // (That's a search, so only when there haven't been many.)
+        let made = title.isEmpty || !Yt.mayLookAside() ? [] : await community(title).filter { $0.id.map { !shown.contains($0) } ?? false }
         return Page(title: title, subtitle: !listeners.isEmpty ? "\(listeners) monthly listeners" : !subscribers.isEmpty ? "\(subscribers) subscribers" : "Artist",
             image: image(v["microformat"], 544) ?? image(header["thumbnail"], 544), banner: wide(header["thumbnail"]),
             songs: shelf.map { rows($0["contents"], Around(artist: title, artistId: channel)) } ?? [], songsTitle: shelf.map { text($0["title"]) } ?? "",

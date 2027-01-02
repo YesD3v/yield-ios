@@ -17,17 +17,24 @@ enum Yt {
     private static let maxVisitors = 5
     /// How long YouTube isn't asked after it refused, in seconds: longer every time.
     private static let RESTS = [30.0, 90, 240, 600, 1200]
-    /// This many songs of a list are checked right away.
-    static let SEARCHES = 80
+    /// This many songs of a list are checked right away. It's the searches YouTube counts: about 130 in 40 minutes were too many (measured on 1 January 2027), and then there are
+    /// none for anybody in that network, while pages and songs still come.
+    static let SEARCHES = 30
     /// Songs of a list that's checked are searched for, and songs that are downloaded are looked up: not all at once.
-    private static let searches = Guarded(Pace(many: SEARCHES, apart: 20)), lookups = Guarded(Pace(many: 200, apart: 15))
+    private static let searches = Guarded(Pace(many: SEARCHES, apart: 90)), lookups = Guarded(Pace(many: 200, apart: 15))
     /// Waits until the next song of a list may be searched for. False: YouTube refuses, so it's for another time.
     static func maySearch() async -> Bool {
         while true {
-            guard let w = Questions.crowded ? 60 : searches.with({ $0.wait(Pace.now) }) else { return false }
+            guard let w = Questions.crowded || !Questions.room ? 60 : searches.with({ $0.wait(Pace.now) }) else { return false }
             if w <= 0 { return true }
             try? await Task.sleep(for: .seconds(w))
         }
+    }
+    /// Whether a search nobody waits for (a photo, say) may go out now, which counts as one. If not, it's for another time.
+    static func mayLookAside() -> Bool {
+        if !Questions.room || searches.with({ $0.wait(Pace.now) }) != 0 { return false }
+        searches.with { $0.asked(refused: false, Pace.now) }
+        return true
     }
     /// How long a download waits before it asks for its song, in seconds.
     static func pace(_ t: Track) -> Double { known(t).map { Cache.has($0) } == true ? 0 : lookups.with { $0.wait(Pace.now) } ?? 0 }
@@ -134,7 +141,7 @@ enum Yt {
         return .refused
     }
     /// Somebody tapped a song: that's worth a question, though not with every tap.
-    static func knock() { rest.with { if Date() < $0.until, Date().timeIntervalSince($0.asked) > 12 { $0.until = .distantPast } } }
+    static func knock() { Questions.knock(); rest.with { if Date() < $0.until, Date().timeIntervalSince($0.asked) > 12 { $0.until = .distantPast } } }
 
     /// A video's audio files, at addresses that were just tried.
     private static func lookUp(_ id: String) async throws -> [Stream] {

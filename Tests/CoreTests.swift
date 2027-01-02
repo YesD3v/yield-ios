@@ -311,17 +311,17 @@ struct MadeWithAi {
 @Suite struct PaceTests {
     /// A playlist with 400 songs, the most that's checked by itself after an import.
     @Test func aLongListIsCheckedSlowly() {
-        var p = Pace(many: Yt.SEARCHES, apart: 20), at: [Int] = []
-        for s in 0..<7200 { while at.count < 400, p.wait(Double(s)) == 0 { p.asked(refused: false, Double(s)); at.append(s) } }
-        #expect(at.filter { $0 == 0 }.count == Yt.SEARCHES, "a usual playlist is done at once")
-        #expect(at.filter { $0 < 1800 }.count <= Yt.SEARCHES + 90)
-        #expect(at.count == 400, "and a long one in under two hours")
+        var p = Pace(many: Yt.SEARCHES, apart: 90), at: [Int] = []
+        for s in 0..<(3 * 3600) { while at.count < 400, p.wait(Double(s)) == 0 { p.asked(refused: false, Double(s)); at.append(s) } }
+        #expect(at.filter { $0 == 0 }.count == Yt.SEARCHES, "the first ones right away")
+        #expect(at.filter { $0 < 3600 }.count <= Yt.SEARCHES + 40)
+        #expect(at.count > 100, "it goes on")
         // Two that waited for the same moment don't both go.
-        let (one, two) = (p.wait(7220), p.wait(7220))
-        #expect(one == 0 && two == 20)
+        let then = 3.0 * 3600 + 91, (one, two) = (p.wait(then), p.wait(then))
+        #expect(one == 0 && two == 90)
         // Refused: that's it for now, whatever there is still to check.
-        p.asked(refused: true, 7220)
-        let (soon, later) = (p.wait(7221), p.wait(7220 + 1801))
+        p.asked(refused: true, then)
+        let (soon, later) = (p.wait(then + 1), p.wait(then + 1801))
         #expect(soon == nil && later != nil)
     }
 }
@@ -343,6 +343,39 @@ struct MadeWithAi {
         #expect(asked.value == 1)
         for _ in 0..<2 { _ = await Ytm.lately("songs none", { (l: [String]) in !l.isEmpty }) { asked.with { $0 += 1 }; return [] } }
         #expect(asked.value == 3)
+    }
+}
+
+@Suite struct SearchTests {
+    @Test func refusedSearchesRest() {
+        var q = Searches()
+        let (a, b) = (q.may(0), q.may(0))
+        q.said(refused: true, 1); q.said(refused: true, 1) // (both were on their way)
+        let (c, d) = (q.may(60), q.may(62))
+        #expect(a && b && !c && d)
+        q.said(refused: true, 62)
+        let e = q.may(200)
+        #expect(!e, "longer every time")
+        // Somebody taps: one goes out, but not one with every tap.
+        q.knock(65); let f = q.may(65)
+        q.knock(80); let g = q.may(80)
+        q.said(refused: false, 81); let h = q.may(82)
+        #expect(!f && g && h)
+    }
+
+    /// A bit of everything: the best match stands on a card of its own, and what isn't an artist, an album or a playlist stays out.
+    @Test func oneSearchFindsEverything() {
+        func nav(_ id: String, _ kind: String) -> Json { obj(["browseEndpoint": obj(["browseId": id, "browseEndpointContextSupportedConfigs": obj(["browseEndpointContextMusicConfig": obj(["pageType": "MUSIC_PAGE_TYPE_\(kind)"])])])]) }
+        func words(_ t: [String]) -> Json { obj(["runs": Json.array(t.map { obj(["text": $0]) })]) }
+        func row(_ title: String, _ about: String, _ id: String, _ kind: String) -> Json {
+            obj(["musicResponsiveListItemRenderer": obj(["flexColumns": Json.array([title, about].map { obj(["musicResponsiveListItemFlexColumnRenderer": obj(["text": words([$0])])]) }), "navigationEndpoint": nav(id, kind)])])
+        }
+        let card = obj(["musicCardShelfRenderer": obj(["title": obj(["runs": Json.array([obj(["text": "Paper Lanterns", "navigationEndpoint": nav("UCone", "ARTIST")])])]), "subtitle": words(["Artist", " • ", "2M monthly audience"])])])
+        let rows = obj(["musicShelfRenderer": obj(["contents": Json.array([
+            row("Night Ferry", "Album • Paper Lanterns • 2024", "MPREb_1", "ALBUM"), row("Lantern songs", "Playlist • Somebody • 71 views", "VLPL1", "PLAYLIST"), row("Paper Lanterns", "Artist • 2M monthly audience", "UCone", "ARTIST"),
+            row("Slow Harbor", "Artist • 9K subscribers", "UCtwo", "ARTIST"), row("Somebody", "Profile • @somebody", "UCthree", "USER_CHANNEL"), row("Lantern talk", "Podcast • Somebody", "MPSP1", "PODCAST_SHOW_DETAIL_PAGE")])])])
+        let all = Ytm.readAll(obj(["contents": Json.array([card, rows])])).map { "\($0.title) | \($0.subtitle)" }
+        #expect(all == ["Paper Lanterns | 2M monthly audience", "Slow Harbor | 9K subscribers", "Night Ferry | Album · Paper Lanterns · 2024", "Lantern songs | Somebody · 71 views"])
     }
 }
 

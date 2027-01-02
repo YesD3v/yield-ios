@@ -240,7 +240,7 @@ private struct Results: View {
                     ForEach(recent, id: \.key) { x in Found(x: x, key: "recents/\(x.key)").bare() }.onDelete { i in app.change { $0.recentTiles.remove(atOffsets: i) } }
                 }
             } else if app.searchMine { mine(q) } else {
-                Chips { ForEach(Array(Results.KINDS.enumerated()), id: \.offset) { i, k in Chip(t(k.0), k.1, on: kind == i) { withAnimation(.smooth(duration: 0.25)) { app.searchKind = i } } } }.bare()
+                Chips { ForEach(Array(Results.KINDS.enumerated()), id: \.offset) { i, k in Chip(t(k.0), k.1, on: kind == i) { withAnimation(.smooth(duration: 0.25)) { app.pickKind(i) } } } }.bare()
                 found(q, kind)
             }
         }

@@ -770,7 +770,8 @@ enum Sheet: Identifiable {
     func face(_ artist: String) -> String? {
         let name = artist.trimmed.lowercased()
         if let f = faces[name] { return f }
-        if !name.isEmpty, !cutOff, facesAsked.insert(name).inserted {
+        // (It takes a search: if there were many lately, it's for another time.)
+        if !name.isEmpty, !cutOff, !facesAsked.contains(name), Yt.mayLookAside(), facesAsked.insert(name).inserted {
             // (Only the very artist: somebody else's face would be worse than none.)
             work({ await Ytm.findArtist(artist).flatMap { squash($0.title) == squash(artist) ? $0.image : nil } }) { [self] r in
                 if let f = (try? r.get()) ?? nil { faces[name] = f; let all = faces; Store.save("artist-photos.json") { all.json } }
@@ -980,11 +981,12 @@ enum Sheet: Identifiable {
         // (Back at what it was, before anything else was asked for.)
         // (Asked for again when a part of it wasn't answered.)
         if want == asked, want == whole, !(now && searchLimited != nil) { searchBusy = answered != want; return }
+        if now, searchLimited != nil { Questions.knock() }
         searchBusy = true
         searchLimited = nil
         let low = want.lowercased()
         searchJob = Task {
-            if !now { try? await Task.sleep(for: .milliseconds(260)); if Task.isCancelled { return } }
+            if !now { try? await Task.sleep(for: .milliseconds(380)); if Task.isCancelled { return } }
             asked = want
             whole = ""
             searchAi = false
@@ -997,13 +999,34 @@ enum Sheet: Identifiable {
     }
     /// Whoever is still typing doesn't need the rest: artists, albums and playlists, and a closer look at the songs. That's most of the questions of a search.
     private func searchRest(_ want: String, _ low: String, _ now: Bool) async {
-        if !now { try? await Task.sleep(for: .milliseconds(500)) }
+        if !now { try? await Task.sleep(for: .milliseconds(450)) }
         if Task.isCancelled || asked != want { return }
         whole = want
+        have = []
+        newTiles = false
         lookCloser(want)
-        let i = await Task.detached { await Ytm.lately("rest \(low)", { $0.trouble == nil && !$0.tiles.isEmpty }) { () -> Ytm.Rest in let r = await Ytm.search(want); return Ytm.Rest(tiles: r.tiles, trouble: r.trouble) } }.value
-        silent(i.trouble, want)
-        if asked == want { foundTiles = i.tiles }
+        await tab(want)
+    }
+    /// Which tabs were asked for (0 all, 1 songs, 2 artists, 3 albums, 4 playlists), and whether the tiles are this search's already.
+    @ObservationIgnored private var have = Set<Int>()
+    @ObservationIgnored private var newTiles = false
+    func pickKind(_ k: Int) { searchKind = k; if !whole.isEmpty, whole == query.trimmed { let want = whole; Task { await tab(want) } } }
+    /// Asks for what the open tab shows, if it isn't here yet: a bit of everything for "All", and more of it for a single kind.
+    private func tab(_ want: String) async {
+        let k = min(max(searchKind, 0), 4)
+        if !have.insert(k).inserted { return }
+        // (Songs are here already. What was found for other words isn't shown later.)
+        if k == 1 { if !newTiles { foundTiles = [] }; return }
+        let kinds: [TileKind] = [.artist, .album, .playlist], what = ["all", "", "artists", "albums", "playlists"][k], low = want.lowercased()
+        let got = await Task.detached { () -> Result<[Tile], Error> in
+            do { return .success(try await Ytm.lately("\(what) \(low)", { !$0.isEmpty }) { () -> [Tile] in if k == 0 { return try await Ytm.searchAll(want) }; return try await Ytm.search(want, kinds[k - 2]) }) } catch { return .failure(error) }
+        }.value
+        if whole != want { return }
+        let old = newTiles ? foundTiles : [], found = try? got.get()
+        newTiles = true
+        if case .failure(let e) = got { silent(e, want); have.remove(k) }
+        // (All there is of a kind doesn't give way to a few of it.)
+        foundTiles = kinds.enumerated().flatMap { n, kind in (found != nil && (k == n + 2 || k == 0 && !have.contains(n + 2)) ? found! : old).filter { $0.kind == kind } }
     }
     /// The songs are here, and the typing rests.
     private func lookCloser(_ want: String) {

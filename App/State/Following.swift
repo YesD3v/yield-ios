@@ -58,7 +58,7 @@ import Observation
                 for l in heard where l.fraction > 0.4 && Store.daysSince(l.at) < 60 { if let a = Not.split(l.artist).first { count[a, default: 0] += 1 } }
                 let names = count.filter { $0.value >= 4 }.sorted { $0.value > $1.value }.prefix(12).map(\.key)
                 all = all.filter { a in a.chosen || names.contains { $0.lowercased() == a.name.lowercased() } }
-                for n in names where !all.contains(where: { $0.name.lowercased() == n.lowercased() }) { if let f = await Ytm.findArtist(n), f.title.lowercased() == n.lowercased(), let id = f.id { all.append(Followed(id: id, name: f.title, image: f.image, chosen: false)) } }
+                for n in names where !all.contains(where: { $0.name.lowercased() == n.lowercased() }) && Yt.mayLookAside() { if let f = await Ytm.findArtist(n), f.title.lowercased() == n.lowercased(), let id = f.id { all.append(Followed(id: id, name: f.title, image: f.image, chosen: false)) } }
             } else { all = all.filter(\.chosen) }
             var fresh: [News] = [], failed = 0, now: [Followed] = []
             for a in all.sorted(by: { $0.checked < $1.checked }) {

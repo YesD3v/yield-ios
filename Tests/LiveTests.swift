@@ -25,6 +25,9 @@ import Testing
         let s = try await Ytm.searchSongs("flashing lights kanye west")
         for x in s.prefix(3) { print("   \(line(x))") }
         #expect(s.count >= 10 && s[0].title.lowercased().contains("flashing lights") && s[0].duration > 200 && s[0].youtubeId?.count == 11 && s[0].artistId?.hasPrefix("UC") == true && s[0].image != nil)
+        let all = try await Ytm.searchAll("daft punk")
+        print("   all: \(all.map { "\($0.kind) \($0.title) | \($0.subtitle)" })")
+        #expect(all.first?.kind == .artist && all.contains { $0.kind == .album } && all.contains { $0.kind == .playlist } && all.allSatisfy { $0.image != nil && $0.id != nil })
         for (n, t) in [("artists", await Ytm.searchArtists("daft punk")), ("albums", await Ytm.searchAlbums("random access memories")), ("playlists", await Ytm.searchPlaylists("chill"))] {
             print("   \(n): \(t.prefix(3).map { "\($0.title) | \($0.subtitle) | \($0.id ?? "-")" })")
             #expect(!t.isEmpty && t.allSatisfy { !$0.title.isEmpty && $0.id != nil })
