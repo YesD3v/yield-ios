@@ -329,10 +329,11 @@ struct MadeWithAi {
 @Suite struct CountTests {
     @Test func whatWasAskedIsCounted() {
         var c = Count()
-        for (k, n) in [("search", 3), ("next", 5), ("get_transcript", 1)] { for i in 0..<n { c.add(k, Double(i) * 1000) } }
-        #expect(c.say(3000) == "9: 5 next, 3 search, 1 other")
-        let left = c.many(4601)
-        #expect(left == 5, "what's older than an hour doesn't count")
+        for (k, n, at) in [("search", 3, 0.0), ("next", 5, 1000), ("get_transcript", 1, 2000)] { for _ in 0..<n { c.add(k, at) } }
+        let words = c.say(3000)
+        #expect(words == "9: 5 next, 3 search, 1 other")
+        let left = c.many(3700)
+        #expect(left == 6, "what's older than an hour doesn't count")
     }
 
     /// The same words again aren't another question, and what wasn't found is asked for again.
