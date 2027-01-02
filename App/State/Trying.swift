@@ -91,7 +91,7 @@ import SwiftUI
         case "query": app.pick(.search); app.search(v, now: true)
         // Somebody types "typing:a|ab|abc" and stops for 0.45 s after each; and what YouTube was asked for until now.
         case "typing": app.pick(.search); for w in v.cut("|") { app.search(w); try? await Task.sleep(for: .milliseconds(450)) }
-        case "asked": print("yield: asked \(v) \(Asked.words); found \(app.foundSongs.count) songs, \(app.foundTiles.count) tiles, busy \(app.searchBusy), limited \(String(describing: app.searchLimited))")
+        case "asked": print("yield: asked \(v) \(Questions.words); found \(app.foundSongs.count) songs, \(app.foundTiles.count) tiles, busy \(app.searchBusy), limited \(String(describing: app.searchLimited))")
         case "play": deck.toggle()
         case "list": deck.list(app.liked, Int(v) ?? 0)
         case "video": app.work({ var l: [Track] = []; for id in v.cut("+") { l.append(try await Yt.video(id)) }; return l }) { r in switch r { case .success(let l): deck.list(l, 0); case .failure(let e): print("yield: video: \(e)") } }

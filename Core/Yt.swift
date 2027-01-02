@@ -24,7 +24,7 @@ enum Yt {
     /// Waits until the next song of a list may be searched for. False: YouTube refuses, so it's for another time.
     static func maySearch() async -> Bool {
         while true {
-            guard let w = Asked.crowded ? 60 : searches.with({ $0.wait(Pace.now) }) else { return false }
+            guard let w = Questions.crowded ? 60 : searches.with({ $0.wait(Pace.now) }) else { return false }
             if w <= 0 { return true }
             try? await Task.sleep(for: .seconds(w))
         }
@@ -387,7 +387,7 @@ enum Yt {
 
     /// Gets a song ready to start fast. `whole`: its download starts too (the next one in the queue, one that's being touched).
     static func warm(_ t: Track, whole: Bool = false) {
-        if t.localPath != nil || t.title.isEmpty || Net.gone || Offline.has(t.key) || !whole && (warming.value >= 3 || Asked.crowded) || Local.better(t) != nil { return }
+        if t.localPath != nil || t.title.isEmpty || Net.gone || Offline.has(t.key) || !whole && (warming.value >= 3 || Questions.crowded) || Local.better(t) != nil { return }
         warming.with { $0 += 1 }
         Task.detached {
             defer { warming.with { $0 -= 1 } }

@@ -40,7 +40,7 @@ struct Count: Sendable {
 }
 
 /// Only for this phone, and its log: when YouTube refuses, that says what it was too much of.
-enum Asked {
+enum Questions {
     private static let count = Guarded(Count()), said = Guarded<Double?>(nil)
     static func add(_ kind: String) { count.with { $0.add(kind, Pace.now) } }
     /// A lot was asked already: what nobody waits for is left for later. (YouTube takes about a thousand questions an hour from somebody without an account.)

@@ -145,8 +145,8 @@ enum Net {
         let kind = url.contains("/youtubei/v1/") ? url.after("/youtubei/v1/").before("?") : ""
         if kind.isEmpty { return try Json.parse(await send(r)) }
         try allowed()
-        Asked.add(kind)
-        do { return try Json.parse(await send(r)) } catch Trouble.status(let code) where code == 403 || code == 429 { Asked.refused(kind, code); throw Trouble.status(code) }
+        Questions.add(kind)
+        do { return try Json.parse(await send(r)) } catch Trouble.status(let code) where code == 403 || code == 429 { Questions.refused(kind, code); throw Trouble.status(code) }
     }
     static func form(_ url: String, _ form: [(String, String)], _ headers: [(String, String)] = []) async throws -> Json {
         var r = try request(url, headers)
