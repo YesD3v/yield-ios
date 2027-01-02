@@ -709,7 +709,6 @@
   "Nigeria": "Nigeria",
   "Nightcore": "Nightcore",
   "No": "Sin",
-  "No ads, nothing to buy: I don't earn anything from Yield or my other projects. If you like it, you can support me on Ko-fi.": "Sin anuncios y sin nada que comprar: no gano nada con Yield ni con mis otros proyectos. Si te gusta, puedes apoyarme en Ko-fi.",
   "No albums found for “{0}”.": "No hay álbumes para “{0}”.",
   "No artists found for “{0}”.": "No hay artistas para “{0}”.",
   "No background, three lines": "Sin fondo, tres líneas",
@@ -813,7 +812,6 @@
   "Opacity": "Opacidad",
   "Open": "Abrir",
   "Open Album": "Abrir álbum",
-  "Open Ko-fi": "Abrir Ko-fi",
   "Open Library": "Abrir Biblioteca",
   "Open Yield": "Abrir Yield",
   "Open Yield again to get its window back. To close it for good, press Ctrl+Q there.": "Abre Yield otra vez para recuperar su ventana. Para cerrarlo del todo, pulsa Ctrl+Q ahí.",
@@ -1117,7 +1115,6 @@
   "Style": "Estilo",
   "Suggested for you": "Sugerencia para ti",
   "Support": "Soporte",
-  "Support me on Ko-fi": "Apóyame en Ko-fi",
   "Sure?": "¿Seguro?",
   "Sure? Click again to remove": "¿Seguro? Haz clic otra vez para eliminar",
   "Sure? It can't be undone": "¿Seguro? No se puede deshacer",
@@ -1280,7 +1277,6 @@
   "Wrong or badly timed? Try another place's": "¿Equivocada o mal sincronizada? Prueba la de otro sitio",
   "Wrong song?": "¿No es la canción?",
   "Yield": "Yield",
-  "Yield and everything else I make is free, and I don't earn anything from it": "Yield y todo lo demás que hago es gratis, y no gano nada con ello",
   "Yield can't change files in {0}. Move Yield.AppImage to a folder you own, like Documents, and try again.": "Yield no puede cambiar archivos en {0}. Mueve Yield.AppImage a una carpeta tuya, como Documentos, e inténtalo de nuevo.",
   "Yield can't change files in {0}. Move Yield.exe to a folder you own, like Documents, and try again.": "Yield no puede cambiar archivos en {0}. Mueve Yield.exe a una carpeta tuya, como Documentos, e inténtalo otra vez.",
   "Yield is still playing": "Yield sigue sonando",
@@ -1768,5 +1764,7 @@
   "Nothing is playing there": "Allí no suena nada",
   "Added to the queue on {0}": "Añadido a la cola en {0}",
   "No device is connected. Sync one in Settings, Device Sync": "No hay ningún dispositivo conectado. Sincroniza uno en Ajustes, Sincronizar dispositivos",
-  "You're controlling {0}": "Estás controlando {0}"
+  "You're controlling {0}": "Estás controlando {0}",
+  "Support me on Patreon": "Apóyame en Patreon",
+  "Yield is free for everybody. Your support gives me more time to work on it": "Yield es gratis para todos. Tu apoyo me da más tiempo para trabajar en él"
 }

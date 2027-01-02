@@ -709,7 +709,6 @@
   "Nigeria": "Нигерия",
   "Nightcore": "Найткор",
   "No": "Нет",
-  "No ads, nothing to buy: I don't earn anything from Yield or my other projects. If you like it, you can support me on Ko-fi.": "Без рекламы, и покупать нечего: я ничего не зарабатываю ни на Yield, ни на других своих проектах. Если он вам нравится, можете поддержать меня на Ko-fi.",
   "No albums found for “{0}”.": "Альбомы по запросу «{0}» не найдены.",
   "No artists found for “{0}”.": "Исполнители по запросу «{0}» не найдены.",
   "No background, three lines": "Без фона, три строки",
@@ -813,7 +812,6 @@
   "Opacity": "Непрозрачность",
   "Open": "Открыть",
   "Open Album": "Открыть альбом",
-  "Open Ko-fi": "Открыть Ko-fi",
   "Open Library": "Открыть медиатеку",
   "Open Yield": "Открыть Yield",
   "Open Yield again to get its window back. To close it for good, press Ctrl+Q there.": "Откройте Yield ещё раз, чтобы вернуть окно. Чтобы закрыть его совсем, нажмите там Ctrl+Q.",
@@ -1117,7 +1115,6 @@
   "Style": "Стиль",
   "Suggested for you": "Рекомендуем вам",
   "Support": "Поддержка",
-  "Support me on Ko-fi": "Поддержать меня на Ko-fi",
   "Sure?": "Точно?",
   "Sure? Click again to remove": "Точно? Щёлкните ещё раз, чтобы удалить",
   "Sure? It can't be undone": "Точно? Это нельзя отменить",
@@ -1280,7 +1277,6 @@
   "Wrong or badly timed? Try another place's": "Не тот текст или сбито время? Попробуйте другой источник",
   "Wrong song?": "Не та песня?",
   "Yield": "Yield",
-  "Yield and everything else I make is free, and I don't earn anything from it": "Yield и всё остальное, что я делаю, бесплатно, и я ничего на этом не зарабатываю",
   "Yield can't change files in {0}. Move Yield.AppImage to a folder you own, like Documents, and try again.": "Yield не может менять файлы в {0}. Переместите Yield.AppImage в свою папку, например «Документы», и попробуйте ещё раз.",
   "Yield can't change files in {0}. Move Yield.exe to a folder you own, like Documents, and try again.": "Yield не может менять файлы в {0}. Переместите Yield.exe в свою папку, например «Документы», и попробуйте ещё раз.",
   "Yield is still playing": "Yield продолжает играть",
@@ -1768,5 +1764,7 @@
   "Nothing is playing there": "Там ничего не играет",
   "Added to the queue on {0}": "Добавлено в очередь на {0}",
   "No device is connected. Sync one in Settings, Device Sync": "Нет подключённых устройств. Добавьте в Настройках, раздел «Синхронизация устройств»",
-  "You're controlling {0}": "Вы управляете: {0}"
+  "You're controlling {0}": "Вы управляете: {0}",
+  "Support me on Patreon": "Поддержать меня на Patreon",
+  "Yield is free for everybody. Your support gives me more time to work on it": "Yield бесплатен для всех. Ваша поддержка даёт мне больше времени на работу над ним"
 }

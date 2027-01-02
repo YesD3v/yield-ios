@@ -449,7 +449,7 @@ private struct AboutPage: View {
     var body: some View {
         Card()
         Board { SetRow("arrow.triangle.2.circlepath", "Yield \(Updates.mine)", updates.status) { if updates.looking { ProgressView() } else { Pill(t(updates.new != nil ? "Open" : "Check now"), high: 36, size: 13.5) { if updates.new != nil { app.sheet = .update } else { updates.look(asked: true) } } } } }
-        Board { Button { app.browse("https://ko-fi.com/yesd3v") } label: { HStack(spacing: 0) { Emblem.kofi.fill(p.accent, style: FillStyle(eoFill: true)).frame(width: 24, height: 24).padding(.trailing, 15); VStack(alignment: .leading, spacing: 2) { Text(t("Support me on Ko-fi")).font(type(15.5, 600)).foregroundStyle(p.text); Text(t("Yield and everything else I make is free, and I don't earn anything from it")).font(type(12.8)).foregroundStyle(p.subtle) }; Spacer(minLength: 12); Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.faint) }.multilineTextAlignment(.leading).padding(.horizontal, 17).padding(.vertical, 12) }.buttonStyle(.press(0.985)) }
+        Board { DoRow("heart.fill", "Support me on Patreon", t("Yield is free for everybody. Your support gives me more time to work on it")) { app.browse("https://www.patreon.com/YesDev") } }
         Board {
             DoRow("globe", "Website", "yesdev.net/yield") { app.browse("https://yesdev.net/yield/") }
             DoRow("doc.text", "License", t("The Yield License 3.0")) { app.go(.setting("license"), name: t("License")) }
