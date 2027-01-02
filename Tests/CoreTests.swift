@@ -316,10 +316,13 @@ struct MadeWithAi {
         #expect(at.filter { $0 == 0 }.count == Yt.SEARCHES, "a usual playlist is done at once")
         #expect(at.filter { $0 < 1800 }.count <= Yt.SEARCHES + 90)
         #expect(at.count == 400, "and a long one in under two hours")
+        // Two that waited for the same moment don't both go.
+        let (one, two) = (p.wait(7220), p.wait(7220))
+        #expect(one == 0 && two == 20)
         // Refused: that's it for now, whatever there is still to check.
-        p.asked(refused: true, 7200)
-        #expect(p.wait(7201) == nil)
-        #expect(p.wait(7200 + 1801) != nil)
+        p.asked(refused: true, 7220)
+        let (soon, later) = (p.wait(7221), p.wait(7220 + 1801))
+        #expect(soon == nil && later != nil)
     }
 }
 

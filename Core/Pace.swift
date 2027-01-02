@@ -17,6 +17,9 @@ struct Pace: Sendable {
     mutating func wait(_ now: Double) -> Double? {
         if let r = refused, now - r < 30 * 60 { return nil }
         all.removeAll { now - $0 > 3600 }
-        return all.count < many ? 0 : max(apart - (now - all.last!), 0)
+        if all.count < many { return 0 }
+        let left = max(apart - (now - all.last!), 0)
+        if left == 0 { all.append(now) } // (somebody else who waited as long doesn't go at the same moment)
+        return left
     }
 }
