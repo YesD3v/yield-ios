@@ -147,7 +147,12 @@ struct SongPref {
         return which.map { ((seen[list[$0].key].map { Double($0) / span } ?? 1) + Double.random(in: 0..<0.6), $0) }.sorted { $0.0 > $1.0 }.map(\.1)
     }
 
+    /// The song that starts came on by itself (the next one, or the same once more): nobody tapped on it.
+    @ObservationIgnored private var byItself = false
+    @ObservationIgnored private var came = false
     func start(_ t: Track, _ from: Double, _ paused: Bool) {
+        came = byItself
+        byItself = false
         record()
         broken = false
         engine.play(t, from: from, paused: paused)
@@ -323,7 +328,7 @@ struct SongPref {
 
     func skip(byHand: Bool) {
         if sleepAfter, !byHand { sleepAfter = false; return stopHere() }
-        if !queued.isEmpty { return start(queued.removeFirst(), 0, false) }
+        if !queued.isEmpty { byItself = true; return start(queued.removeFirst(), 0, false) }
         if order.isEmpty { return }
         if at + 1 < order.count { at += 1 }
         else if repeats == .all { at = 0 }
@@ -332,6 +337,7 @@ struct SongPref {
         else { return stopHere() }
         let s = list[order[at]]
         if staysSilent(s) { return stopHere() } // (only the one that just played was left)
+        byItself = true
         start(s, 0, false)
     }
 
@@ -409,6 +415,7 @@ struct SongPref {
         if repeats == .one { if let c = current { took(c, 0) }; return }
         if sleepAfter { sleepAfter = false; pause() }
         if queued.first?.key == t.key { queued.removeFirst() } else if at + 1 < order.count { at += 1 } else { at = 0 }
+        came = true
         took(t, 0)
         shown()
     }
@@ -444,12 +451,40 @@ struct SongPref {
             app.later(wait) { [self] in app.drop(n); if current === s, broken, engine.wants { start(s, here, false) } }
             return
         }
+        if case .noSearch? = e as? Trouble { return noSearch(s) }
         // It broke off in the middle: fetched again and continued from there, once.
         if !again, here > 1 { again = true; return start(s, here, false) }
         failures += 1
         if failures >= 5 { failures = 0; busy = false; engine.pause(); return app.fail(t("5 songs in a row couldn't be fetched, so playback stopped"), e) }
         app.fail(tf("Couldn't fetch “{0}”", s.title), e)
         app.later(0.8) { [self] in if current === s, broken { skip(byHand: false) } }
+    }
+
+    /// Only searches are turned away: songs that were looked up before still play. A list goes on with those by itself, and a song that was tapped
+    /// is tried again later.
+    private func noSearch(_ s: Track) {
+        if came, let n = nextKnown() {
+            if Date().timeIntervalSince(toldKnown) > 600 { toldKnown = Date(); app.tell(t("YouTube takes no searches right now, so it goes on with songs Yield knows already")) }
+            byItself = true
+            return start(n, 0, false)
+        }
+        let rest = Questions.rests, minutes = max(Int((rest / 60).rounded(.up)), 1)
+        let words = minutes == 1 ? t("YouTube is turning this connection away. Trying again in a minute") : tf("YouTube is turning this connection away. Trying again in {0} minutes", minutes)
+        busy = false
+        if queued.contains(where: stillPlays) || order.contains(where: { stillPlays(list[$0]) }) {
+            app.offer(words) { [self] in if let n = nextKnown() { byItself = true; start(n, 0, false) } }
+        } else { app.tell(words) }
+        app.later(rest + 1) { [self] in if current === s, broken, engine.wants { byItself = true; start(s, 0, false) } }
+    }
+    @ObservationIgnored private var toldKnown = Date.distantPast
+    private func stillPlays(_ t: Track) -> Bool { app.isHere(t) || !Yt.turnedAway && Yt.known(t) != nil }
+    /// The next song that needs no search; the list goes on from there.
+    private func nextKnown() -> Track? {
+        if let q = queued.firstIndex(where: stillPlays) { return queued.remove(at: q) }
+        let after = Array(order.indices.dropFirst(at + 1)) + (repeats == .all ? Array(order.indices.prefix(at + 1)) : [])
+        guard let o = after.first(where: { stillPlays(list[order[$0]]) }) else { return nil }
+        at = o
+        return list[order[o]]
     }
 
     @ObservationIgnored private var stranded = false

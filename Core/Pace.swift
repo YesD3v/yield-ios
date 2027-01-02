@@ -55,7 +55,13 @@ struct Searches: Sendable {
         // (Several that were on their way together are one answer.)
         else if isOpen(now) { until = now + Searches.RESTS[min(times, Searches.RESTS.count - 1)]; times += 1 }
     }
-    mutating func knock(_ now: Double) { if last.map({ now - $0 >= 12 }) ?? true { until = -.infinity } }
+    /// Searches are blocked for the whole connection, and asking again can make that last longer. So a tap on a song lets one through only after
+    /// this long, and "Try again" after a minute.
+    static let TAP = 300.0, AGAIN = 60.0
+    /// Somebody wants one now: it may go out if the last one is `apart` ago.
+    mutating func knock(_ apart: Double, _ now: Double) { if last.map({ now - $0 >= apart }) ?? true { until = -.infinity } }
+    /// How long none goes out yet.
+    func rests(_ now: Double) -> Double { max(until - now, 0) }
 }
 
 /// Only for this phone, and its log: when YouTube refuses, that says what it was too much of.
@@ -63,10 +69,12 @@ enum Questions {
     private static let count = Guarded(Count()), said = Guarded<Double?>(nil), searches = Guarded(Searches())
     static func maySearch() -> Bool { searches.with { $0.may(Pace.now) } }
     static func searched(refused: Bool) { searches.with { $0.said(refused: refused, Pace.now) } }
-    /// Somebody wants it now: one search may go out again.
-    static func knock() { searches.with { $0.knock(Pace.now) } }
+    /// Somebody wants it now: one search may go out again, if the last one is long enough ago.
+    static func knock(_ apart: Double) { searches.with { $0.knock(apart, Pace.now) } }
+    /// How long no search goes out, because YouTube refused one.
+    static var rests: Double { searches.with { $0.rests(Pace.now) } }
     /// Whether there's room for a search nobody waits for.
-    static var room: Bool { searches.with { $0.isOpen(Pace.now) } && count.with { $0.of("search", Pace.now) } < 60 }
+    static var room: Bool { searches.with { $0.isOpen(Pace.now) } && count.with { $0.of("search", Pace.now) } < 40 }
     static func add(_ kind: String) { count.with { $0.add(kind, Pace.now) } }
     /// A lot was asked already: what nobody waits for is left for later. (YouTube takes about a thousand questions an hour from somebody without an account.)
     static var crowded: Bool { count.with { $0.many(Pace.now) } >= 400 }

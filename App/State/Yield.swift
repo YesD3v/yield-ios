@@ -981,7 +981,7 @@ enum Sheet: Identifiable {
         // (Back at what it was, before anything else was asked for.)
         // (Asked for again when a part of it wasn't answered.)
         if want == asked, want == whole, !(now && searchLimited != nil) { searchBusy = answered != want; return }
-        if now, searchLimited != nil { Questions.knock() }
+        if now, searchLimited != nil { Questions.knock(Searches.AGAIN) }
         searchBusy = true
         searchLimited = nil
         let low = want.lowercased()

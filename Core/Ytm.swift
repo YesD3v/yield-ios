@@ -12,7 +12,7 @@ enum Ytm {
     private static let FEATURED = "EgeKAQQoADgBagwQDhAKEAMQBRAJEAQ="
     private static let COMMUNITY = "EgeKAQQoAEABagoQCRAFEAoQAxAE"
 
-    static func post(_ endpoint: String, _ body: Json) async throws -> Json { try await web("music.youtube.com", endpoint, "WEB_REMIX", "1.20250101.01.00", body) }
+    static func post(_ endpoint: String, _ body: Json) async throws -> Json { try await web("music.youtube.com", endpoint, "WEB_REMIX", body) }
 
     /// Who YouTube's websites take this app for: a number out of their first answer, which a browser sends back with every question after that. Without it every question looks
     /// like somebody else's first one, and a connection with many of those is turned away sooner. It's kept for the next start, for a week.
@@ -30,10 +30,19 @@ enum Ytm {
         return new
     }
 
-    /// Asks one of YouTube's websites something, as a browser does.
-    static func web(_ host: String, _ endpoint: String, _ client: String, _ version: String, _ body: Json) async throws -> Json {
+    /// The website's version of a day, as it names it itself.
+    static func version(_ client: String, _ now: Date) -> String {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(secondsFromGMT: 0)!
+        let d = c.dateComponents([.year, .month, .day], from: now), day = String(format: "%04d%02d%02d", d.year!, d.month!, d.day!)
+        return client == "WEB" ? "2.\(day).00.00" : "1.\(day).01.00"
+    }
+
+    /// Asks one of YouTube's websites something, as a browser does: in the website's version of today. Which country that's from isn't said: YouTube
+    /// goes by the connection, and "US" for everybody was wrong for most.
+    static func web(_ host: String, _ endpoint: String, _ client: String, _ body: Json) async throws -> Json {
         let me = guest.value
-        var who = obj(["clientName": client, "clientVersion": version, "hl": "en", "gl": "US"])
+        var who = obj(["clientName": client, "clientVersion": version(client, Date()), "hl": "en"])
         if let me { who = who.with(obj(["visitorData": me])) }
         do {
             let answer = try await Net.post("https://\(host)/youtubei/v1/\(endpoint)?prettyPrint=false", body.with(obj(["context": obj(["client": who])])), [("Origin", "https://\(host)")])

@@ -129,6 +129,8 @@ enum Yt {
     /// Everyone was turned away: for a while YouTube isn't asked again, that would only make it worse. (`times` in a row; `asked`: when it was asked last.)
     private static let rest = Guarded((until: Date.distantPast, times: 0, asked: Date.distantPast))
     private static var resting: Bool { Date() < rest.value.until }
+    /// Whether songs are turned away too, not only searches.
+    static var turnedAway: Bool { resting }
     private static func refused() -> Trouble {
         let long = rest.with { r -> Double? in
             if Date() < r.until { return nil }
@@ -141,7 +143,7 @@ enum Yt {
         return .refused
     }
     /// Somebody tapped a song: that's worth a question, though not with every tap.
-    static func knock() { Questions.knock(); rest.with { if Date() < $0.until, Date().timeIntervalSince($0.asked) > 12 { $0.until = .distantPast } } }
+    static func knock() { Questions.knock(Searches.TAP); rest.with { if Date() < $0.until, Date().timeIntervalSince($0.asked) > 12 { $0.until = .distantPast } } }
 
     /// A video's audio files, at addresses that were just tried.
     private static func lookUp(_ id: String) async throws -> [Stream] {
@@ -409,7 +411,9 @@ enum Yt {
         let title = cleanTitle(t.title)
         // A result without the song's title is another song, and one by none of its artists is a different song with the same name: playing
         // nothing beats playing those.
-        guard let best = try await candidates(t, title).filter({ $0.0.isSong(t, title) }).max(by: { $0.1 < $1.1 }) else { throw other("couldn't find \"\(t.artist) - \(title)\" on YouTube") }
+        let all: [(Candidate, Double)]
+        do { all = try await candidates(t, title) } catch let e as Trouble { if case .status = e, e.limited { throw Trouble.noSearch }; throw e }
+        guard let best = all.filter({ $0.0.isSong(t, title) }).max(by: { $0.1 < $1.1 }) else { throw other("couldn't find \"\(t.artist) - \(title)\" on YouTube") }
         return best.0.id
     }
 
@@ -453,7 +457,7 @@ enum Yt {
 
     /// YouTube's own search (not YouTube Music's).
     static func searchVideos(_ query: String) async throws -> [Candidate] {
-        let v = try await Ytm.web("www.youtube.com", "search", "WEB", "2.20250101.00.00", obj(["query": query, "params": "EgIQAQ=="]))
+        let v = try await Ytm.web("www.youtube.com", "search", "WEB", obj(["query": query, "params": "EgIQAQ=="]))
         return Array(v.findAll("videoRenderer").compactMap { r -> Candidate? in
             guard let id = r["videoId"].str else { return nil }
             return Candidate(id, Ytm.text(r["title"]), Ytm.text(r["ownerText"]), Ytm.duration(Ytm.text(r["lengthText"])) ?? 0, nil, false, "https://i.ytimg.com/vi/\(id)/mqdefault.jpg")

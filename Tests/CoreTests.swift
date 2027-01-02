@@ -356,11 +356,22 @@ struct MadeWithAi {
         q.said(refused: true, 62)
         let e = q.may(200)
         #expect(!e, "longer every time")
-        // Somebody taps: one goes out, but not one with every tap.
-        q.knock(65); let f = q.may(65)
-        q.knock(80); let g = q.may(80)
-        q.said(refused: false, 81); let h = q.may(82)
-        #expect(!f && g && h)
+        #expect(q.rests(200) == 42)
+        q.said(refused: true, 243)
+        // Somebody taps on one song after the other for six minutes: only one search goes out.
+        var out: [Double] = []
+        for n in stride(from: 244.0, through: 600, by: 4) { q.knock(Searches.TAP, n); if q.may(n) { out.append(n); q.said(refused: true, n) } }
+        #expect(out == [364])
+        // "Try again" is a wish of its own.
+        q.knock(Searches.AGAIN, 400); let f = q.may(400)
+        q.knock(Searches.AGAIN, 430); let g = q.may(430)
+        q.said(refused: false, 431); let h = q.may(432)
+        #expect(!f && g && h && q.rests(432) == 0)
+    }
+
+    @Test func theWebsitesVersionIsTodays() {
+        let day = Date(timeIntervalSince1970: 1_798_848_000 + 86_400)
+        #expect(Ytm.version("WEB_REMIX", day) == "1.20270103.01.00" && Ytm.version("WEB", day) == "2.20270103.00.00")
     }
 
     /// A bit of everything: the best match stands on a card of its own, and what isn't an artist, an album or a playlist stays out.

@@ -1766,5 +1766,8 @@
   "No device is connected. Sync one in Settings, Device Sync": "Нет подключённых устройств. Добавьте в Настройках, раздел «Синхронизация устройств»",
   "You're controlling {0}": "Вы управляете: {0}",
   "Support me on Patreon": "Поддержать меня на Patreon",
-  "Yield is free for everybody. Your support gives me more time to work on it": "Yield бесплатен для всех. Ваша поддержка даёт мне больше времени на работу над ним"
+  "Yield is free for everybody. Your support gives me more time to work on it": "Yield бесплатен для всех. Ваша поддержка даёт мне больше времени на работу над ним",
+  "YouTube takes no searches right now, so it goes on with songs Yield knows already": "YouTube сейчас не принимает поиск, поэтому дальше играют песни, которые Yield уже знает",
+  "YouTube is turning this connection away. Trying again in a minute": "YouTube не пускает это подключение. Новая попытка через минуту",
+  "YouTube is turning this connection away. Trying again in {0} minutes": "YouTube не пускает это подключение. Новая попытка через {0} {0:минуту|минуты|минут}"
 }

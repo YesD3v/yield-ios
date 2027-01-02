@@ -1766,5 +1766,8 @@
   "No device is connected. Sync one in Settings, Device Sync": "Aucun appareil n’est connecté. Synchronisez-en un dans Réglages, Synchro des appareils",
   "You're controlling {0}": "Vous contrôlez {0}",
   "Support me on Patreon": "Me soutenir sur Patreon",
-  "Yield is free for everybody. Your support gives me more time to work on it": "Yield est gratuit pour tout le monde. Votre soutien me donne plus de temps pour y travailler"
+  "Yield is free for everybody. Your support gives me more time to work on it": "Yield est gratuit pour tout le monde. Votre soutien me donne plus de temps pour y travailler",
+  "YouTube takes no searches right now, so it goes on with songs Yield knows already": "YouTube n'accepte pas de recherches en ce moment, alors la lecture continue avec des titres que Yield connaît déjà",
+  "YouTube is turning this connection away. Trying again in a minute": "YouTube refuse cette connexion. Nouvel essai dans une minute",
+  "YouTube is turning this connection away. Trying again in {0} minutes": "YouTube refuse cette connexion. Nouvel essai dans {0} minutes"
 }

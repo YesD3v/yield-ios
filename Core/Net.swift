@@ -13,6 +13,8 @@ enum Trouble: Error, CustomStringConvertible, LocalizedError {
     case status(Int)
     /// YouTube turned every visitor away: it's refusing us for now, not this one song.
     case refused
+    /// Only searches are turned away: this song would have to be looked up first. Others still play.
+    case noSearch
     case noRoom
     case other(String)
     /// It was called off.
@@ -23,6 +25,7 @@ enum Trouble: Error, CustomStringConvertible, LocalizedError {
         case .down(let why): return "no connection (\(why))"
         case .status(let code): return "HTTP \(code)"
         case .refused: return "YouTube refused every visitor"
+        case .noSearch: return "YouTube refused the search for it"
         case .noRoom: return "the phone is full"
         case .other(let why): return why
         case .stopped: return "called off"
@@ -31,12 +34,12 @@ enum Trouble: Error, CustomStringConvertible, LocalizedError {
     var errorDescription: String? { description }
     var isDown: Bool { if case .down = self { return true }; return false }
     /// YouTube has had enough of this connection for now. (Otherwise: nobody answered.)
-    var limited: Bool { switch self { case .refused, .status(403), .status(429): return true; default: return false } }
+    var limited: Bool { switch self { case .refused, .noSearch, .status(403), .status(429): return true; default: return false } }
 
     /// The reason in a few plain words, when there's one worth saying.
     var plain: String? {
         switch self {
-        case .refused: return "YouTube is refusing right now, try again in a minute"
+        case .refused, .noSearch: return "YouTube is refusing right now, try again in a minute"
         case .status(429): return "too many requests, try again in a minute"
         case .status(404), .status(410): return "it isn't there any more"
         case .down where Net.proxied: return "nothing came back through the proxy"
