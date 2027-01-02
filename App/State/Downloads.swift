@@ -133,6 +133,8 @@ enum Got { case none, busy, paused, all }
             DispatchQueue.main.async { MainActor.assumeIsolated { if loads.active[key] != nil { loads.active[key] = p }; loads.show() } }
         }
         app.work({
+            // (A long list takes its time: whoever asks YouTube for hundreds of songs at once is turned away.)
+            while !stop() { let w = Yt.pace(s); if w <= 0 { break }; try? await Task.sleep(for: .seconds(min(w, 0.5))) }
             do { try await Offline.download(s, stop: stop, part: part) } catch {
                 if stop() || Net.offline { throw error }
                 try? await Task.sleep(for: .seconds(3))

@@ -55,7 +55,7 @@ import UIKit
         }
         let yt = Yt.all, s = m.set
         return obj(["format": Pack.FORMAT, "version": 1, "made": Store.now(), "from": obj(["name": m.me.name, "system": m.me.system, "yield": m.version]),
-            "library": obj(["liked": m.liked, "playlists": m.playlists, "saved": s.collections, "tracks": m.imported, "pinned": s.pinned, "order": [String](), "following": Json.array(m.artists.map(\.json))]),
+            "library": obj(["liked": m.liked, "playlists": m.playlists, "saved": s.collections, "tracks": m.imported, "pinned": s.pinned, "away": s.hidden, "order": [String](), "following": Json.array(m.artists.map(\.json))]),
             "listening": obj(["history": m.heard, "stats": m.stats, "not_interested": m.not]),
             "songs": obj(["own": m.prefs, "picked": yt.picked, "matches": yt.matches, "loudness": yt.loudness, "covers": Links.found]),
             "settings": Pack.settings(s.json), "phone": obj(["pinned": s.pinnedSongs, "recent": s.recentTiles]),
@@ -103,6 +103,7 @@ import UIKit
             app.change {
                 $0.collections += saved
                 $0.pinned = ($0.pinned + j["library"]["pinned"].strings).unique { $0 }
+                $0.hidden = ($0.hidden + j["library"]["away"].strings).unique { $0 }
                 $0.pinnedSongs = Pack.added($0.pinnedSongs, Pack.songs(j["phone"]["pinned"]))
                 if settings { $0 = Pack.taken($0, j["settings"]); if let mix = b.mix { $0.mixOwn = true; $0.mixImage = mix } }
             }

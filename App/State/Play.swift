@@ -53,6 +53,8 @@ struct SongPref {
     private(set) var busy = false
     private(set) var length = 0.0
     private(set) var shuffle = false
+    /// It came with a list's own shuffle button, so it's for that list only. The player's button leaves it on for every list.
+    @ObservationIgnored private var shuffleOnce = false
     private(set) var smart = false
     private(set) var repeats = Repeat.off
     /// Goes up whenever what comes next changes.
@@ -105,6 +107,8 @@ struct SongPref {
         let songs = withoutAi(all)
         if songs.isEmpty { return }
         let from = start.map { i in songs.count == all.count ? i : { $0 < songs.count ? $0 : 0 }(all.prefix(max(i, 0)).filter { !Ai.hides($0) }.count) }
+        // A song was picked out of a list: what's under it comes next.
+        if from != nil, shuffleOnce { shuffle = false; smart = false; shuffleOnce = false }
         list = songs
         listNumber += 1
         queued = []
@@ -125,7 +129,7 @@ struct SongPref {
     }
 
     func all(_ songs: [Track], shuffled: Bool) {
-        if shuffled { shuffle = true } else if shuffle, !smart { shuffle = false }
+        if !shuffled { if !smart { shuffle = false } } else if !shuffle { shuffle = true; shuffleOnce = true }
         list(songs, shuffle ? nil : 0)
     }
 
@@ -420,6 +424,8 @@ struct SongPref {
         Store.log("play: \(s.title): \(said(e))")
         let here = position
         broken = true
+        // This one is over: it's the next that didn't come. That one gets its own tries, and is the one that's named.
+        if length > 0, here > length - 1.5, repeats != .one, comingCount > 0 || repeats == .all { record(whole: true); return skip(byHand: false) }
         if (e as? Trouble)?.isDown == true || app.cutOff {
             // Every other song from the internet would fail the same way. This one is tried a few times, then it's on to what's on this phone.
             Net.doubt()
@@ -438,8 +444,6 @@ struct SongPref {
             app.later(wait) { [self] in app.drop(n); if current === s, broken, engine.wants { start(s, here, false) } }
             return
         }
-        // This one is over: it's the next that didn't come. That one gets a try of its own.
-        if length > 0, here > length - 1.5 { record(whole: true); return skip(byHand: false) }
         // It broke off in the middle: fetched again and continued from there, once.
         if !again, here > 1 { again = true; return start(s, here, false) }
         failures += 1
@@ -534,10 +538,10 @@ struct SongPref {
     private func saveSoon() { if saving == nil { saving = app.later(1.5) { [self] in saving = nil; save() } } }
     func save() {
         guard let c = current else { return }
-        let l = list, o = order, a = at, q = queued, b = before, pos = position, sh = shuffle, sm = smart, re = repeats.rawValue
+        let l = list, o = order, a = at, q = queued, b = before, pos = position, sh = shuffle, once = shuffleOnce, sm = smart, re = repeats.rawValue
         let pk = picks.isEmpty ? [] : list.indices.filter { picks.contains(list[$0].key) }
         Store.save("session.json") {
-            obj(["Context": l, "Order": o, "OrderPos": a, "UpNext": q, "History": b, "Current": c, "PositionSeconds": pos, "Shuffle": sh, "SmartShuffle": sm, "Picks": pk, "Repeat": re])
+            obj(["Context": l, "Order": o, "OrderPos": a, "UpNext": q, "History": b, "Current": c, "PositionSeconds": pos, "Shuffle": sh, "ShuffleOnce": once, "SmartShuffle": sm, "Picks": pk, "Repeat": re])
         }
     }
 
@@ -553,6 +557,8 @@ struct SongPref {
         picks = Set(j["Picks"].list.compactMap { $0.int.flatMap { list[safe: $0]?.key } })
         shuffle = j["Shuffle"].bool ?? false
         smart = shuffle && j["SmartShuffle"].bool ?? false
+        // (Up to 2027.1.1 it wasn't said where it came from, and it stayed on for good.)
+        shuffleOnce = shuffle && j["ShuffleOnce"].bool ?? !smart
         repeats = Repeat(rawValue: (j["Repeat"].int ?? 0).clamped(0, 2))!
         resumeAt = j["PositionSeconds"].num ?? 0
         length = c.duration

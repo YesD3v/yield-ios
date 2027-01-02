@@ -89,6 +89,8 @@ struct Settings: Hashable, Sendable {
     var coverSize = 100.0
     // the library
     var recentSearches: [String] = [], recentTiles: [Tile] = [], collections: [Kept] = [], pinned: [String] = [], pinnedSongs: [Track] = []
+    /// Albums that are only in the Library because of your songs, and were taken out of it (see FromSongs).
+    var hidden: [String] = []
     var libraryOrder = "added", libraryList = false, librarySections = SECTIONS.filter { $0 != "local" }, libraryAll = SECTIONS
     var taste = Taste(), hotList: String?, welcomed = false
     // covers
@@ -147,7 +149,7 @@ struct Settings: Hashable, Sendable {
         rest.with(sound.json).with(obj(["Look": look, "LookColorMode": lookColorMode, "LookColor": lookColor, "LightMode": lightMode, "Language": language, "BackdropTint": backdropTint, "BackdropBrightness": backdropBrightness, "HomeVisual": homeVisual,
             "PlayingMark": playingMark, "AudioQuality": audioQuality, "SameLoudness": sameLoudness, "LoudnessLevel": loudnessLevel, "PauseOnUnplug": pauseOnUnplug])).with(obj(["CinemaLyrics": lyrics.json, "TranslateLyrics": translateLyrics,
             "TranslateTo": translateTo, "LyricsFirst": lyricsFirst, "CinemaBarHides": barHides, "PhoneBarSeconds": barSeconds, "PhoneCover": coverSize, "RecentSearches": recentSearches, "RecentTiles": recentTiles, "SavedCollections": collections,
-            "PinnedLibrary": pinned, "PinnedSongs": pinnedSongs])).with(obj(["PhoneLibraryOrder": libraryOrder, "LibraryList": libraryList, "LibrarySections": librarySections, "LibrarySectionOrder": libraryAll, "Taste": taste.json, "HotList": hotList,
+            "PinnedLibrary": pinned, "PinnedSongs": pinnedSongs, "HiddenAlbums": hidden])).with(obj(["PhoneLibraryOrder": libraryOrder, "LibraryList": libraryList, "LibrarySections": librarySections, "LibrarySectionOrder": libraryAll, "Taste": taste.json, "HotList": hotList,
             "Welcomed": welcomed, "MixDots": mixDots, "MixDynamic": mixDynamic, "MixNames": mixNames, "ListDots": listDots, "ListDynamic": listDynamic, "ListNames": listNames, "MixOwn": mixOwn, "MixImage": mixImage])).with(obj(["GenreDots": genreDots,
             "GenreIcons": genreIcons, "GenreNames": genreNames, "GenreDynamic": genreDynamic, "ServiceCorner": serviceCorner, "ThemeId": themeId, "OwnThemes": Json.array(ownThemes.map(\.json)), "BackdropMode": backdropMode,
             "BackdropColor1": backdropColor1, "BackdropColor2": backdropColor2, "BackdropMotion": backdropMotion, "DoubleClick": tapSong, "EqOwn": Json.array(eqOwn.map(\.json))])).with(obj(["OfflineMode": offlineMode, "DownloadLyrics": downloadLyrics,
@@ -164,7 +166,7 @@ struct Settings: Hashable, Sendable {
         if homeVisual == "circle" { homeVisual = "wave" }
         s("AudioQuality", &audioQuality); sound = .read(j); b("SameLoudness", &sameLoudness); s("LoudnessLevel", &loudnessLevel); b("PauseOnUnplug", &pauseOnUnplug)
         lyrics = .read(j["CinemaLyrics"]); b("TranslateLyrics", &translateLyrics); s("TranslateTo", &translateTo); s("LyricsFirst", &lyricsFirst); b("CinemaBarHides", &barHides); n("PhoneBarSeconds", &barSeconds); n("PhoneCover", &coverSize)
-        recentSearches = j["RecentSearches"].strings; recentTiles = j["RecentTiles"].list.map { Tile($0) }; collections = j["SavedCollections"].list.map { Kept($0) }; pinned = j["PinnedLibrary"].strings; pinnedSongs = Track.list(j["PinnedSongs"])
+        recentSearches = j["RecentSearches"].strings; recentTiles = j["RecentTiles"].list.map { Tile($0) }; collections = j["SavedCollections"].list.map { Kept($0) }; pinned = j["PinnedLibrary"].strings; pinnedSongs = Track.list(j["PinnedSongs"]); hidden = j["HiddenAlbums"].strings
         s("PhoneLibraryOrder", &libraryOrder); b("LibraryList", &libraryList)
         if !j["LibrarySections"].isNull { librarySections = j["LibrarySections"].strings }
         libraryAll = j["LibrarySectionOrder"].strings.filter { Settings.SECTIONS.contains($0) }

@@ -31,5 +31,8 @@
   "YouTube limits how much your connection may ask right now. Try again in a few minutes, or without a VPN.": "YouTube está limitando ahora cuánto puede pedir tu conexión. Inténtalo de nuevo en unos minutos, o sin VPN.",
   "Plays your own FLAC, ALAC or WAV of a song instead of the stream, and leaves it as it is. There are none on this phone yet: add some in Settings, Your files. YouTube itself has no lossless music": "Reproduce tu propio FLAC, ALAC o WAV de una canción en lugar del streaming, y lo deja tal cual. Aún no hay ninguno en este teléfono: añade alguno en Ajustes, Tus archivos. YouTube no tiene música sin pérdida",
   "There's nothing to set: Yield goes through a VPN like everything else on this phone, Cloudflare's WARP and One too. YouTube trusts many of their addresses less, because thousands of people share one. If it wants a sign-in or songs don't start, switch the VPN off for a moment, or pick another place in it.": "No hay nada que ajustar: Yield usa la VPN como todo lo demás en este teléfono, también WARP y One de Cloudflare. YouTube se fía menos de muchas de sus direcciones, porque miles de personas comparten una. Si pide iniciar sesión o las canciones no empiezan, apaga la VPN un momento o elige otro lugar en ella.",
-  "An iPhone only syncs while Yield is open or playing. It catches up as soon as you open it.": "Un iPhone solo se sincroniza mientras Yield está abierto o reproduce música. Se pone al día en cuanto lo abres."
+  "An iPhone only syncs while Yield is open or playing. It catches up as soon as you open it.": "Un iPhone solo se sincroniza mientras Yield está abierto o reproduce música. Se pone al día en cuanto lo abres.",
+  "Removed “{0}” from your library. Undo?": "“{0}” quitado de tu biblioteca. ¿Deshacer?",
+  "Checking “{0}” slowly, so YouTube keeps answering": "Revisando “{0}” despacio, para que YouTube siga respondiendo",
+  "Couldn't check all of the songs": "No se pudieron revisar todas las canciones"
 }

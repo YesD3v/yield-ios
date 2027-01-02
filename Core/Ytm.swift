@@ -12,9 +12,33 @@ enum Ytm {
     private static let FEATURED = "EgeKAQQoADgBagwQDhAKEAMQBRAJEAQ="
     private static let COMMUNITY = "EgeKAQQoAEABagoQCRAFEAoQAxAE"
 
-    static func post(_ endpoint: String, _ body: Json) async throws -> Json {
-        try await Net.post("https://music.youtube.com/youtubei/v1/\(endpoint)?prettyPrint=false",
-            body.with(obj(["context": obj(["client": obj(["clientName": "WEB_REMIX", "clientVersion": "1.20250101.01.00", "hl": "en", "gl": "US"])])])), [("Origin", "https://music.youtube.com")])
+    static func post(_ endpoint: String, _ body: Json) async throws -> Json { try await web("music.youtube.com", endpoint, "WEB_REMIX", "1.20250101.01.00", body) }
+
+    /// Who YouTube's websites take this app for: a number out of their first answer, which a browser sends back with every question after that. Without it every question looks
+    /// like somebody else's first one, and a connection with many of those is turned away sooner. It's kept for the next start, for a week.
+    private static let guest = Guarded<String?>({
+        let j = Store.load("web-visitor.json"), since = Date().timeIntervalSince1970 - (j["at"].num ?? 0)
+        return since >= 0 && since < 7 * 86_400 ? j["v"].str?.some : nil
+    }())
+
+    /// Asks one of YouTube's websites something, as a browser does.
+    static func web(_ host: String, _ endpoint: String, _ client: String, _ version: String, _ body: Json) async throws -> Json {
+        let me = guest.value
+        var who = obj(["clientName": client, "clientVersion": version, "hl": "en", "gl": "US"])
+        if let me { who = who.with(obj(["visitorData": me])) }
+        do {
+            let answer = try await Net.post("https://\(host)/youtubei/v1/\(endpoint)?prettyPrint=false", body.with(obj(["context": obj(["client": who])])), [("Origin", "https://\(host)")])
+            if me == nil, let v = answer.at("/responseContext/visitorData").str?.some {
+                guest.value = v
+                let at = Date().timeIntervalSince1970
+                Store.save("web-visitor.json") { obj(["at": at, "v": v]) }
+            }
+            return answer
+        } catch Trouble.status(403) where me != nil {
+            // (One that isn't welcome any more isn't kept for a week.)
+            guest.value = nil
+            throw Trouble.status(403)
+        }
     }
     private static func browseRaw(_ id: String, _ params: String? = nil) async throws -> Json {
         try await post("browse", params?.some.map { obj(["browseId": id, "params": Net.unescape($0)]) } ?? obj(["browseId": id]))

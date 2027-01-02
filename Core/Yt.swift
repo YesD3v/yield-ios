@@ -17,6 +17,20 @@ enum Yt {
     private static let maxVisitors = 5
     /// How long YouTube isn't asked after it refused, in seconds: longer every time.
     private static let RESTS = [30.0, 90, 240, 600, 1200]
+    /// This many songs of a list are checked right away.
+    static let SEARCHES = 80
+    /// Songs of a list that's checked are searched for, and songs that are downloaded are looked up: not all at once.
+    private static let searches = Guarded(Pace(many: SEARCHES, apart: 20)), lookups = Guarded(Pace(many: 200, apart: 15))
+    /// Waits until the next song of a list may be searched for. False: YouTube refuses, so it's for another time.
+    static func maySearch() async -> Bool {
+        while true {
+            guard let w = searches.with({ $0.wait(Pace.now) }) else { return false }
+            if w <= 0 { return true }
+            try? await Task.sleep(for: .seconds(w))
+        }
+    }
+    /// How long a download waits before it asks for its song, in seconds.
+    static func pace(_ t: Track) -> Double { known(t).map { Cache.has($0) } == true ? 0 : lookups.with { $0.wait(Pace.now) } ?? 0 }
 
     struct Stream: Sendable {
         let url: String, itag: Int, mp4: Bool
@@ -126,6 +140,7 @@ enum Yt {
     private static func lookUp(_ id: String) async throws -> [Stream] {
         if resting { throw Trouble.refused }
         rest.with { $0.asked = Date() }
+        lookups.with { $0.asked(refused: false, Pace.now) }
         var odd: String?
         var signs = 0
         var why: [String] = []
@@ -417,7 +432,10 @@ enum Yt {
         var trouble: Error?
         func add(_ found: [Candidate]) { for (i, c) in found.enumerated() where !out.contains(where: { $0.0.id == c.id }) { out.append((c, c.score(i, t, title))) } }
         for q in queries {
-            do { add(try await Ytm.searchSongs(q).prefix(10).map { Candidate($0) }) } catch { trouble = error }
+            var no = false
+            do { add(try await Ytm.searchSongs(q).prefix(10).map { Candidate($0) }) } catch { trouble = error; if case .status(let c)? = error as? Trouble { no = c == 403 || c == 429 } }
+            searches.with { $0.asked(refused: no, Pace.now) }
+            if no { break } // (the same in other words would be refused just as well)
             if out.contains(where: { $0.0.isSong(t, title) }) { return out }
         }
         // Unreleased songs often aren't on YouTube Music; YouTube itself may have an upload.
@@ -428,8 +446,7 @@ enum Yt {
 
     /// YouTube's own search (not YouTube Music's).
     static func searchVideos(_ query: String) async throws -> [Candidate] {
-        let v = try await Net.post("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", obj(["query": query, "params": "EgIQAQ==",
-            "context": obj(["client": obj(["clientName": "WEB", "clientVersion": "2.20250101.00.00", "hl": "en", "gl": "US"])])]), [("Origin", "https://www.youtube.com")])
+        let v = try await Ytm.web("www.youtube.com", "search", "WEB", "2.20250101.00.00", obj(["query": query, "params": "EgIQAQ=="]))
         return Array(v.findAll("videoRenderer").compactMap { r -> Candidate? in
             guard let id = r["videoId"].str else { return nil }
             return Candidate(id, Ytm.text(r["title"]), Ytm.text(r["ownerText"]), Ytm.duration(Ytm.text(r["lengthText"])) ?? 0, nil, false, "https://i.ytimg.com/vi/\(id)/mqdefault.jpg")

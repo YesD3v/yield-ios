@@ -107,6 +107,7 @@ import UIKit
         put("lists", Sync.mark(app.playlists.map(\.id).joined(separator: "\n")))
         for c in s.collections { put("saved/\(c.id)", 1) }
         for (k, l) in app.imported where !l.isEmpty { put("tracks/\(k)", 1 + Int64(l.count)) }
+        for a in s.hidden { put("away/\(a)", 1) }
         put("pinned", Sync.mark(s.pinned.joined(separator: "\n")))
         for a in news.artists where a.chosen { put("follow/\(a.id)", 1) }
         for e in Not.entries { put("not/\(e.called)", 1) }
@@ -135,6 +136,7 @@ import UIKit
         put("lists") { app.playlists.map(\.id).json }
         for c in s.collections { put("saved/\(c.id)") { c.json } }
         for (k, l) in app.imported { put("tracks/\(k)") { l.json } }
+        for a in s.hidden { put("away/\(a)") { .bool(true) } }
         put("pinned") { s.pinned.json }
         for a in news.artists { put("follow/\(a.id)") { a.json } }
         for e in Not.entries { put("not/\(e.called)") { e.json } }
@@ -227,6 +229,7 @@ import UIKit
                 s.collections.removeAll { $0.id == rest }
                 if let j = c.v { var k = Kept(j); k.image = Pack.picture(k.image); if k.id == rest { s.collections.append(k) } }
             case "tracks": tracks[rest] = c.v.map(Pack.songs)
+            case "away": s.hidden.removeAll { $0 == rest }; if c.v != nil { s.hidden.append(rest) }
             case "pinned": if let j = c.v { s.pinned = j.strings }
             case "follow":
                 artists.removeAll { $0.id == rest }
@@ -315,7 +318,12 @@ import UIKit
         let h = j["held"]["list"].list.map { Change($0) }
         if !h.isEmpty { held = (j["held"]["from"].str ?? "", h) }
         Store.stirred.value = { f in DispatchQueue.main.async { MainActor.assumeIsolated { sync.stirred(f) } } }
-        if isOn || !left.isEmpty { ledger = Ledger(Store.load("ledger.json"), Ledger.now); notice(); connect() }
+        if isOn || !left.isEmpty { 
+            ledger = Ledger(Store.load("ledger.json"), Ledger.now)
+            let away = ledger.unused("away/").filter { !app.set.hidden.contains($0) }
+            if !away.isEmpty { app.change { $0.hidden += away } }
+            notice(); connect()
+        }
     }
     private func save() {
         let known = obj(["id": id, "devices": Json.array(devices.map(\.json)), "left": Json.array(left.map(\.json)), "cleared": cleared, "held": held.map { obj(["from": $0.from, "list": Json.array($0.all.map(\.json))]) }]), all = ledger

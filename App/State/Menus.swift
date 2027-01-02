@@ -65,7 +65,7 @@ extension Yield {
         if !o.songs.isEmpty, !page.isArtist { out.append(.act("plus.square.on.square", t("Copy to a new playlist")) { [self] in edit(nil, o.songs, name: page.title) }) }
         if o.songs.contains(where: { $0.localPath == nil && ($0.spotifyId != nil || $0.youtubeId == nil) }) { out.append(.act("questionmark.circle", t("Check for wrong songs")) { [self] in check(page.title, o.songs, quietly: false) }) }
         if case .mine(let id) = o.place { out += [.line, .act("pencil", t("Edit")) { [self] in edit(id) }, .sure("trash", t("Delete"), asks: t("Delete this playlist?")) { [self] in deletePlaylist(id) }] }
-        if case .kept(let id) = o.place { out += [.line, .sure("trash", t("Remove from Library"), asks: t("Remove it from your library?")) { [self] in unkeep(id); back() }] }
+        if case .kept(let id) = o.place { out += [.line, .act("trash", t("Remove from Library"), red: true) { [self] in unkeep(id); back() }] }
         return out
     }
     private func key(of p: Place, _ page: Page) -> String? {
@@ -88,8 +88,8 @@ extension Yield {
         if case .kept(let id)? = i.place {
             out.append(.line)
             if let l = set.collections.first(where: { $0.id == id }).flatMap(Links.address) { out.append(.act("square.and.arrow.up", t("Share")) { [self] in share(i.title, l) }) }
-            out.append(.sure("trash", t("Remove from Library"), asks: t("Remove it from your library?")) { [self] in unkeep(id) })
         }
+        if canLeave(i) { out.append(.act("trash", t("Remove from Library"), red: true) { [self] in leaveLibrary(i) }) }
         return out
     }
 

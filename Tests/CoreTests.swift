@@ -306,3 +306,36 @@ struct MadeWithAi {
         #expect(Taste(try Json.parse(t.json.written)) == t)
     }
 }
+
+/// YouTube isn't asked for everything at once.
+@Suite struct PaceTests {
+    /// A playlist with 400 songs, the most that's checked by itself after an import.
+    @Test func aLongListIsCheckedSlowly() {
+        var p = Pace(many: Yt.SEARCHES, apart: 20), at: [Int] = []
+        for s in 0..<7200 { while at.count < 400, p.wait(Double(s)) == 0 { p.asked(refused: false, Double(s)); at.append(s) } }
+        #expect(at.filter { $0 == 0 }.count == Yt.SEARCHES, "a usual playlist is done at once")
+        #expect(at.filter { $0 < 1800 }.count <= Yt.SEARCHES + 90)
+        #expect(at.count == 400, "and a long one in under two hours")
+        // Refused: that's it for now, whatever there is still to check.
+        p.asked(refused: true, 7200)
+        #expect(p.wait(7201) == nil)
+        #expect(p.wait(7200 + 1801) != nil)
+    }
+}
+
+@Suite struct AlbumTests {
+    private func song(_ title: String, _ artist: String, _ album: String) -> Track { Track(title: title, artist: artist, album: album) }
+
+    /// An album of your songs that was taken out stays out, whichever songs of it come later, and takes no other one with it.
+    @Test func aHiddenAlbumStaysHidden() {
+        var songs = [song("Burn", "¥$, Kanye West, Ty Dolla $ign", "VULTURES 1"), song("Carnival", "Kanye West", "VULTURES 1 (Deluxe)"), song("Hello", "Somebody Else", "Vultures 1")]
+        let all = FromSongs.of(songs)
+        #expect(all.count == 2, "two albums that only share a name")
+        let hidden = [all.first { $0.songs.count == 2 }!.away]
+        songs += [song("Paperwork", "Ty Dolla $ign, Kanye West", "VULTURES 1"), song("Paperwork 2", "Ty Dolla $ign", "VULTURES 1")]
+        #expect(FromSongs.of(songs).filter { !$0.isAway(hidden) }.map(\.artist) == ["Somebody Else"])
+        // Nobody on it has a name with letters in it.
+        let odd = FromSongs.of([song("A", "¥$", "Odd")])[0]
+        #expect(odd.isAway([odd.away]) && !odd.isAway(["odd|somebody"]))
+    }
+}

@@ -113,7 +113,7 @@ import Testing
         #expect(Pack.taken(n, n.json) == n)
         // Every setting goes along, belongs to the phone, or goes another way.
         let stays = ["Welcomed", "OfflineMode", "CacheLimitMb", "ShowLocal", "UpdatesAuto", "SkippedUpdate", "ProxyMode", "Proxy", "ProxyOnlyYoutube"]
-        let otherwise = ["SavedCollections", "PinnedLibrary", "PinnedSongs", "RecentTiles", "MixOwn", "MixImage"]
+        let otherwise = ["SavedCollections", "PinnedLibrary", "PinnedSongs", "HiddenAlbums", "RecentTiles", "MixOwn", "MixImage"]
         for (k, _) in Settings().json.map { #expect([Pack.TAKEN, Pack.GROWING, stays, otherwise].filter { $0.contains(k) }.count == 1, "\(k)") }
     }
     @Test func tenBandsAsFive() {

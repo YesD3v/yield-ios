@@ -78,6 +78,8 @@ struct Ledger: Sendable {
     func since(_ n: Int64, look: Bool) -> [News] {
         all.filter { k, s in s.s > n && k.hasPrefix("look/") == look }.map { k, s in News(s: s.s, c: Change(k, s.t, who[s.d], s.v), gone: s.h == 0) }.sorted { $0.s < $1.s }
     }
+    /// What came from others while this device couldn't use it yet: an older Yield passed it on, and now it knows what it is.
+    func unused(_ kind: String) -> [String] { all.filter { k, s in s.v != nil && k.hasPrefix(kind) }.keys.map { String($0.dropFirst(kind.count)) } }
     func time(_ k: String) -> Int64 { all[k]?.t ?? 0 }
 
     var json: Json {

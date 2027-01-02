@@ -214,7 +214,7 @@ enum Sheet: Identifiable {
         if new.cacheLimitMb != old.cacheLimitMb { Cache.limit = Int64(new.cacheLimitMb) << 20 }
         if new.proxyMode != old.proxyMode || new.proxy != old.proxy || new.proxyOnlyYoutube != old.proxyOnlyYoutube { Net.use(new.proxyMode, new.proxy, onlyYoutube: new.proxyOnlyYoutube) }
         Local.wanted = new.lossless
-        if new.collections != old.collections || new.libraryOrder != old.libraryOrder || new.offlineMode != old.offlineMode || new.pinned != old.pinned || new.language != old.language { shelves += 1 }
+        if new.collections != old.collections || new.libraryOrder != old.libraryOrder || new.offlineMode != old.offlineMode || new.pinned != old.pinned || new.hidden != old.hidden || new.language != old.language { shelves += 1 }
     }
 
     /// Reads what's needed for the first screen; the rest comes right after.
@@ -409,7 +409,7 @@ enum Sheet: Identifiable {
     func isKept(_ id: String?) -> Bool { id != nil && set.collections.contains { $0.id == id } }
     func toggleKept(_ o: Open) {
         guard let page = o.page, let c = page.kept else { return }
-        if isKept(c.id) { unkeep(c.id); done(tf("Removed “{0}” from your library", c.name)) } else { keep(c, page.songs); done(tf("Added “{0}” to your library", c.name)) }
+        if isKept(c.id) { unkeep(c.id) } else { keep(c, page.songs); done(tf("Added “{0}” to your library", c.name)) }
     }
     private func keep(_ c: Kept, _ songs: [Track]) {
         var n = c
@@ -418,11 +418,32 @@ enum Sheet: Identifiable {
         imported[c.id] = songs
         saveImported()
     }
+    /// Takes a saved album or playlist out of the Library. If songs of yours are from that album it would still be there because of them, so that one goes, too.
+    /// (The songs stay liked, and in their playlists.)
     func unkeep(_ id: String) {
-        change { $0.collections.removeAll { $0.id == id } }
+        guard let at = set.collections.firstIndex(where: { $0.id == id }) else { return }
+        let c = set.collections[at], songs = imported[id]
+        change { $0.collections.remove(at: at) }
         imported[id] = nil
+        let by = Set(((songs ?? []).map(\.artist) + [c.owner]).flatMap { $0.split { $0 == "," || $0 == "&" } }.map { FromSongs.albumKey(String($0)) }.filter { !$0.isEmpty }), key = FromSongs.albumKey(c.name), hidden = set.hidden
+        let gone = !c.kind.isAlbum ? [] : FromSongs.of(everySong).filter { $0.key == key && (by.isEmpty || !$0.names.isDisjoint(with: by)) && !$0.isAway(hidden) }.map(\.away)
+        if !gone.isEmpty { change { $0.hidden += gone } }
         saveImported()
+        offer(tf("Removed “{0}” from your library. Undo?", c.name)) { [self] in
+            if isKept(c.id) { return }
+            change { $0.collections.insert(c, at: min(at, $0.collections.count)); $0.hidden.removeAll(where: gone.contains) }
+            imported[c.id] = songs
+            saveImported()
+        }
     }
+    /// Takes an album out of the Library that's only there because of songs of yours. It's back when it's added by hand.
+    private func hideAlbum(_ name: String) {
+        guard let a = FromSongs.of(everySong).first(where: { $0.name == name }) else { return }
+        change { $0.hidden.append(a.away) }
+        offer(tf("Removed “{0}” from your library. Undo?", a.title)) { [self] in change { $0.hidden.removeAll { $0 == a.away } } }
+    }
+    func canLeave(_ i: LibItem) -> Bool { if case .kept? = i.place { return true }; return i.key.hasPrefix("album:") }
+    func leaveLibrary(_ i: LibItem) { if case .kept(let id)? = i.place { unkeep(id) } else { hideAlbum(i.key) } }
 
     /// The songs and lists that are somebody's own, and what they heard: all of it at once.
     struct Shelves { var liked: [Track], playlists: [Playlist], imported: [String: [Track]], heard: [Listen] }
@@ -502,12 +523,6 @@ enum Sheet: Identifiable {
     // MARK: - the library's lists
 
     func many(_ n: Int) -> String { n == 1 ? t("1 song") : tf("{0} songs", n) }
-    /// An album's name without its editions: "Graduation (Deluxe Edition)" is "graduation".
-    nonisolated static func albumKey(_ s: String) -> String {
-        var deep = 0, out = ""
-        for c in s.lowercased().before(" - ") { if c == "(" || c == "[" { deep += 1 } else if c == ")" || c == "]" { deep = max(deep - 1, 0) } else if deep == 0 { out.append(c) } }
-        return squash(out)
-    }
     /// Without the internet: only what plays from its first song to its last.
     private func whole(_ s: [Track]?) -> Bool { !cutOff || !(s ?? []).isEmpty && s!.allSatisfy { $0.localPath != nil || Offline.has($0.key) } }
 
@@ -526,30 +541,15 @@ enum Sheet: Identifiable {
         return LibItem(key: "saved:\(c.id)", title: c.name, subtitle: sub, image: c.image ?? Presets.forId(c.id, c.name), place: .kept(c.id), group: c.kind.isAlbum ? 1 : 0, added: c.added ?? "", from: Service.of(c.kind), ai: c.kind.isAlbum ? Ai.says(imported[c.id] ?? [], album: c.id) : nil)
     }
 
-    /// Every album your songs come from: "VULTURES 1" by "¥$, Kanye West" and by "Kanye West" is one album, and two that only share a name stay apart.
+    /// The saved albums, and every album your songs come from.
     var libraryAlbums: [LibItem] {
         once("albums") {
-            let own = set.collections.filter(\.kind.isAlbum), have = Set(own.map { Yield.albumKey($0.name) })
-            struct Group { var names: Set<String>; var songs: [Track] }
-            var byName: [String: [Group]] = [:], keys: [String: String] = [:]
-            func key(_ s: String) -> String { if let k = keys[s] { return k }; let k = Yield.albumKey(s); keys[s] = k; return k }
-            for s in everySong {
-                if s.album.isEmpty || s.album == "YouTube" || s.localPath != nil { continue }
-                let k = key(s.album)
-                if k.isEmpty || have.contains(k) { continue }
-                var g = Group(names: Set(s.artist.split { $0 == "," || $0 == "&" }.map { key(String($0)) }.filter { !$0.isEmpty }), songs: [])
-                var groups = byName[k] ?? []
-                for h in groups where !h.names.isDisjoint(with: g.names) { g.names.formUnion(h.names); g.songs += h.songs }
-                groups.removeAll { !$0.names.isDisjoint(with: g.names) }
-                g.songs.append(s)
-                byName[k] = groups + [g]
-            }
-            let found = byName.values.joined().filter { whole($0.songs) }.map { g -> (Int, LibItem) in
-                let best = g.songs.first { $0.albumId != nil && $0.image != nil } ?? g.songs.first { $0.albumId != nil } ?? g.songs[0]
-                let title = g.songs.map(\.album).min { $0.count < $1.count }!
-                let artist = Dictionary(grouping: g.songs, by: \.primaryArtist).max { ($0.value.count, $1.key) < ($1.value.count, $0.key) }!.key
+            let own = set.collections.filter(\.kind.isAlbum), have = Set(own.map { FromSongs.albumKey($0.name) }), hidden = set.hidden
+            let found = FromSongs.of(everySong).filter { !have.contains($0.key) && !$0.isAway(hidden) && whole($0.songs) }.map { a -> (Int, LibItem) in
+                let best = a.songs.first { $0.albumId != nil && $0.image != nil } ?? a.songs.first { $0.albumId != nil } ?? a.songs[0]
+                let title = a.title, artist = a.artist
                 let place: Place = best.albumId != nil && !cutOff ? .album(best.albumId!) : .named(title, artist: artist)
-                return (g.songs.count, LibItem(key: "album:\(key(title))|\(key(artist))", title: title, subtitle: artist, image: g.songs.lazy.compactMap(Links.cover).first, place: place, group: 1, ai: Ai.says(g.songs, album: best.albumId)))
+                return (a.songs.count, LibItem(key: a.name, title: title, subtitle: artist, image: a.songs.lazy.compactMap(Links.cover).first, place: place, group: 1, ai: Ai.says(a.songs, album: best.albumId)))
             }
             return sorted(own.filter { whole(imported[$0.id]) }.map(shelfItem) + found.sorted { ($1.0, $0.1.title.lowercased()) < ($0.0, $1.1.title.lowercased()) }.map(\.1))
         }
@@ -604,8 +604,8 @@ enum Sheet: Identifiable {
 
     /// The songs of an album you saved, when its page can't be had.
     func saved(from album: String, _ artist: String) -> [Track] {
-        let a = Yield.albumKey(album), b = Yield.albumKey(artist.before(","))
-        return everySong.filter { s in Yield.albumKey(s.album) == a && (b.isEmpty || s.artist.split { $0 == "," || $0 == "&" }.contains { Yield.albumKey(String($0)) == b }) }
+        let a = FromSongs.albumKey(album), b = FromSongs.albumKey(artist.before(","))
+        return everySong.filter { s in FromSongs.albumKey(s.album) == a && (b.isEmpty || s.artist.split { $0 == "," || $0 == "&" }.contains { FromSongs.albumKey(String($0)) == b }) }
     }
     func findLocals() { work({ await OwnMusic.scan() }) { [self] r in let l = (try? r.get()) ?? []; if l != locals { locals = l; refresh(.local) } } }
 
@@ -1042,12 +1042,14 @@ enum Sheet: Identifiable {
 
     /// Looks the songs up on YouTube one after the other. With doubts, a notice offers to go through them.
     func check(_ name: String, _ songs: [Track], quietly: Bool) {
-        let all = Array(songs.filter { $0.localPath == nil && ($0.spotifyId != nil || $0.youtubeId == nil) && !$0.title.isBlank }.unique(\.key).prefix(quietly ? 400 : 5000))
+        let all = Array(songs.filter { $0.localPath == nil && ($0.spotifyId != nil || $0.youtubeId == nil) && !$0.title.isBlank && !(quietly && Yt.known($0) != nil) }.unique(\.key).prefix(quietly ? 400 : 5000))
         if all.isEmpty { if !quietly { done(t("Nothing to check: these songs come straight from YouTube Music")) }; return }
-        let n = quietly ? 0 : working(tf("Checking “{0}”", name)), failed = Guarded(0), did = Guarded(0)
+        let n = quietly ? 0 : working(tf(all.count > Yt.SEARCHES ? "Checking “{0}” slowly, so YouTube keeps answering" : "Checking “{0}”", name)), failed = Guarded(0), did = Guarded(0), refused = Guarded(false)
         work({
-            await each(all, atOnce: quietly ? 2 : 4) { s -> (Track, Yt.Review)? in
-                if failed.value > 8 { return nil }
+            await each(all, atOnce: quietly ? 1 : 2) { s -> (Track, Yt.Review)? in
+                // (Not all at once: whoever searches too much isn't answered any more, and then songs don't play either.)
+                if !refused.value, await !Yt.maySearch() { refused.value = true }
+                if refused.value || failed.value > 8 { return nil }
                 do {
                     let r = try await Yt.review(s)
                     if quietly { try? await Task.sleep(for: .milliseconds(150)) } else { let k = did.with { $0 += 1; return $0 }; await MainActor.run { app.progress(n, nil, Double(k) / Double(all.count)) } }
@@ -1057,7 +1059,7 @@ enum Sheet: Identifiable {
         }) { [self] r in
             if !quietly { drop(n) }
             let new = ((try? r.get()) ?? []).compactMap { s, a in a.doubt.map { Doubt(s, $0, Array(a.others.prefix(5)), a.id) } }
-            if new.isEmpty { if !quietly { done(tf("All {0} songs look right", all.count)) }; return }
+            if new.isEmpty { if !quietly { if refused.value { fail(t("Couldn't check all of the songs"), Trouble.refused) } else { done(tf("All {0} songs look right", all.count)) } }; return }
             doubts = new
             doubtNote = new.count == 1 ? tf("1 of the {0} songs in “{1}” may not be the right one.", all.count, name) : tf("{0} of the {1} songs in “{2}” may not be the right ones.", new.count, all.count, name)
             if quietly { offer(new.count == 1 ? t("1 imported song may be the wrong one. Check it?") : tf("{0} imported songs may be the wrong ones. Check them?", new.count)) { [self] in sheet = .review } } else { sheet = .review }
