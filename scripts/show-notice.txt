@@ -1,2 +1,4 @@
-touch-notice|TouchTests/testNothingStaysOfANotice
-touch-pull|TouchTests/testThePlayerComesDownAfterANotice
+touch-pull1|TouchTests/testThePlayerComesDownAfterANotice
+touch-pull2|TouchTests/testThePlayerComesDownAfterANotice
+touch-pull3|TouchTests/testThePlayerComesDownAfterANotice
+touch-pull4|TouchTests/testThePlayerComesDownAfterANotice
