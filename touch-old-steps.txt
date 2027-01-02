@@ -1,0 +1,103 @@
+    t =      nans Interface orientation changed to Portrait
+    t =     0.00s Start Test at 2027-01-02 15:01:08.435
+    t =     0.07s Set Up
+    t =     0.07s Open com.yesd3v.yield
+    t =     0.07s     Launch com.yesd3v.yield
+    t =     8.26s         Setting up automation session
+    t =    11.78s Wait for com.yesd3v.yield to become Running Foreground
+    t =    31.81s Find the Window (First Match)
+    t =    31.99s Tap Window at {{0.0, 0.0}, {402.0, 874.0}}[0.00, 0.00] -> (317.0, 84.0)
+    t =    31.99s     Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    32.04s     Check for interrupting elements affecting Window
+    t =    33.36s     Synthesize event
+    t =    33.37s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    33.74s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    33.85s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    38.62s Added attachment named 'turned'
+    t =    38.62s Find the Window (First Match)
+    t =    38.79s Find the Window (First Match)
+    t =    40.82s Terminate com.yesd3v.yield:61488
+    t =    41.83s Open com.yesd3v.yield
+    t =    41.83s     Launch com.yesd3v.yield
+    t =    42.38s         Setting up automation session
+    t =    45.47s Wait for com.yesd3v.yield to become Running Foreground
+    t =    65.48s Find the Window (First Match)
+    t =    65.56s Tap Window at {{0.0, 0.0}, {402.0, 874.0}}[0.00, 0.00] -> (170.0, 84.0)
+    t =    65.56s     Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    65.61s     Check for interrupting elements affecting Window
+    t =    66.49s     Synthesize event
+    t =    66.49s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    66.62s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    66.69s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    71.45s Added attachment named 'devices'
+    t =    71.46s Waiting 8.0s for "control Gaming PC" Button to exist
+    t =    72.50s     Checking `Expect predicate `existsNoRetry == 1` for object "control Gaming PC" Button`
+    t =    72.50s         Checking existence of `"control Gaming PC" Button`
+    t =    72.70s         Capturing element debug description
+    t =    73.54s     Checking `Expect predicate `existsNoRetry == 1` for object "control Gaming PC" Button`
+    t =    73.54s         Checking existence of `"control Gaming PC" Button`
+    t =    73.72s         Capturing element debug description
+    t =    74.48s     Checking `Expect predicate `existsNoRetry == 1` for object "control Gaming PC" Button`
+    t =    74.48s         Checking existence of `"control Gaming PC" Button`
+    t =    74.78s         Capturing element debug description
+    t =    75.50s     Checking `Expect predicate `existsNoRetry == 1` for object "control Gaming PC" Button`
+    t =    75.50s         Checking existence of `"control Gaming PC" Button`
+    t =    75.62s         Capturing element debug description
+    t =    76.46s     Checking `Expect predicate `existsNoRetry == 1` for object "control Gaming PC" Button`
+    t =    76.46s         Checking existence of `"control Gaming PC" Button`
+    t =    76.64s         Capturing element debug description
+    t =    77.48s     Checking `Expect predicate `existsNoRetry == 1` for object "control Gaming PC" Button`
+    t =    77.48s         Checking existence of `"control Gaming PC" Button`
+    t =    77.63s         Capturing element debug description
+    t =    78.46s     Checking `Expect predicate `existsNoRetry == 1` for object "control Gaming PC" Button`
+    t =    78.46s         Checking existence of `"control Gaming PC" Button`
+    t =    78.63s         Capturing element debug description
+    t =    79.46s     Checking `Expect predicate `existsNoRetry == 1` for object "control Gaming PC" Button`
+    t =    79.46s         Checking existence of `"control Gaming PC" Button`
+    t =    79.64s         Capturing element debug description
+    t =    79.64s     Checking existence of `"control Gaming PC" Button`
+    t =    79.77s Collecting debug information to assist test failure triage
+    t =    79.77s     Requesting snapshot of accessibility hierarchy for app with pid 62283
+    t =    80.04s Terminate com.yesd3v.yield:62283
+    t =    81.07s Open com.yesd3v.yield
+    t =    81.07s     Launch com.yesd3v.yield
+    t =    81.89s         Setting up automation session
+    t =    84.65s Wait for com.yesd3v.yield to become Running Foreground
+    t =   104.66s Find the Window (First Match)
+    t =   104.75s Tap Window at {{0.0, 0.0}, {402.0, 874.0}}[0.00, 0.00] -> (268.0, 84.0)
+    t =   104.76s     Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   104.78s     Check for interrupting elements affecting Window
+    t =   105.77s     Synthesize event
+    t =   105.77s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   105.91s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   106.17s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =   111.19s Added attachment named 'words'
+    t =   111.20s Waiting 8.0s for "Text size" StaticText to exist
+    t =   112.28s     Checking `Expect predicate `existsNoRetry == 1` for object "Text size" StaticText`
+    t =   112.28s         Checking existence of `"Text size" StaticText`
+    t =   112.65s         Capturing element debug description
+    t =   113.30s     Checking `Expect predicate `existsNoRetry == 1` for object "Text size" StaticText`
+    t =   113.30s         Checking existence of `"Text size" StaticText`
+    t =   113.59s         Capturing element debug description
+    t =   114.22s     Checking `Expect predicate `existsNoRetry == 1` for object "Text size" StaticText`
+    t =   114.22s         Checking existence of `"Text size" StaticText`
+    t =   114.42s         Capturing element debug description
+    t =   115.26s     Checking `Expect predicate `existsNoRetry == 1` for object "Text size" StaticText`
+    t =   115.26s         Checking existence of `"Text size" StaticText`
+    t =   115.51s         Capturing element debug description
+    t =   116.25s     Checking `Expect predicate `existsNoRetry == 1` for object "Text size" StaticText`
+    t =   116.26s         Checking existence of `"Text size" StaticText`
+    t =   116.50s         Capturing element debug description
+    t =   117.25s     Checking `Expect predicate `existsNoRetry == 1` for object "Text size" StaticText`
+    t =   117.25s         Checking existence of `"Text size" StaticText`
+    t =   117.58s         Capturing element debug description
+    t =   118.22s     Checking `Expect predicate `existsNoRetry == 1` for object "Text size" StaticText`
+    t =   118.22s         Checking existence of `"Text size" StaticText`
+    t =   118.39s         Capturing element debug description
+    t =   119.21s     Checking `Expect predicate `existsNoRetry == 1` for object "Text size" StaticText`
+    t =   119.21s         Checking existence of `"Text size" StaticText`
+    t =   119.43s         Capturing element debug description
+    t =   119.43s     Checking existence of `"Text size" StaticText`
+    t =   119.60s Collecting debug information to assist test failure triage
+    t =   119.60s     Requesting snapshot of accessibility hierarchy for app with pid 63499
+    t =   119.91s Tear Down
