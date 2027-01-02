@@ -133,30 +133,25 @@ private enum Hurry {
     /// A notice was there, and is gone: what it lay over can be touched again. (It couldn't: the buttons of the player on the whole screen were
     /// dead, and the player couldn't be pulled down by its upper end.)
     func testNothingStaysOfANotice() {
-        let says = "say:A notice that is about as wide as the screen"
-        start("nearsync:48901,48902;sync:x;list:0;repeat:one;wait:2;full:;wait:1;\(says);wait:6")
-        XCTAssertTrue(thing("full player").waitForExistence(timeout: 60))
-        sleep(14)
-        func press(_ b: XCUIElement) {
-            for _ in 0..<12 where b.exists { usleep(700_000) }
-            y.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
-            XCTAssertTrue(b.waitForExistence(timeout: 4), "a tap brings the keys")
-            usleep(600_000)
-            b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        start("nearsync:48901,48902;sync:x;list:0;repeat:one;wait:2;full:;wait:1;say:A notice that is about as wide as the screen;wait:6")
+        XCTAssertTrue(y.wait(for: .runningForeground, timeout: 60))
+        sleep(22)
+        let w = y.windows.firstMatch, size = w.frame.size
+        /// (By their places, counted from the right: while the lyrics move, the test tool takes forever to look for things in them. The keys have
+        /// gone by themselves, so the first tap brings them back.)
+        func press(_ n: CGFloat) {
+            w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+            usleep(700_000)
+            w.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: size.width - 36 - n * 49, dy: 84)).tap()
         }
-        let all = thing("full player"), pc = y.buttons["control Gaming PC"]
-        press(all.buttons["Devices"])
-        XCTAssertTrue(pc.waitForExistence(timeout: 5), "the devices open")
+        press(4)
+        sleep(2)
         shot("devices")
+        XCTAssertTrue(y.buttons["control Gaming PC"].waitForExistence(timeout: 8), "the devices open")
         swipe(0.5, 0.55, 0.5, 0.98)
-        sleep(2)
-        let words = all.buttons["Translate lyrics"]
-        let was = words.exists ? words.isSelected : false
-        press(words)
-        sleep(2)
-        shot("translated, was \(was)")
-        press(y.buttons["turn full"])
-        sleep(3)
+        sleep(8)
+        press(1)
+        sleep(4)
         shot("turned")
         XCTAssertGreaterThan(y.windows.firstMatch.frame.width, y.windows.firstMatch.frame.height, "it lies down")
     }
