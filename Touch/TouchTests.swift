@@ -133,27 +133,26 @@ private enum Hurry {
     /// A notice was there, and is gone: what it lay over can be touched again. (It couldn't: the buttons of the player on the whole screen were
     /// dead, and the player couldn't be pulled down by its upper end.)
     func testNothingStaysOfANotice() {
-        start("nearsync:48901,48902;sync:x;list:0;repeat:one;wait:2;full:;wait:1;say:A notice that is about as wide as the screen;wait:6")
-        XCTAssertTrue(y.wait(for: .runningForeground, timeout: 60))
-        sleep(22)
-        let w = y.windows.firstMatch, size = w.frame.size
-        /// (By their places, counted from the right: while the lyrics move, the test tool takes forever to look for things in them. The keys have
-        /// gone by themselves, so the first tap brings them back.)
+        // (Paused, the keys stay. They're touched by their places, counted from the right: the test tool takes forever to look for things in there.)
         func press(_ n: CGFloat) {
-            w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
-            usleep(700_000)
-            w.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: size.width - 36 - n * 49, dy: 84)).tap()
+            start("nearsync:48901,48902;sync:x;list:0;repeat:one;wait:2;full:;wait:1;play:;wait:1;say:A notice that is about as wide as the screen;wait:6")
+            XCTAssertTrue(y.wait(for: .runningForeground, timeout: 60))
+            sleep(20)
+            let w = y.windows.firstMatch
+            w.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: w.frame.width - 36 - n * 49, dy: 84)).tap()
+            sleep(4)
         }
-        press(4)
-        sleep(2)
-        shot("devices")
-        XCTAssertTrue(y.buttons["control Gaming PC"].waitForExistence(timeout: 8), "the devices open")
-        swipe(0.5, 0.55, 0.5, 0.98)
-        sleep(8)
         press(1)
-        sleep(4)
         shot("turned")
         XCTAssertGreaterThan(y.windows.firstMatch.frame.width, y.windows.firstMatch.frame.height, "it lies down")
+        y.terminate()
+        press(4)
+        shot("devices")
+        XCTAssertTrue(y.buttons["control Gaming PC"].waitForExistence(timeout: 8), "the devices open")
+        y.terminate()
+        press(2)
+        shot("words")
+        XCTAssertTrue(y.staticTexts["Text size"].waitForExistence(timeout: 8), "what the words look like opens")
     }
     func testThePlayerComesDownAfterANotice() {
         start("list:0;repeat:one;wait:2;player:1;wait:1;say:A notice that is about as wide as the screen;wait:6")
