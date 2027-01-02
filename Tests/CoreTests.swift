@@ -393,6 +393,21 @@ struct MadeWithAi {
 @Suite struct AlbumTests {
     private func song(_ title: String, _ artist: String, _ album: String) -> Track { Track(title: title, artist: artist, album: album) }
 
+    /// A song with a music video stands on its album's page as that video: what plays is the song that's on the album, also where it was kept before.
+    @Test func anAlbumPlaysItsSongsAndNotTheirVideos() {
+        func row(_ id: String, _ kind: String) -> Json { obj(["musicResponsiveListItemRenderer": obj(["playlistItemData": obj(["videoId": id]), "overlay": obj(["watchEndpoint": obj(["musicVideoType": kind])])])]) }
+        let films = Ytm.filmed(.array([row("v1", "MUSIC_VIDEO_TYPE_OMV"), row("a2", "MUSIC_VIDEO_TYPE_ATV"), row("v3", "MUSIC_VIDEO_TYPE_OFFICIAL_SOURCE_MUSIC"), row("v4", "MUSIC_VIDEO_TYPE_OMV")]))
+        #expect(films == ["v1", "v3", "v4"])
+        func on(_ title: String, _ id: String) -> Track { Track(title: title, artist: "Paper Lanterns", album: "Night Ferry", youtubeId: id) }
+        // (The third one stands somewhere else there, and the last one isn't there at all.)
+        let same = Ytm.unfilmed([on("Harbor", "v1"), on("Tide", "a2"), on("Ferry", "v3"), on("Lost", "v4")], films, [on("Harbor", "a1"), on("Tide", "a2"), on("Bonus", "a9"), on("Ferry", "a3")])
+        #expect(same == ["v1": "a1", "v3": "a3"])
+        Yt.unfilm(["filmed00001": "song0000001"])
+        #expect(Yt.known(on("Kept", "filmed00001")) == "song0000001")
+        #expect(Yt.known(on("Another", "filmed00002")) == "filmed00002")
+        #expect(Yt.known(Track(title: "Brought in as a video", artist: "x", album: "YouTube", youtubeId: "filmed00001")) == "filmed00001")
+    }
+
     /// An album of your songs that was taken out stays out, whichever songs of it come later, and takes no other one with it.
     @Test func aHiddenAlbumStaysHidden() {
         var songs = [song("Burn", "¥$, Kanye West, Ty Dolla $ign", "VULTURES 1"), song("Carnival", "Kanye West", "VULTURES 1 (Deluxe)"), song("Hello", "Somebody Else", "Vultures 1")]

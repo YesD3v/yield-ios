@@ -224,7 +224,9 @@ struct PlayRing: View {
         override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .fade }
     }
     fileprivate final class Through: UIWindow {
-        override func hitTest(_ p: CGPoint, with e: UIEvent?) -> UIView? { Overlay.shared.frame.contains(p) ? super.hitTest(p, with: e) : nil }
+        /// (Only while something is said. A notice still tells where it is on its way out, and what was under it couldn't be touched any more: the
+        /// buttons of the player on the whole screen, and the place the player is pulled down from.)
+        override func hitTest(_ p: CGPoint, with e: UIEvent?) -> UIView? { app.notice != nil && Overlay.shared.frame.contains(p) ? super.hitTest(p, with: e) : nil }
         override var canBecomeKey: Bool { false }
     }
 }
@@ -236,7 +238,8 @@ private struct Said: View {
             if let n = app.notice { NoticePill(n: n).id(n.sign == .busy && n.part != nil ? -1 : n.id).transition(.asymmetric(insertion: .move(edge: .top).combined(with: .scale(scale: 0.6)).combined(with: .opacity), removal: .scale(scale: 0.7).combined(with: .opacity))) }
             Spacer()
         }
-        .padding(.top, 6).frame(maxWidth: .infinity).animation(.spring(duration: 0.42, bounce: 0.28), value: app.notice?.id)
+        // (On the whole screen the buttons are at the top: it stands under them.)
+        .padding(.top, app.full ? 54 : 6).frame(maxWidth: .infinity).animation(.spring(duration: 0.42, bounce: 0.28), value: app.notice?.id)
         .onChange(of: app.notice == nil) { if $1 { Overlay.shared.frame = .zero } }
         .onChange(of: bar) { Overlay.shared.bar($1) }
         .environment(\.look, app.player ? theme.dark : theme.bright).preferredColorScheme(app.player ? .dark : mode == "light" ? .light : mode == "windows" ? nil : .dark)

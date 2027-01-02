@@ -40,6 +40,10 @@ import Testing
         let album = try #require(await Ytm.findAlbum("Discovery", "Daft Punk")), p = try await Ytm.album(album.id!)
         show(p)
         #expect(p.title == "Discovery" && p.songs.count == 14 && p.year == "2001" && p.kept?.kind == .musicAlbum && p.songs[0].title == "One More Time")
+        // (Every second song of this one has a video.)
+        let filmed = try await Ytm.album("MPREb_KCNeTnK02S7")
+        show(filmed)
+        #expect(filmed.songs.count == 14 && filmed.songs[2].youtubeId == "2ulp_AMut14" && filmed.songs[8].youtubeId == "cxKs2b5lRsA")
         let parts = Guarded(0), list = try await Ytm.playlist("RDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs", 300) { _ in parts.with { $0 += 1 } }
         show(list)
         #expect(list.songs.count >= 40)

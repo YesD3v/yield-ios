@@ -339,13 +339,43 @@ enum Ytm {
         return d.count > 400 ? String(d.prefix(400)).trimmed + "…" : d
     }
 
+    /// The uploads in a list that are music videos.
+    static func filmed(_ list: Json) -> Set<String> {
+        Set(list.list.compactMap { row -> String? in
+            let kinds = row.findAll("musicVideoType").compactMap(\.str)
+            return kinds.isEmpty || kinds.contains("MUSIC_VIDEO_TYPE_ATV") ? nil : row.find("playlistItemData")?["videoId"].str
+        })
+    }
+    /// An album as a playlist, where every song is the one that's on the album.
+    private static func albumList(_ header: Json) -> String? {
+        header["buttons"].list.lazy.compactMap { $0["musicPlayButtonRenderer"].find("playlistId")?.str }.first { $0.hasPrefix("OLAK") }
+    }
+    /// A song that has a music video stands on its album's page as that video, and a video often sounds different: quieter, or like from the next
+    /// room. Says which upload is the song itself, for each of those videos.
+    static func unfilmed(_ songs: [Track], _ films: Set<String>, _ real: [Track]) -> [String: String] {
+        var out: [String: String] = [:]
+        for (i, s) in songs.enumerated() {
+            guard let v = s.youtubeId, films.contains(v) else { continue }
+            func same(_ r: Track) -> Bool { squash(r.title) == squash(s.title) }
+            // (Usually it's the one at the same place.)
+            out[v] = (real[safe: i].flatMap { same($0) ? $0 : nil } ?? real.first(where: same))?.youtubeId
+        }
+        return out
+    }
+
     static func album(_ id: String) async throws -> Page {
         let v = try await browseRaw(id)
         let header = pageHeader(v)
         let by = text(header["straplineTextOne"]), title = text(header["title"]), cover = image(header["thumbnail"], 544)
         let around = Around(artist: by, artistId: firstId(header["straplineTextOne"]["runs"].list), album: title, albumId: id, cover: image(header["thumbnail"], 300))
-        let songs = v.find("musicShelfRenderer").map { rows($0["contents"], around) } ?? []
+        let list: Json = v.find("musicShelfRenderer")?["contents"] ?? .none, films = filmed(list)
+        var songs = rows(list, around)
         if title.isEmpty, songs.isEmpty { throw other("YouTube Music doesn't have that album") }
+        if !films.isEmpty, let own = albumList(header), let real = try? await browseRaw("VL\(own)"), let shelf = (real.find("musicPlaylistShelfRenderer") ?? real.find("musicShelfRenderer"))?["contents"] {
+            let others = filmed(shelf), same = unfilmed(songs, films, rows(shelf).filter { s in s.youtubeId.map { !others.contains($0) } ?? false })
+            songs = songs.map { s in s.youtubeId.flatMap { same[$0] }.map { s.with(youtubeId: $0) } ?? s }
+            Yt.unfilm(same)
+        }
         return Page(title: title, subtitle: by, about: headerWords(header), image: cover, year: text(header["subtitle"]).cut(" • ").first { isYear($0.trimmed) }?.trimmed ?? "", songs: songs, shelves: shelves(v),
             kept: Kept(id: id, name: title, owner: by, image: cover, kind: .musicAlbum))
     }

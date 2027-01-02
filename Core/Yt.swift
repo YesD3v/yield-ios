@@ -350,7 +350,17 @@ enum Yt {
     private static func remember(_ key: String, _ id: String) { matches.with { $0[key] = id }; Store.save("matches-v4.json") { matches.value.json } }
 
     /// The video a song plays, if that's known already.
-    static func known(_ t: Track) -> String? { picked.with { $0[t.key] } ?? (t.spotifyId == nil ? t.youtubeId : nil) ?? matches.with { $0[t.key] } }
+    static func known(_ t: Track) -> String? {
+        if let p = picked.with({ $0[t.key] }) { return p }
+        guard t.spotifyId == nil, let id = t.youtubeId else { return matches.with { $0[t.key] } }
+        // (A song that was kept as its music video. One that was brought in as a video stays one.)
+        return t.album == "YouTube" ? id : matches.with { $0["video:\(id)"] } ?? id
+    }
+    /// Which song each of these music videos is, so that songs kept from an album play what's on the album.
+    static func unfilm(_ videos: [String: String]) {
+        let news = matches.with { m -> Bool in let new = videos.filter { m["video:\($0.key)"] != $0.value }; for (v, s) in new { m["video:\(v)"] = s }; return !new.isEmpty }
+        if news { Store.save("matches-v4.json") { matches.value.json } }
+    }
     static func isPicked(_ t: Track) -> Bool { picked.with { $0[t.key] != nil } }
 
     /// What's known about songs here, for another device: which video each is, which one was picked by hand, and how loud they are.

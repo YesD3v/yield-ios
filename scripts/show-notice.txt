@@ -1,0 +1,2 @@
+touch-notice|TouchTests/testNothingStaysOfANotice
+touch-pull|TouchTests/testThePlayerComesDownAfterANotice
