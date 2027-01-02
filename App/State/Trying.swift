@@ -97,6 +97,15 @@ import SwiftUI
         // "dots:": the lyrics are being looked for, and it stays like that. "dots:30,60": nobody sings from 30 to 60 s.
         case "dots": let p = v.cut(",").compactMap { Double($0) }; if p.count == 2 { verses.pretendPause(p[0], p[1]) } else { verses.pretendWaiting() }
         case "seek": deck.seek(Double(v) ?? 0)
+        // What comes next: "tapped:1" taps that liked song, "tapped:shuffle" presses the list's shuffle button, "tapped:hand" the player's.
+        case "tapped":
+            if v == "shuffle" { deck.all(app.liked, shuffled: true) } else if v == "hand" { deck.toggleShuffle() } else { deck.tapped(app.liked, Int(v) ?? 0) }
+            let at = { (t: Track) in app.liked.firstIndex { $0.key == t.key } ?? -1 }
+            print("yield: tapped \(v): plays \(deck.current.map(at) ?? -1), then \(deck.coming(5).map { at($0.song) }), shuffle \(deck.shuffle)")
+        // An album leaves the Library: "gone:Graduation", and "gone:" does what the notice offers.
+        case "gone":
+            if let i = app.libraryAlbums.first(where: { $0.title == v }) { app.leaveLibrary(i) } else { app.notice?.click?() }
+            print("yield: gone \(v): there \(app.libraryAlbums.contains { $0.title == v }), \(app.libraryAlbums.count) albums, hidden \(app.set.hidden), says \(app.notice?.text ?? "")")
         case "skip": deck.skip(byHand: true)
         case "repeat": for _ in 0..<3 where deck.repeats != .one { deck.cycleRepeat() }
         case "say": app.done(v)
