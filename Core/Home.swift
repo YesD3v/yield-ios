@@ -83,11 +83,11 @@ private final class Artists: @unchecked Sendable {
         Store.save("spotify-track-artists.json") { .object(.init(credits.map(\.key), credits.map { .array($0.value.map(\.json)) })) }
     }
 
-    /// Gets these, a few at a time. Ones that can't be had stay as they were.
-    func get(_ ids: [String]) async {
+    /// Gets these, a few at a time. Ones that can't be had stay as they were. `yours`: with more of their songs than an artist's page has.
+    func get(_ ids: [String], yours: Bool) async {
         let want = ids.filter { (self[$0]?.fetched ?? "") < fresh }
         _ = await each(want, atOnce: 12) { id -> Bool in
-            do { let p = try await id.hasPrefix("UC") ? self.fromMusic(id) : self.fromSpotify(id); self.all.with { $0[id] = p }; return true } catch { Store.log("home: artist \(id): \(said(error))"); return false }
+            do { let p = try await id.hasPrefix("UC") ? self.fromMusic(id, yours) : self.fromSpotify(id); self.all.with { $0[id] = p }; return true } catch { Store.log("home: artist \(id): \(said(error))"); return false }
         }
     }
 
@@ -100,10 +100,10 @@ private final class Artists: @unchecked Sendable {
     }
 
     /// YouTube Music's page of an artist, in the same shape.
-    private func fromMusic(_ id: String) async throws -> ArtistPage {
+    private func fromMusic(_ id: String, _ yours: Bool) async throws -> ArtistPage {
         let p = try await Ytm.artist(id), year = yearNow()
         var songs = p.songs
-        if let list = p.allSongsId, let more = try? await Ytm.playlist(list, 20) { songs = Array(more.songs.prefix(20)) }
+        if yours, let list = p.allSongsId, let more = try? await Ytm.playlist(list, 20) { songs = Array(more.songs.prefix(20)) }
         return ArtistPage(id, p.title, p.image, Artists.listeners(p.numbers.first?.number), songs,
             p.shelves.filter { $0.items.allSatisfy { $0.kind == .artist } }.flatMap(\.items).compactMap { i in i.id.map { ArtistRef($0, i.title, i.image) } },
             p.shelves.filter { $0.items.allSatisfy { $0.kind == .album } }.flatMap(\.items).compactMap { i in
@@ -344,19 +344,20 @@ private final class Builder {
             if found == nil, let t = await Ytm.findArtist(name), squash(t.title) == squash(name), let id = t.id { found = ArtistRef(id, t.title, t.image) }
             if let found, !seeds.contains(where: { $0.id == found.id }) { seeds.append(found) }
         }
-        await artists.get(seeds.map(\.id))
+        await artists.get(seeds.map(\.id), yours: true)
         seeds.removeAll { !artists.has($0.id) }
         if seeds.isEmpty { throw Trouble.down("no artist's page answered") }
 
         // Walk "Fans also like", looking up the most promising unknown artists in between.
-        let budget = quick ? 0 : Int(rules.by(rules.reach, 24, 60, 40))
+        // (Fewer on YouTube Music: that's where the songs come from too, and it shouldn't be asked too much.)
+        let most = Int(rules.by(rules.reach, 24, 60, 40)), budget = quick ? 0 : seeds.allSatisfy { $0.id.hasPrefix("UC") } ? most * 3 / 5 : most
         var fetched = 0, scores: [String: Double] = [:]
         for round in 0..<3 {
             scores = walk(seeds)
             let ahead = scores.filter { !artists.has($0.key) }.sorted { $0.value > $1.value }.prefix((budget - fetched) / (3 - round)).map(\.key)
             if ahead.isEmpty { break }
             fetched += ahead.count
-            await artists.get(ahead)
+            await artists.get(ahead, yours: false)
         }
         if fetched > 0 { scores = walk(seeds) }
         let yours = seeds.compactMap { artists[$0.id] }

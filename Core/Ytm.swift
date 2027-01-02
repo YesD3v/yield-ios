@@ -26,7 +26,7 @@ enum Ytm {
     static func lately<T: Sendable>(_ words: String, _ keep: (T) -> Bool, _ ask: () async throws -> T) async rethrows -> T {
         if let h = had.with({ $0[words] }), Pace.now - h.at < 6 * 3600, let what = h.what as? T { return what }
         let new = try await ask()
-        if keep(new) { had.with { $0[words] = (Pace.now, new); if $0.count > 32, let old = $0.min(by: { $0.value.at < $1.value.at })?.key { $0[old] = nil } } }
+        if keep(new) { had.with { $0[words] = (Pace.now, new); if $0.count > 96, let old = $0.min(by: { $0.value.at < $1.value.at })?.key { $0[old] = nil } } }
         return new
     }
 
@@ -254,9 +254,9 @@ enum Ytm {
     static func community(_ query: String) async -> [Tile] { await searchTiles(query, COMMUNITY, .playlist, 16) }
 
     /// The artist with this name.
-    static func findArtist(_ name: String) async -> Tile? { best(await searchArtists(name), name) }
+    static func findArtist(_ name: String) async -> Tile? { best(await lately("artists \(name.lowercased())", { !$0.isEmpty }) { await searchArtists(name) }, name) }
     /// The same, for their page: when nothing answers, that's said, and not that there's no such artist.
-    static func theArtist(_ name: String) async throws -> Tile? { best(try await askTiles(name, ARTISTS, .artist, 12), name) }
+    static func theArtist(_ name: String) async throws -> Tile? { best(try await lately("artists \(name.lowercased())", { !$0.isEmpty }) { try await askTiles(name, ARTISTS, .artist, 12) }, name) }
     private static func best(_ found: [Tile], _ name: String) -> Tile? { found.first { squash($0.title) == squash(name) } ?? found.first }
 
     /// An album title without edition tags: "(Deluxe Edition)", "[Explicit]", " - Remastered".
