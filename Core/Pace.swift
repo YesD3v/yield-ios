@@ -67,7 +67,16 @@ struct Searches: Sendable {
 /// Only for this phone, and its log: when YouTube refuses, that says what it was too much of.
 enum Questions {
     private static let count = Guarded(Count()), said = Guarded<Double?>(nil), searches = Guarded(Searches())
-    static func maySearch() -> Bool { searches.with { $0.may(Pace.now) } }
+    static func maySearch() -> Bool {
+        #if DEBUG
+        // (A test has every search refused, without asking anybody.)
+        if closed.value { if searches.with({ $0.may(Pace.now) }) { tried.with { $0 += 1 }; searched(refused: true) }; return false }
+        #endif
+        return searches.with { $0.may(Pace.now) }
+    }
+    #if DEBUG
+    static let closed = Guarded(false), tried = Guarded(0)
+    #endif
     static func searched(refused: Bool) { searches.with { $0.said(refused: refused, Pace.now) } }
     /// Somebody wants it now: one search may go out again, if the last one is long enough ago.
     static func knock(_ apart: Double) { searches.with { $0.knock(apart, Pace.now) } }

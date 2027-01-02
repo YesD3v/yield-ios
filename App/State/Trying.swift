@@ -111,8 +111,8 @@ import SwiftUI
             print("yield: gone \(v): there \(app.libraryAlbums.contains { $0.title == v }), \(app.libraryAlbums.count) albums, hidden \(app.set.hidden), says \(app.notice?.text ?? "")")
         case "skip": deck.skip(byHand: true)
         // YouTube turns searches away, and what's said and plays then.
-        case "nosearch": _ = Questions.maySearch(); Questions.searched(refused: true)
-        case "told": print("yield: told \(v): “\(app.notice?.text ?? "nothing")”, plays \(deck.current?.title ?? "nothing") (\(deck.current.map { Yt.known($0) != nil ? "known" : "not looked up" } ?? "-")); \(Questions.words)")
+        case "nosearch": Questions.closed.value = true; _ = Questions.maySearch()
+        case "told": print("yield: told \(v): “\(app.notice?.text ?? "nothing")”, plays \(deck.current?.title ?? "nothing") (\(deck.current.map { Yt.known($0) != nil ? "known" : "not looked up" } ?? "-")); \(Questions.tried.value) searches would have gone out, none for \(Int(Questions.rests)) s")
         case "repeat": for _ in 0..<3 where deck.repeats != .one { deck.cycleRepeat() }
         case "say": app.done(v)
         // Everything taken along: "near:48441,48442" for a program on the same computer, "carry:send", "carry:until=asked", "carry:yes" ...
