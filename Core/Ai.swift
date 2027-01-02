@@ -221,7 +221,7 @@ enum Ai {
         /// Whether anything may be asked now.
         mutating func open(_ lookedFor: Bool, _ now: Double) -> Bool {
             asked.removeAll { now - $0.at > IN }
-            return asked.count < MOST && (lookedFor || asked.filter { !$0.lookedFor }.count < OWN) && now >= notBefore && !Net.gone
+            return asked.count < MOST && !Asked.crowded && (lookedFor || asked.filter { !$0.lookedFor }.count < OWN) && now >= notBefore && !Net.gone
         }
 
         /// The song that's asked about next: what was looked for before the rest, and somebody new before somebody's second one.

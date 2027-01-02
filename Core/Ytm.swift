@@ -21,6 +21,15 @@ enum Ytm {
         return since >= 0 && since < 7 * 86_400 ? j["v"].str?.some : nil
     }())
 
+    /// What was searched for lately: the same words again aren't another question.
+    private static let had = Guarded<[String: (at: Double, what: any Sendable)]>([:])
+    static func lately<T: Sendable>(_ words: String, _ keep: (T) -> Bool, _ ask: () async throws -> T) async rethrows -> T {
+        if let h = had.with({ $0[words] }), Pace.now - h.at < 6 * 3600, let what = h.what as? T { return what }
+        let new = try await ask()
+        if keep(new) { had.with { $0[words] = (Pace.now, new); if $0.count > 32, let old = $0.min(by: { $0.value.at < $1.value.at })?.key { $0[old] = nil } } }
+        return new
+    }
+
     /// Asks one of YouTube's websites something, as a browser does.
     static func web(_ host: String, _ endpoint: String, _ client: String, _ version: String, _ body: Json) async throws -> Json {
         let me = guest.value
@@ -226,6 +235,7 @@ enum Ytm {
     }
     private static func searchTiles(_ query: String, _ filter: String, _ kind: TileKind, _ most: Int) async -> [Tile] { (try? await askTiles(query, filter, kind, most)) ?? [] }
     /// Everything but songs, for the search page: and what kept a part of it from coming, if something did.
+    struct Rest: Sendable { var tiles: [Tile]; var trouble: Error? }
     static func search(_ query: String) async -> (tiles: [Tile], trouble: Error?) {
         @Sendable func ask(_ f: String, _ k: TileKind, _ n: Int) async -> Result<[Tile], Error> { do { return .success(try await askTiles(query, f, k, n)) } catch { return .failure(error) } }
         async let a = ask(ARTISTS, .artist, 6), b = ask(ALBUMS, .album, 12), c = ask(FEATURED, .playlist, 10), d = ask(COMMUNITY, .playlist, 16)

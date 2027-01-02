@@ -23,3 +23,31 @@ struct Pace: Sendable {
         return left
     }
 }
+
+/// What was asked of YouTube in the last hour, by kind.
+struct Count: Sendable {
+    private var all: [(at: Double, kind: String)] = []
+    private static let KINDS: Set<String> = ["search", "browse", "next", "player"]
+
+    // (More than this nobody asks in an hour, and if somebody did, it's enough to see that.)
+    mutating func add(_ kind: String, _ now: Double) { all.append((now, Count.KINDS.contains(kind) ? kind : "other")); if all.count > 2000 { all.removeFirst() } }
+    mutating func many(_ now: Double) -> Int { if let f = all.first, now - f.at > 3600 { all.removeAll { now - $0.at > 3600 } }; return all.count }
+    /// "64: 30 search, 20 next, 14 player"
+    mutating func say(_ now: Double) -> String {
+        let n = many(now), kinds = Dictionary(grouping: all, by: \.kind).mapValues(\.count).sorted { ($1.value, $0.key) < ($0.value, $1.key) }
+        return "\(n): " + kinds.map { "\($0.value) \($0.key)" }.joined(separator: ", ")
+    }
+}
+
+/// Only for this phone, and its log: when YouTube refuses, that says what it was too much of.
+enum Asked {
+    private static let count = Guarded(Count()), said = Guarded<Double?>(nil)
+    static func add(_ kind: String) { count.with { $0.add(kind, Pace.now) } }
+    /// A lot was asked already: what nobody waits for is left for later. (YouTube takes about a thousand questions an hour from somebody without an account.)
+    static var crowded: Bool { count.with { $0.many(Pace.now) } >= 400 }
+    static var words: String { count.with { $0.say(Pace.now) } }
+    static func refused(_ kind: String, _ code: Int) {
+        guard said.with({ if let s = $0, Pace.now - s < 600 { return false }; $0 = Pace.now; return true }) else { return }
+        Store.log("youtube: \(kind) says \(code); asked in the last hour: \(words)")
+    }
+}

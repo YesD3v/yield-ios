@@ -966,33 +966,50 @@ enum Sheet: Identifiable {
     /// The words that were looked for last, and the ones whose songs are here.
     @ObservationIgnored private var asked = ""
     @ObservationIgnored private var answered = ""
+    /// The words everything was asked for, not just the songs.
+    @ObservationIgnored private var whole = ""
     @ObservationIgnored private var searchJob: Task<Void, Never>?
 
     func search(_ q: String, now: Bool = false) {
         query = q
         searchJob?.cancel()
         let want = q.trimmed
-        if want.isEmpty { foundSongs = []; foundTiles = []; searchBusy = false; searchLimited = nil; asked = ""; answered = ""; return }
+        if want.isEmpty { foundSongs = []; foundTiles = []; searchBusy = false; searchLimited = nil; asked = ""; answered = ""; whole = ""; return }
         // A pasted link is opened instead.
         if Links.parse(want) != nil { searchBusy = false; return }
         // (Back at what it was, before anything else was asked for.)
         // (Asked for again when a part of it wasn't answered.)
-        if want == asked, !(now && searchLimited != nil) { searchBusy = answered != want; return }
+        if want == asked, want == whole, !(now && searchLimited != nil) { searchBusy = answered != want; return }
         searchBusy = true
         searchLimited = nil
+        let low = want.lowercased()
         searchJob = Task {
-            if !now { try? await Task.sleep(for: .milliseconds(170)); if Task.isCancelled { return } }
+            if !now { try? await Task.sleep(for: .milliseconds(260)); if Task.isCancelled { return } }
             asked = want
+            whole = ""
             searchAi = false
-            async let songs = Task.detached { () -> Result<[Track], Error> in do { return .success(try await Ytm.searchSongs(want)) } catch { return .failure(error) } }.value
-            async let tiles = Task.detached { await Ytm.search(want) }.value
-            let got = await songs, s = (try? got.get()) ?? []
+            async let rest: Void = searchRest(want, low, now)
+            let got = await Task.detached { () -> Result<[Track], Error> in do { return .success(try await Ytm.lately("songs \(low)", { !$0.isEmpty }) { try await Ytm.searchSongs(want) }) } catch { return .failure(error) } }.value
             if case .failure(let e) = got { silent(e, want) }
-            if asked == want { foundSongs = s; answered = want; if query.trimmed == want { searchBusy = false }; for x in s.prefix(2) { Yt.warm(x) }; for x in s.prefix(12).reversed() { Ai.look(x, true) } }
-            let i = await tiles
-            silent(i.trouble, want)
-            if asked == want { foundTiles = i.tiles }
+            if asked == want { foundSongs = (try? got.get()) ?? []; answered = want; if query.trimmed == want { searchBusy = false }; lookCloser(want) }
+            await rest
         }
+    }
+    /// Whoever is still typing doesn't need the rest: artists, albums and playlists, and a closer look at the songs. That's most of the questions of a search.
+    private func searchRest(_ want: String, _ low: String, _ now: Bool) async {
+        if !now { try? await Task.sleep(for: .milliseconds(500)) }
+        if Task.isCancelled || asked != want { return }
+        whole = want
+        lookCloser(want)
+        let i = await Task.detached { await Ytm.lately("rest \(low)", { $0.trouble == nil && !$0.tiles.isEmpty }) { () -> Ytm.Rest in let r = await Ytm.search(want); return Ytm.Rest(tiles: r.tiles, trouble: r.trouble) } }.value
+        silent(i.trouble, want)
+        if asked == want { foundTiles = i.tiles }
+    }
+    /// The songs are here, and the typing rests.
+    private func lookCloser(_ want: String) {
+        if whole != want || answered != want { return }
+        for x in foundSongs.prefix(2) { Yt.warm(x) }
+        for x in foundSongs.prefix(12).reversed() { Ai.look(x, true) }
     }
     /// Nothing answered: that's something else than nothing found.
     private func silent(_ e: Error?, _ want: String) { if let e, asked == want { Store.log("search: \(said(e))"); searchLimited = searchLimited == true || (e as? Trouble)?.limited == true } }

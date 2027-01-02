@@ -326,6 +326,25 @@ struct MadeWithAi {
     }
 }
 
+@Suite struct CountTests {
+    @Test func whatWasAskedIsCounted() {
+        var c = Count()
+        for (k, n) in [("search", 3), ("next", 5), ("get_transcript", 1)] { for i in 0..<n { c.add(k, Double(i) * 1000) } }
+        #expect(c.say(3000) == "9: 5 next, 3 search, 1 other")
+        let left = c.many(4601)
+        #expect(left == 5, "what's older than an hour doesn't count")
+    }
+
+    /// The same words again aren't another question, and what wasn't found is asked for again.
+    @Test func searchesAreKept() async {
+        let asked = Guarded(0)
+        for _ in 0..<3 { _ = await Ytm.lately("songs test", { (l: [String]) in !l.isEmpty }) { asked.with { $0 += 1 }; return ["one"] } }
+        #expect(asked.value == 1)
+        for _ in 0..<2 { _ = await Ytm.lately("songs none", { (l: [String]) in !l.isEmpty }) { asked.with { $0 += 1 }; return [] } }
+        #expect(asked.value == 3)
+    }
+}
+
 @Suite struct AlbumTests {
     private func song(_ title: String, _ artist: String, _ album: String) -> Track { Track(title: title, artist: artist, album: album) }
 

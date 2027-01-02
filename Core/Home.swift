@@ -70,7 +70,7 @@ private final class Artists: @unchecked Sendable {
     private let all = Guarded<[String: ArtistPage]>(Dictionary(Store.load("home-artists.json").map.map { ($0.key, ArtistPage($0.value)) }, uniquingKeysWith: { $1 }))
     private let credited = Guarded<[String: [ArtistRef]]>(Dictionary(Store.load("spotify-track-artists.json").map.map { ($0.key, $0.value.list.map { ArtistRef($0) }) }, uniquingKeysWith: { $1 }))
     /// Pages fetched before this are asked for again.
-    private let fresh = Artists.ago(4)
+    private let fresh = Artists.ago(7)
     private static func ago(_ days: Double) -> String { String(Store.at(Date().addingTimeInterval(-days * 86_400)).prefix(10)) }
 
     subscript(id: String) -> ArtistPage? { all.with { $0[id] } }
