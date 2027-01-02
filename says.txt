@@ -1,0 +1,20 @@
+[0:01] 3e2d36b on iPhone 17 Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5
+[0:18] built
+[0:19] the phone is on
+== touch-old2
+Test Case '-[Touch.TouchTests testNothingStaysOfANotice]' failed (115.744 seconds).
+Touch/TouchTests.swift:147: error: -[Touch.TouchTests testNothingStaysOfANotice] : XCTAssertGreaterThan failed: ("402.0") is not greater than ("874.0") - it lies down
+Touch/TouchTests.swift:151: error: -[Touch.TouchTests testNothingStaysOfANotice] : XCTAssertTrue failed - the devices open
+Touch/TouchTests.swift:155: error: -[Touch.TouchTests testNothingStaysOfANotice] : XCTAssertTrue failed - what the words look like opens
+  took 145 s
+[3:04] all shown
+[0:01] 3e2d36b on iPhone 17 Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5
+[0:12] built
+[0:14] the phone is on
+[0:22] there's something newer
+[0:22] all shown
+[0:01] 3e2d36b on iPhone 17 Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5
+[0:06] built
+[0:08] the phone is on
+[0:14] there's something newer
+[0:14] all shown
